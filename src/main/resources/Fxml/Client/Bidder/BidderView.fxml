@@ -1,14 +1,146 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
-<?import java.lang.*?>
-<?import java.util.*?>
-<?import javafx.scene.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
 
-<AnchorPane xmlns="http://javafx.com/javafx"
+<BorderPane xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml"
             fx:controller="com.build.ecom.Controllers.Client.Bidder.BidderController"
-            prefHeight="400.0" prefWidth="600.0">
+            styleClass="root-pane">
 
-</AnchorPane>
+    <!-- ── HEADER ── -->
+    <top>
+        <VBox styleClass="header" alignment="CENTER" spacing="6">
+            <Label text="MÔ PHỎNG HỆ THỐNG" styleClass="badge"/>
+            <Label text="Phiên Đấu Giá Trực tuyến" styleClass="header-title"/>
+            <Label text="Chức năng 3.1.3 – Tham gia đấu giá · Bidder Module" styleClass="header-sub"/>
+            <VBox.margin><Insets top="24" bottom="16"/></VBox.margin>
+        </VBox>
+    </top>
+
+    <!-- ── BODY (left + right) ── -->
+    <center>
+        <HBox spacing="16" styleClass="body-container">
+            <HBox.margin><Insets left="20" right="20" bottom="20"/></HBox.margin>
+
+            <!-- ===== LEFT COLUMN ===== -->
+            <VBox spacing="16" HBox.hgrow="ALWAYS">
+
+                <!-- Product card -->
+                <VBox styleClass="card" spacing="12">
+                    <Label text="SẢN PHẨM ĐANG ĐẤU GIÁ" styleClass="card-title"/>
+                    <Label text="🎮" styleClass="product-icon"/>
+                    <Label fx:id="lblProductName" styleClass="product-name" wrapText="true"/>
+                    <Label fx:id="lblProductDesc" styleClass="product-desc" wrapText="true"/>
+
+                    <!-- Stats row -->
+                    <HBox spacing="12">
+                        <VBox styleClass="stat-box" HBox.hgrow="ALWAYS" alignment="CENTER">
+                            <Label fx:id="lblTotalBids" text="5" styleClass="stat-val"/>
+                            <Label text="Lượt đặt giá" styleClass="stat-lbl"/>
+                        </VBox>
+                        <VBox styleClass="stat-box" HBox.hgrow="ALWAYS" alignment="CENTER">
+                            <Label fx:id="lblTotalBidders" text="4" styleClass="stat-val"/>
+                            <Label text="Người tham gia" styleClass="stat-lbl"/>
+                        </VBox>
+                        <VBox styleClass="stat-box" HBox.hgrow="ALWAYS" alignment="CENTER">
+                            <Label text="5%" styleClass="stat-val"/>
+                            <Label text="Bước giá tối thiểu" styleClass="stat-lbl"/>
+                        </VBox>
+                    </HBox>
+
+                    <!-- Countdown -->
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Label text="●" styleClass="pulse-dot"/>
+                        <Label text="Thời gian còn lại:" styleClass="product-desc"/>
+                        <Label fx:id="lblCountdown" text="10:00" styleClass="countdown"/>
+                    </HBox>
+                </VBox>
+
+                <!-- Log card -->
+                <VBox styleClass="card" spacing="10" VBox.vgrow="ALWAYS">
+                    <Label text="NHẬT KÝ HỆ THỐNG" styleClass="card-title"/>
+                    <TextArea fx:id="taActivityLog" editable="false" wrapText="true"
+                              styleClass="log-area" VBox.vgrow="ALWAYS" prefHeight="180"/>
+                </VBox>
+
+            </VBox>
+
+            <!-- ===== RIGHT COLUMN ===== -->
+            <VBox spacing="16" minWidth="350" maxWidth="380">
+
+                <!-- Bid card -->
+                <VBox styleClass="card" spacing="12">
+                    <Label text="ĐẶT GIÁ CỦA BẠN" styleClass="card-title"/>
+
+                    <!-- Price hero -->
+                    <VBox alignment="CENTER" spacing="4" styleClass="price-hero">
+                        <Label text="GIÁ HIỆN TẠI CAO NHẤT" styleClass="price-lbl"/>
+                        <Label fx:id="lblCurrentPrice" styleClass="price-amount"/>
+                        <Label fx:id="lblLeadBidder"   styleClass="price-winner"/>
+                    </VBox>
+
+                    <Separator styleClass="divider"/>
+
+                    <!-- Min required -->
+                    <Label fx:id="lblMinRequired" styleClass="min-required"/>
+
+                    <!-- Input row -->
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <TextField fx:id="tfBidAmount" HBox.hgrow="ALWAYS"
+                                   promptText="Nhập số tiền (VNĐ)…" styleClass="bid-input"/>
+                        <Button fx:id="btnPlaceBid" text="Đặt giá ⚡"
+                                onAction="#onPlaceBid" styleClass="btn-bid"/>
+                    </HBox>
+
+                    <!-- Quick bids -->
+                    <HBox spacing="8">
+                        <Button text="+5%"  onAction="#onQuick5"  styleClass="quick-pill"/>
+                        <Button text="+10%" onAction="#onQuick10" styleClass="quick-pill"/>
+                        <Button text="+20%" onAction="#onQuick20" styleClass="quick-pill"/>
+                    </HBox>
+
+                    <!-- Feedback -->
+                    <Label fx:id="lblFeedback" wrapText="true" visible="false"
+                           styleClass="feedback-label"/>
+
+                    <!-- Rules -->
+                    <VBox styleClass="rules-box" spacing="0">
+                        <HBox styleClass="rule-row" spacing="10" alignment="CENTER_LEFT">
+                            <Label text="✓" styleClass="rule-icon rule-ok"/>
+                            <VBox spacing="2">
+                                <Label text="Giá phải cao hơn giá hiện tại" styleClass="rule-title"/>
+                                <Label text="Bước tối thiểu +5% so với giá cao nhất" styleClass="rule-sub"/>
+                            </VBox>
+                        </HBox>
+                        <HBox styleClass="rule-row" spacing="10" alignment="CENTER_LEFT">
+                            <Label text="→" styleClass="rule-icon rule-info"/>
+                            <VBox spacing="2">
+                                <Label text="Kiểm tra tính hợp lệ" styleClass="rule-title"/>
+                                <Label text="Xác thực ngay khi nhập trước khi gửi" styleClass="rule-sub"/>
+                            </VBox>
+                        </HBox>
+                        <HBox styleClass="rule-row" spacing="10" alignment="CENTER_LEFT">
+                            <Label text="↑" styleClass="rule-icon rule-warn"/>
+                            <VBox spacing="2">
+                                <Label text="Cập nhật người dẫn đầu" styleClass="rule-title"/>
+                                <Label text="Cập nhật realtime sau mỗi lượt thành công" styleClass="rule-sub"/>
+                            </VBox>
+                        </HBox>
+                    </VBox>
+                </VBox>
+
+                <!-- History card -->
+                <VBox styleClass="card" spacing="10" VBox.vgrow="ALWAYS">
+                    <Label text="LỊCH SỬ ĐẤU GIÁ" styleClass="card-title"/>
+                    <ScrollPane fitToWidth="true" styleClass="history-scroll" VBox.vgrow="ALWAYS" prefHeight="260">
+                        <VBox fx:id="vboxHistory" spacing="8" styleClass="history-list"/>
+                    </ScrollPane>
+                </VBox>
+
+            </VBox>
+        </HBox>
+    </center>
+
+</BorderPane>
+
