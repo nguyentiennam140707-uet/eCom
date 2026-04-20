@@ -19,4 +19,5 @@ module com.build.ecom {
     exports com.build.ecom.Controllers.Client;
     exports com.build.ecom.Models;
     exports com.build.ecom.Views;
+    exports com.build.ecom.Models.item;
 }

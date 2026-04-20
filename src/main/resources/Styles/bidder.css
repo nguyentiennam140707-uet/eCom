@@ -1,0 +1,180 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   bidder.css – Dark premium theme cho chức năng 3.1.3 Tham gia đấu giá
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── Root ──────────────────────────────────────────────────────────────── */
+.root-pane {
+    -fx-background-color: #0d0f1a;
+    -fx-font-family: "Segoe UI", "Arial", sans-serif;
+}
+
+/* ── Header ─────────────────────────────────────────────────────────────── */
+.header { -fx-background-color: #0d0f1a; }
+
+.badge {
+    -fx-background-color: #5af5c833;
+    -fx-background-radius: 999;
+    -fx-padding: 4 14 4 14;
+    -fx-text-fill: #5af5c8;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+}
+.header-title {
+    -fx-text-fill: white;
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+}
+.header-sub { -fx-text-fill: #8890b5; -fx-font-size: 12px; }
+
+/* ── Card ────────────────────────────────────────────────────────────────── */
+.card {
+    -fx-background-color: #161928;
+    -fx-background-radius: 14;
+    -fx-border-color: #2a2f4a;
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+    -fx-padding: 18;
+}
+.card-title {
+    -fx-text-fill: #8890b5;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+}
+
+/* ── Product ─────────────────────────────────────────────────────────────── */
+.product-icon {
+    -fx-font-size: 52px;
+    -fx-alignment: CENTER;
+    -fx-background-color: #1e2236;
+    -fx-background-radius: 10;
+    -fx-padding: 14;
+    -fx-max-width: Infinity;
+}
+.product-name { -fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold; }
+.product-desc { -fx-text-fill: #8890b5; -fx-font-size: 12px; }
+
+/* ── Stat boxes ──────────────────────────────────────────────────────────── */
+.stat-box {
+    -fx-background-color: #1e2236;
+    -fx-background-radius: 10;
+    -fx-border-color: #2a2f4a;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-padding: 10;
+}
+.stat-val { -fx-text-fill: #5af5c8; -fx-font-size: 15px; -fx-font-weight: bold; }
+.stat-lbl { -fx-text-fill: #8890b5; -fx-font-size: 10px; }
+
+/* ── Countdown ───────────────────────────────────────────────────────────── */
+.pulse-dot { -fx-text-fill: #3ef597; -fx-font-size: 10px; }
+.countdown { -fx-text-fill: #3ef597; -fx-font-size: 15px; -fx-font-weight: bold; }
+
+/* ── Log area ────────────────────────────────────────────────────────────── */
+.log-area {
+    -fx-control-inner-background: #090b13;
+    -fx-text-fill: #5af5a0;
+    -fx-font-family: "Courier New", monospace;
+    -fx-font-size: 11px;
+    -fx-background-radius: 10;
+    -fx-border-color: #2a2f4a;
+    -fx-border-radius: 10;
+}
+
+/* ── Price hero ──────────────────────────────────────────────────────────── */
+.price-hero {
+    -fx-padding: 12 0 12 0;
+    -fx-border-color: transparent transparent #2a2f4a transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.price-lbl   { -fx-text-fill: #8890b5; -fx-font-size: 10px; }
+.price-amount {
+    -fx-text-fill: #f5a05a;
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+}
+.price-winner { -fx-text-fill: #8890b5; -fx-font-size: 12px; }
+.min-required { -fx-text-fill: #5af5c8; -fx-font-size: 12px; }
+
+/* ── Bid input ───────────────────────────────────────────────────────────── */
+.bid-input {
+    -fx-background-color: #1e2236;
+    -fx-text-fill: white;
+    -fx-border-color: #2a2f4a;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-font-size: 14px;
+    -fx-padding: 10 14 10 14;
+    -fx-prompt-text-fill: #8890b5;
+}
+.bid-input:focused { -fx-border-color: #7c6ef5; }
+
+/* ── Buttons ─────────────────────────────────────────────────────────────── */
+.btn-bid {
+    -fx-background-color: linear-gradient(to bottom right, #7c6ef5, #a855f7);
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-background-radius: 10;
+    -fx-padding: 10 18 10 18;
+    -fx-cursor: hand;
+}
+.btn-bid:hover   { -fx-opacity: 0.88; }
+.btn-bid:pressed { -fx-scale-y: 0.97; -fx-scale-x: 0.97; }
+
+.quick-pill {
+    -fx-background-color: #1e2236;
+    -fx-text-fill: #5af5c8;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+    -fx-background-radius: 999;
+    -fx-border-color: #2a2f4a;
+    -fx-border-radius: 999;
+    -fx-padding: 5 14 5 14;
+    -fx-cursor: hand;
+}
+.quick-pill:hover { -fx-background-color: #2a2f4a; }
+
+/* ── Feedback ────────────────────────────────────────────────────────────── */
+.feedback-label { -fx-font-size: 12px; -fx-padding: 8 14 8 14; -fx-background-radius: 8; }
+
+/* ── Rules box ───────────────────────────────────────────────────────────── */
+.rules-box {
+    -fx-background-color: #1e2236;
+    -fx-background-radius: 10;
+    -fx-border-color: #2a2f4a;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+}
+.rule-row {
+    -fx-padding: 10 12 10 12;
+    -fx-border-color: transparent transparent #2a2f4a transparent;
+    -fx-border-width: 1;
+}
+.rule-icon {
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+    -fx-alignment: CENTER;
+    -fx-min-width: 26; -fx-min-height: 26;
+    -fx-background-radius: 13;
+}
+.rule-ok   { -fx-background-color: #3ef59722; -fx-text-fill: #3ef597; }
+.rule-info { -fx-background-color: #7c6ef522; -fx-text-fill: #7c6ef5; }
+.rule-warn { -fx-background-color: #f5a05a22; -fx-text-fill: #f5a05a; }
+.rule-title { -fx-text-fill: white;   -fx-font-size: 12px; -fx-font-weight: bold; }
+.rule-sub   { -fx-text-fill: #8890b5; -fx-font-size: 11px; }
+
+/* ── History ─────────────────────────────────────────────────────────────── */
+.history-scroll {
+    -fx-background: transparent;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+.history-list { -fx-padding: 4; }
+
+/* ── Scrollbar styling ───────────────────────────────────────────────────── */
+.scroll-bar { -fx-background-color: transparent; }
+.scroll-bar .thumb { -fx-background-color: #2a2f4a; -fx-background-radius: 99; }
+.scroll-bar .track { -fx-background-color: transparent; }
+
+.divider { -fx-background-color: #2a2f4a; }
+.body-container { -fx-background-color: #0d0f1a; }
