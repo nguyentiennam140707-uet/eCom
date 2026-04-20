@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.build.ecom.Controllers.Admin.AdminController">
+
+    <left>
+        <VBox spacing="10" style="-fx-padding: 10;">
+            <Button text="Dashboard" onAction="#showDashboard"/>
+            <Button text="Accounts" onAction="#showAccounts"/>
+            <Button text="Admins" onAction="#showAdmins"/>
+        </VBox>
+    </left>
+
+    <center>
+        <VBox fx:id="contentArea" alignment="CENTER" spacing="10">
+            <Label text="Welcome Admin"/>
+        </VBox>
+    </center>
+
+</BorderPane>
