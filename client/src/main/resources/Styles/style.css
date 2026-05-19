@@ -1,0 +1,423 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   ECOM Auction — Global Style Sheet
+   Design: Flat dark theme, accent #D7F75B, Inter font
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* --- Root --- */
+.root {
+    -fx-font-family: "Segoe UI", "Arial", sans-serif;
+    -fx-font-size: 14px;
+    -fx-background-color: #FFE2D1;
+}
+
+/* --- Typography --- */
+.title-label {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2D2D2D;
+}
+
+.subtitle-label {
+    -fx-font-size: 16px;
+    -fx-text-fill: #555555;
+}
+
+.section-label {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2D2D2D;
+}
+
+.muted-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: #888888;
+}
+
+/* --- Buttons --- */
+.btn-primary {
+    -fx-background-color: #E1F0C4;
+    -fx-text-fill: #2D2D2D;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-padding: 10 24 10 24;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-cursor: hand;
+}
+
+.btn-primary:hover {
+    -fx-background-color: #CDE4A0;
+}
+
+.btn-primary:pressed {
+    -fx-background-color: #B8D880;
+}
+
+.btn-ebay {
+    -fx-background-color: #3665F3;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-padding: 10 24 10 24;
+    -fx-background-radius: 20;
+    -fx-cursor: hand;
+}
+
+.btn-ebay:hover {
+    -fx-background-color: #0046be;
+}
+
+.btn-bid {
+    -fx-background-color: #008a00;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-padding: 10 24 10 24;
+    -fx-background-radius: 6;
+    -fx-cursor: hand;
+}
+
+.btn-bid:hover {
+    -fx-background-color: #006000;
+}
+
+.btn-danger {
+    -fx-background-color: #FF8B8B;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-padding: 10 24 10 24;
+    -fx-background-radius: 6;
+    -fx-cursor: hand;
+}
+
+.btn-danger:hover {
+    -fx-background-color: #FF6B6B;
+}
+
+.btn-outline {
+    -fx-background-color: transparent;
+    -fx-border-color: #2D2D2D;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-text-fill: #2D2D2D;
+    -fx-font-weight: bold;
+    -fx-padding: 9 22 9 22;
+    -fx-cursor: hand;
+}
+
+.btn-outline:hover {
+    -fx-background-color: #2D2D2D;
+    -fx-text-fill: #FFE2D1;
+}
+
+.btn-link {
+    -fx-background-color: transparent;
+    -fx-text-fill: #6B8F3E;
+    -fx-cursor: hand;
+    -fx-font-size: 13px;
+    -fx-underline: true;
+}
+
+/* --- Text Inputs --- */
+.text-field, .password-field, .text-area, .combo-box, .date-picker {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #CCCCCC;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 8 12 8 12;
+    -fx-text-fill: #2D2D2D;
+    -fx-prompt-text-fill: #AAAAAA;
+}
+
+.text-field:focused, .password-field:focused,
+.text-area:focused, .combo-box:focused {
+    -fx-border-color: #A8CC6A;
+}
+
+/* --- Cards --- */
+.card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 10;
+    -fx-padding: 20;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 10, 0, 0, 3);
+}
+
+.card-hover:hover {
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.18), 14, 0, 0, 5);
+}
+
+/* --- Sidebar --- */
+.sidebar {
+    -fx-background-color: #E1F0C4;
+    -fx-padding: 0;
+    -fx-min-width: 220;
+    -fx-pref-width: 220;
+}
+
+.sidebar-logo-box {
+    -fx-background-color: #CDE4A0;
+    -fx-padding: 20 15 20 15;
+    -fx-alignment: CENTER;
+}
+
+.sidebar-logo {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2D2D2D;
+}
+
+.sidebar-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: #2D2D2D;
+    -fx-alignment: CENTER_LEFT;
+    -fx-font-size: 14px;
+    -fx-padding: 14 20 14 20;
+    -fx-cursor: hand;
+    -fx-pref-width: 220;
+    -fx-graphic-text-gap: 12;
+}
+
+.sidebar-btn:hover {
+    -fx-background-color: rgba(255,255,255,0.5);
+}
+
+.sidebar-btn-active {
+    -fx-background-color: #FFFFFF;
+    -fx-font-weight: bold;
+}
+
+.sidebar-separator {
+    -fx-background-color: rgba(0,0,0,0.08);
+    -fx-pref-height: 1;
+    -fx-margin: 5 0 5 0;
+}
+
+/* --- Navbar/Topbar --- */
+.topbar {
+    -fx-background-color: #FFFFFF;
+    -fx-padding: 15 25 15 25;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 6, 0, 0, 2);
+}
+
+.search-box {
+    -fx-background-color: #F5F5F5;
+    -fx-border-color: #E0E0E0;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 20;
+    -fx-background-radius: 20;
+    -fx-padding: 8 16 8 16;
+    -fx-pref-width: 320;
+}
+
+.search-box:focused {
+    -fx-border-color: #A8CC6A;
+    -fx-background-color: #FFFFFF;
+}
+
+/* --- Tables --- */
+.table-view {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #EEEEEE;
+    -fx-border-width: 1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: #E1F0C4;
+}
+
+.table-view .column-header-background .label {
+    -fx-font-weight: bold;
+    -fx-text-fill: #2D2D2D;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: #E1F0C4;
+    -fx-text-fill: #2D2D2D;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: #FAFAFA;
+}
+
+/* --- Tag / Badge --- */
+.badge-active {
+    -fx-background-color: #D4EDDA;
+    -fx-text-fill: #155724;
+    -fx-background-radius: 12;
+    -fx-padding: 3 10 3 10;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.badge-warning {
+    -fx-background-color: #FFF3CD;
+    -fx-text-fill: #856404;
+    -fx-background-radius: 12;
+    -fx-padding: 3 10 3 10;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.badge-danger {
+    -fx-background-color: #F8D7DA;
+    -fx-text-fill: #721C24;
+    -fx-background-radius: 12;
+    -fx-padding: 3 10 3 10;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+/* --- Divider --- */
+.divider {
+    -fx-background-color: #E5E5E5;
+    -fx-pref-height: 1;
+}
+
+/* --- Scroll Pane --- */
+.scroll-pane {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+
+.scroll-pane > .viewport {
+    -fx-background-color: transparent;
+}
+
+/* --- Stat Card (Admin Dashboard) --- */
+.stat-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 10;
+    -fx-padding: 20;
+    -fx-pref-height: 120;
+}
+
+.stat-number {
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2D2D2D;
+}
+
+.stat-title {
+    -fx-font-size: 13px;
+    -fx-text-fill: #888888;
+}
+
+.stat-icon-box {
+    -fx-background-color: #E1F0C4;
+    -fx-background-radius: 50;
+    -fx-padding: 14;
+}
+
+/* --- Product Card --- */
+.product-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 10;
+    -fx-padding: 0;
+    -fx-pref-width: 220;
+    -fx-cursor: hand;
+}
+
+.product-card:hover {
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.15), 12, 0, 0, 4);
+}
+
+.product-title {
+    -fx-font-weight: bold;
+    -fx-text-fill: #2D2D2D;
+    -fx-font-size: 14px;
+}
+
+.product-price {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #5A9216;
+}
+
+.product-timer {
+    -fx-font-size: 12px;
+    -fx-text-fill: #E07C3A;
+}
+
+/* --- Bid Row --- */
+.bid-row {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 8;
+    -fx-padding: 12 15;
+    -fx-border-color: #F0F0F0;
+    -fx-border-width: 0 0 1 0;
+}
+
+.bid-highlight {
+    -fx-background-color: #E1F0C4;
+}
+
+/* --- Login Page --- */
+.login-root {
+    -fx-background-color: #FFE2D1;
+}
+
+.login-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 14;
+    -fx-padding: 44 40 44 40;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.10), 18, 0, 0, 6);
+    -fx-pref-width: 400;
+}
+
+.login-logo {
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2D2D2D;
+}
+
+.login-subtitle {
+    -fx-font-size: 14px;
+    -fx-text-fill: #888888;
+}
+
+.tab-selector-box {
+    -fx-background-color: #F5F5F5;
+    -fx-background-radius: 8;
+    -fx-padding: 4;
+}
+
+.tab-selector-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: #888888;
+    -fx-font-size: 13px;
+    -fx-padding: 6 20 6 20;
+    -fx-background-radius: 6;
+    -fx-cursor: hand;
+}
+
+.tab-selector-btn-active {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #2D2D2D;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 6, 0, 0, 1);
+}
+
+/* --- Content Area --- */
+.content-area {
+    -fx-background-color: #FFE2D1;
+    -fx-padding: 24;
+}
+
+/* --- Section Header --- */
+.section-header {
+    -fx-padding: 0 0 16 0;
+}
+
+.section-title {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2D2D2D;
+}
+
+
+

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.geometry.*?>
+
+<!-- Checkout Screen — confirm and pay for won auction -->
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.build.ecom.client.controllers.client.bidder.CheckoutController"
+      stylesheets="@../../../Styles/style.css"
+      spacing="20"
+      style="-fx-background-color:#FFE2D1; -fx-padding:0;">
+
+    <Label text="🛒 Thanh toán" styleClass="section-title"/>
+
+    <HBox spacing="20" VBox.vgrow="ALWAYS">
+
+        <!-- Order Summary Card -->
+        <VBox styleClass="card" spacing="16" HBox.hgrow="ALWAYS">
+            <Label text="Chi tiết đơn hàng" styleClass="section-label"/>
+            <Separator/>
+
+            <HBox alignment="CENTER_LEFT" spacing="16">
+                <Label text="📦" style="-fx-font-size:48px;"/>
+                <VBox spacing="4">
+                    <Label fx:id="productNameLabel" text="Tên sản phẩm"
+                           styleClass="product-title"/>
+                    <Label fx:id="productCategoryLabel" text="Danh mục"
+                           styleClass="muted-label"/>
+                    <Label fx:id="sellerLabel" text="Người bán: —"
+                           styleClass="muted-label"/>
+                </VBox>
+            </HBox>
+
+            <Separator/>
+            <HBox alignment="CENTER_LEFT">
+                <Label text="Giá thắng:" styleClass="section-label"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="winningPrice" text="0đ" styleClass="product-price"/>
+            </HBox>
+            <HBox alignment="CENTER_LEFT">
+                <Label text="Phí dịch vụ (2%):" styleClass="muted-label"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="serviceFee" text="0đ" styleClass="muted-label"/>
+            </HBox>
+            <Separator/>
+            <HBox alignment="CENTER_LEFT">
+                <Label text="Tổng cộng:" styleClass="section-label"
+                       style="-fx-font-size:16px;"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="totalPrice" text="0đ"
+                       style="-fx-font-size:22px; -fx-font-weight:bold; -fx-text-fill:#5A9216;"/>
+            </HBox>
+        </VBox>
+
+        <!-- Payment Card -->
+        <VBox styleClass="card" spacing="16" prefWidth="360">
+            <Label text="Thông tin thanh toán" styleClass="section-label"/>
+            <Separator/>
+
+            <Label text="Phương thức thanh toán" styleClass="muted-label"/>
+            <ComboBox fx:id="paymentMethodCombo"
+                      promptText="Chọn phương thức" maxWidth="Infinity"/>
+
+            <Label text="Địa chỉ giao hàng" styleClass="muted-label"/>
+            <TextArea fx:id="addressField" promptText="Nhập địa chỉ giao hàng..."
+                      prefRowCount="3"/>
+
+            <Label text="Ghi chú" styleClass="muted-label"/>
+            <TextArea fx:id="noteField" promptText="Ghi chú cho người bán..."
+                      prefRowCount="2"/>
+
+            <Label fx:id="checkoutError" text="" style="-fx-text-fill:#D32F2F;"/>
+
+            <Button text="✔ Xác nhận thanh toán" styleClass="btn-primary"
+                    maxWidth="Infinity" onAction="#handleCheckout"
+                    prefHeight="44"/>
+
+            <Button text="← Quay lại" styleClass="btn-outline"
+                    maxWidth="Infinity" onAction="#goBack"/>
+        </VBox>
+    </HBox>
+</VBox>

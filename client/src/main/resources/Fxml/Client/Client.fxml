@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+
+<!-- Client wrapper: Topbar + injected content area -->
+
+<BorderPane prefHeight="760" prefWidth="1200" stylesheets="@../../Styles/style.css" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.build.ecom.client.controllers.ClientController">
+
+    <!-- TOP NAVIGATION BAR -->
+    <top>
+        <HBox alignment="CENTER_LEFT" prefHeight="64" spacing="20" styleClass="topbar">
+
+            <!-- Logo -->
+            <Label style="-fx-font-size:22px;" styleClass="sidebar-logo" text="🏷 eCom" />
+
+            <!-- Search -->
+            <TextField fx:id="searchField" onAction="#handleSearch" promptText="🔍 Tìm kiếm sản phẩm..." styleClass="search-box" HBox.hgrow="ALWAYS" />
+
+            <Region HBox.hgrow="ALWAYS" />
+
+            <!-- Nav buttons -->
+            <Button onAction="#goHome" style="-fx-underline:false;-fx-text-fill:#2D2D2D;-fx-font-weight:bold;" styleClass="btn-link" text="Trang chủ" />
+            <Button onAction="#showBidder" style="-fx-underline:false;-fx-text-fill:#2D2D2D;" styleClass="btn-link" text="Đấu giá" />
+            <Button onAction="#showSeller" style="-fx-underline:false;-fx-text-fill:#2D2D2D;" styleClass="btn-link" text="Bán hàng" />
+
+            <Separator orientation="VERTICAL" prefHeight="30" />
+
+            <!-- User info -->
+            <Label fx:id="userNameLabel" styleClass="muted-label" text="Tài khoản" />
+            <Button onAction="#handleLogout" style="-fx-font-size:12px; -fx-padding:6 14;" styleClass="btn-outline" text="Đăng xuất" />
+        </HBox>
+    </top>
+
+    <!-- CONTENT AREA (dynamically loaded) -->
+    <center>
+        <StackPane fx:id="mainContent" style="-fx-background-color:#FFE2D1;">
+            <!-- Content is loaded here programmatically -->
+        </StackPane>
+    </center>
+
+    <!-- STATUS BAR -->
+    <bottom>
+        <HBox alignment="CENTER_LEFT" spacing="16" style="-fx-background-color:#FFFFFF; -fx-padding: 8 24;">
+            <Label styleClass="muted-label" text="© 2024 eCom Auction" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="statusLabel" styleClass="muted-label" text="Sẵn sàng" />
+        </HBox>
+    </bottom>
+
+</BorderPane>
+

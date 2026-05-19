@@ -1,0 +1,95 @@
+/* ===== ROOT ===== */
+.root {
+    -fx-font-family: "Segoe UI", "Roboto", sans-serif;
+    -fx-background-color: linear-gradient(to bottom, #e8f5e9, #ffffff);
+}
+
+/* ===== TEXT ===== */
+.label {
+    -fx-text-fill: #2e7d32;
+    -fx-font-size: 14px;
+}
+
+.title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1b5e20;
+}
+
+/* ===== BUTTON ===== */
+.button {
+    -fx-background-color: linear-gradient(to right, #66bb6a, #43a047);
+    -fx-text-fill: white;
+    -fx-background-radius: 8;
+    -fx-padding: 8 16;
+    -fx-font-weight: bold;
+}
+
+.button:hover {
+    -fx-background-color: linear-gradient(to right, #81c784, #4caf50);
+}
+
+.button:pressed {
+    -fx-background-color: #388e3c;
+}
+
+/* ===== TEXTFIELD ===== */
+.text-field {
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-color: #a5d6a7;
+    -fx-padding: 6 10;
+}
+
+.text-field:focused {
+    -fx-border-color: #43a047;
+    -fx-effect: dropshadow(gaussian, rgba(67,160,71,0.3), 5, 0, 0, 0);
+}
+
+/* ===== CARD (BOX CHỨA ITEM) ===== */
+.card {
+    -fx-background-color: white;
+    -fx-background-radius: 12;
+    -fx-padding: 15;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.1), 10, 0, 0, 4);
+}
+
+/* ===== LIST / TABLE ===== */
+.table-view {
+    -fx-background-color: transparent;
+    -fx-border-color: #c8e6c9;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: #c8e6c9;
+}
+
+/* ===== PRICE TEXT ===== */
+.price {
+    -fx-text-fill: #2e7d32;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+/* ===== BID BUTTON ===== */
+.bid-button {
+    -fx-background-color: #ffb300;
+    -fx-text-fill: white;
+    -fx-background-radius: 6;
+}
+
+.bid-button:hover {
+    -fx-background-color: #ffa000;
+}
+
+/* ===== HEADER ===== */
+.header {
+    -fx-background-color: linear-gradient(to right, #2e7d32, #66bb6a);
+    -fx-padding: 10;
+}
+
+/* ===== ICON (Ikonli) ===== */
+.icon {
+    -fx-icon-color: #2e7d32;
+    -fx-icon-size: 24;
+}

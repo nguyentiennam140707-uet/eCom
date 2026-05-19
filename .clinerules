@@ -1,0 +1,7 @@
+# RULES FOR TOKEN EFFICIENCY & BEHAVIOR
+
+- TIẾT KIỆM TOKEN: Hãy luôn giữ cho câu trả lời ngắn gọn, đi thẳng vào vấn đề. Chỉ giải thích code khi được yêu cầu cụ thể.
+- ĐỌC FILE CÓ CHỌN LỌC: Chỉ dùng công cụ `read_file` cho các file trực tiếp liên quan đến task hiện tại. KHÔNG tự ý đọc tràn lan các file khác để tránh làm phình to context.
+- KIỂM SOÁT CONTEXT: Khi thấy dung lượng ngữ cảnh (context) của task hiện tại tăng quá cao, hãy chủ động nhắc nhở người dùng tóm tắt và chuyển sang một task mới (new task).
+- KHÔNG ĐỌC FILE LỚN: Tuyệt đối không đọc các file build, file log, hoặc file dữ liệu lớn nếu không thực sự cần thiết.
+- PHẢN HỒI BẰNG TIẾNG VIỆT: Luôn giao tiếp và giải thích bằng tiếng Việt rõ ràng, ngắn gọn.

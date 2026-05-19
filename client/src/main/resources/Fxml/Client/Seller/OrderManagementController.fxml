@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.geometry.*?>
+
+<!-- Order Management Screen -->
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.build.ecom.client.controllers.client.seller.OrderManagementController"
+      stylesheets="@../../../Styles/style.css"
+      spacing="16"
+      style="-fx-background-color:#FFE2D1; -fx-padding:0;">
+
+    <HBox alignment="CENTER_LEFT" spacing="16">
+        <Label text="📋 Quản lý đơn hàng" styleClass="section-title"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <TextField fx:id="orderSearchField" promptText="🔍 Tìm kiếm đơn hàng..."
+                   styleClass="search-box" prefWidth="220"/>
+    </HBox>
+
+    <!-- Status Filter -->
+    <HBox styleClass="tab-selector-box" spacing="0">
+        <Button text="Tất cả" styleClass="tab-selector-btn, tab-selector-btn-active"
+                onAction="#filterAll" prefWidth="100"/>
+        <Button text="Chờ thanh toán" styleClass="tab-selector-btn"
+                onAction="#filterPending" prefWidth="130"/>
+        <Button text="Đang xử lý" styleClass="tab-selector-btn"
+                onAction="#filterProcessing" prefWidth="110"/>
+        <Button text="Đã giao" styleClass="tab-selector-btn"
+                onAction="#filterDelivered" prefWidth="90"/>
+        <Button text="Đã hủy" styleClass="tab-selector-btn"
+                onAction="#filterCancelled" prefWidth="80"/>
+    </HBox>
+
+    <VBox styleClass="card" VBox.vgrow="ALWAYS" spacing="0">
+        <TableView fx:id="ordersTable" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colOrderId" text="Mã đơn" prefWidth="80"/>
+                <TableColumn fx:id="colOrderProduct" text="Sản phẩm" prefWidth="200"/>
+                <TableColumn fx:id="colOrderBuyer" text="Người mua" prefWidth="150"/>
+                <TableColumn fx:id="colOrderPrice" text="Giá" prefWidth="120"/>
+                <TableColumn fx:id="colOrderDate" text="Ngày đặt" prefWidth="130"/>
+                <TableColumn fx:id="colOrderStatus" text="Trạng thái" prefWidth="120"/>
+                <TableColumn fx:id="colOrderAction" text="Thao tác" prefWidth="120"/>
+            </columns>
+        </TableView>
+    </VBox>
+</VBox>

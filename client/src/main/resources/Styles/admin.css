@@ -1,0 +1,82 @@
+/* admin.css — Admin-specific styles */
+
+.admin-root {
+    -fx-background-color: #FFE2D1;
+}
+
+.admin-topbar {
+    -fx-background-color: #FFFFFF;
+    -fx-padding: 14 28;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.06), 6, 0, 0, 2);
+}
+
+.admin-page-title {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2D2D2D;
+}
+
+/* Stat cards row */
+.admin-stat-row {
+    -fx-spacing: 16;
+    -fx-padding: 0 0 16 0;
+}
+
+.admin-stat-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 10;
+    -fx-padding: 22 20;
+    -fx-pref-width: 200;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.06), 8, 0, 0, 2);
+}
+
+.admin-stat-icon {
+    -fx-background-color: #E1F0C4;
+    -fx-background-radius: 8;
+    -fx-padding: 10;
+    -fx-font-size: 18px;
+}
+
+.admin-stat-num {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2D2D2D;
+}
+
+.admin-stat-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: #999999;
+}
+
+/* User Management Table */
+.admin-table-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 10;
+    -fx-padding: 20;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.06), 8, 0, 0, 2);
+}
+
+.admin-table-header {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2D2D2D;
+    -fx-padding: 0 0 14 0;
+}
+
+.admin-action-btn {
+    -fx-background-color: #E1F0C4;
+    -fx-text-fill: #2D2D2D;
+    -fx-background-radius: 5;
+    -fx-padding: 5 14;
+    -fx-font-size: 12px;
+    -fx-cursor: hand;
+}
+
+.admin-delete-btn {
+    -fx-background-color: #FF8B8B;
+    -fx-text-fill: #FFFFFF;
+    -fx-background-radius: 5;
+    -fx-padding: 5 14;
+    -fx-font-size: 12px;
+    -fx-cursor: hand;
+}

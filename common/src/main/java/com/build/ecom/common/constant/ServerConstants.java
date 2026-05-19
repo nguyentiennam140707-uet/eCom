@@ -33,6 +33,10 @@ public final class ServerConstants {
 
     public static final String ACTION_GET_STATS = "GET_STATS";
 
+    // ── Auction viewer subscribe/unsubscribe ──
+    public static final String ACTION_VIEW_AUCTION  = "VIEW_AUCTION";
+    public static final String ACTION_LEAVE_AUCTION = "LEAVE_AUCTION";
+
     // ── Broadcast actions (Server → Client) ──
     public static final String BROADCAST_BID_UPDATE    = "BID_UPDATE";
     public static final String BROADCAST_AUCTION_END   = "AUCTION_END";

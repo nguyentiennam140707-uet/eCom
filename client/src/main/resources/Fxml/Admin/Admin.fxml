@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.text.*?>
+<?import javafx.geometry.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.build.ecom.client.controllers.admin.AdminController"
+            stylesheets="@../../Styles/style.css, @../../Styles/admin.css"
+            prefWidth="1100" prefHeight="700">
+
+    <!-- LEFT SIDEBAR -->
+    <left>
+        <VBox styleClass="sidebar" prefWidth="220">
+
+            <!-- Logo -->
+            <VBox styleClass="sidebar-logo-box" alignment="CENTER">
+                <Label text="🏷️ eCom" styleClass="sidebar-logo"/>
+                <Label text="ADMIN PANEL" styleClass="muted-label"
+                       style="-fx-font-size:10px; -fx-text-fill:#5A8A2A;"/>
+            </VBox>
+
+            <!-- Nav Buttons -->
+            <VBox spacing="4" style="-fx-padding: 14 6 0 6;">
+                <Button fx:id="btnDashboard" text="📊  Dashboard"
+                        styleClass="sidebar-btn, sidebar-btn-active"
+                        onAction="#showDashboard" maxWidth="Infinity"/>
+                <Button fx:id="btnUsers" text="👥  Quản lý người dùng"
+                        styleClass="sidebar-btn"
+                        onAction="#showUsers" maxWidth="Infinity"/>
+                <Button fx:id="btnAuctions" text="🔨  Quản lý đấu giá"
+                        styleClass="sidebar-btn"
+                        onAction="#showAuctions" maxWidth="Infinity"/>
+                <Button fx:id="btnProducts" text="📦  Quản lý sản phẩm"
+                        styleClass="sidebar-btn"
+                        onAction="#showProducts" maxWidth="Infinity"/>
+                <Button fx:id="btnReports" text="📈  Báo cáo &amp; thống kê"
+                        styleClass="sidebar-btn"
+                        onAction="#showReports" maxWidth="Infinity"/>
+                <Region VBox.vgrow="ALWAYS"/>
+                <Separator style="-fx-background-color:#BBDDAA;"/>
+                <Button fx:id="btnSettings" text="⚙️  Cài đặt"
+                        styleClass="sidebar-btn"
+                        onAction="#showSettings" maxWidth="Infinity"/>
+                <Button text="🚪  Đăng xuất"
+                        styleClass="sidebar-btn"
+                        onAction="#handleLogout" maxWidth="Infinity"
+                        style="-fx-padding: 14 20 14 20;"/>
+            </VBox>
+        </VBox>
+    </left>
+
+    <!-- TOP BAR -->
+    <top>
+        <HBox styleClass="admin-topbar" alignment="CENTER_LEFT" spacing="16">
+            <Label fx:id="pageTitle" text="Dashboard" styleClass="admin-page-title"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="adminNameLabel" text="Admin" styleClass="muted-label"/>
+        </HBox>
+    </top>
+
+    <!-- MAIN CONTENT (swapped dynamically) -->
+    <center>
+        <StackPane fx:id="contentArea" style="-fx-padding:24; -fx-background-color:#FFE2D1;">
+
+            <!-- Dashboard Content (default) -->
+            <VBox fx:id="dashboardContent" spacing="20">
+
+                <!-- Stat Cards Row -->
+                <HBox spacing="16">
+                    <!-- Stat: Users -->
+                    <VBox styleClass="admin-stat-card" spacing="8" HBox.hgrow="ALWAYS">
+                        <HBox alignment="CENTER_LEFT" spacing="14">
+                            <Label text="👥" style="-fx-font-size:24px;"/>
+                            <VBox>
+                                <Label fx:id="statUsers" text="0" styleClass="admin-stat-num"/>
+                                <Label text="Người dùng" styleClass="admin-stat-label"/>
+                            </VBox>
+                        </HBox>
+                    </VBox>
+                    <!-- Stat: Auctions -->
+                    <VBox styleClass="admin-stat-card" spacing="8" HBox.hgrow="ALWAYS">
+                        <HBox alignment="CENTER_LEFT" spacing="14">
+                            <Label text="🔨" style="-fx-font-size:24px;"/>
+                            <VBox>
+                                <Label fx:id="statAuctions" text="0" styleClass="admin-stat-num"/>
+                                <Label text="Phiên đấu giá" styleClass="admin-stat-label"/>
+                            </VBox>
+                        </HBox>
+                    </VBox>
+                    <!-- Stat: Products -->
+                    <VBox styleClass="admin-stat-card" spacing="8" HBox.hgrow="ALWAYS">
+                        <HBox alignment="CENTER_LEFT" spacing="14">
+                            <Label text="📦" style="-fx-font-size:24px;"/>
+                            <VBox>
+                                <Label fx:id="statProducts" text="0" styleClass="admin-stat-num"/>
+                                <Label text="Sản phẩm" styleClass="admin-stat-label"/>
+                            </VBox>
+                        </HBox>
+                    </VBox>
+                    <!-- Stat: Revenue -->
+                    <VBox styleClass="admin-stat-card" spacing="8" HBox.hgrow="ALWAYS">
+                        <HBox alignment="CENTER_LEFT" spacing="14">
+                            <Label text="💰" style="-fx-font-size:24px;"/>
+                            <VBox>
+                                <Label fx:id="statRevenue" text="0đ" styleClass="admin-stat-num"/>
+                                <Label text="Doanh thu" styleClass="admin-stat-label"/>
+                            </VBox>
+                        </HBox>
+                    </VBox>
+                </HBox>
+
+                <!-- Recent Auctions Table -->
+                <VBox styleClass="admin-table-card" spacing="12" VBox.vgrow="ALWAYS">
+                    <HBox alignment="CENTER_LEFT" spacing="16">
+                        <Label text="Phiên đấu giá gần đây" styleClass="admin-table-header"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button text="Xem tất cả" styleClass="btn-primary"
+                                onAction="#showAuctions"/>
+                    </HBox>
+                    <TableView fx:id="recentAuctionsTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colAuctionId" text="ID" prefWidth="60"/>
+                            <TableColumn fx:id="colAuctionName" text="Tên sản phẩm" prefWidth="200"/>
+                            <TableColumn fx:id="colAuctionSeller" text="Người bán" prefWidth="140"/>
+                            <TableColumn fx:id="colAuctionBid" text="Giá hiện tại" prefWidth="120"/>
+                            <TableColumn fx:id="colAuctionStatus" text="Trạng thái" prefWidth="120"/>
+                            <TableColumn fx:id="colAuctionEnd" text="Kết thúc" prefWidth="140"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </VBox>
+
+            <!-- Users Content (hidden until clicked) -->
+            <VBox fx:id="usersContent" spacing="16" visible="false" managed="false">
+                <HBox alignment="CENTER_LEFT" spacing="16">
+                    <Label text="Quản lý người dùng" styleClass="section-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <TextField fx:id="userSearchField" promptText="🔍 Tìm kiếm..."
+                               styleClass="search-box" prefWidth="250"
+                               onKeyReleased="#handleUserSearch"/>
+                </HBox>
+                <VBox styleClass="admin-table-card" VBox.vgrow="ALWAYS">
+                    <TableView fx:id="usersTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colUserId" text="ID" prefWidth="60"/>
+                            <TableColumn fx:id="colUserName" text="Họ tên" prefWidth="180"/>
+                            <TableColumn fx:id="colUserEmail" text="Email" prefWidth="200"/>
+                            <TableColumn fx:id="colUserRole" text="Vai trò" prefWidth="100"/>
+                            <TableColumn fx:id="colUserStatus" text="Trạng thái" prefWidth="100"/>
+                            <TableColumn fx:id="colUserActions" text="Thao tác" prefWidth="160"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </VBox>
+
+            <!-- Auctions Content -->
+            <VBox fx:id="auctionsContent" spacing="16" visible="false" managed="false">
+                <HBox alignment="CENTER_LEFT" spacing="16">
+                    <Label text="Quản lý phiên đấu giá" styleClass="section-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <ComboBox fx:id="auctionFilterCombo" promptText="Lọc theo trạng thái"/>
+                </HBox>
+                <VBox styleClass="admin-table-card" VBox.vgrow="ALWAYS">
+                    <TableView fx:id="auctionsTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colAucId" text="ID" prefWidth="60"/>
+                            <TableColumn fx:id="colAucProduct" text="Sản phẩm" prefWidth="200"/>
+                            <TableColumn fx:id="colAucSeller" text="Người bán" prefWidth="150"/>
+                            <TableColumn fx:id="colAucStart" text="Giá khởi điểm" prefWidth="120"/>
+                            <TableColumn fx:id="colAucCurrent" text="Giá hiện tại" prefWidth="120"/>
+                            <TableColumn fx:id="colAucEnd" text="Kết thúc" prefWidth="140"/>
+                            <TableColumn fx:id="colAucStatusCol" text="Trạng thái" prefWidth="100"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </VBox>
+
+        </StackPane>
+    </center>
+
+</BorderPane>
+
