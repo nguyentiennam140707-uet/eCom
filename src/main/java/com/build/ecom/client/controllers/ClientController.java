@@ -35,19 +35,19 @@ public class ClientController implements Initializable {
 
     @FXML
     public void goHome() {
-        loadView("/Fxml/Client/BrowseProducts.fxml");
+        loadView("/client/Fxml/Client/BrowseProducts.fxml");
         statusLabel.setText("Trang chủ");
     }
 
     @FXML
     public void showBidder() {
-        loadView("/Fxml/Client/Bidder/BidderView.fxml");
+        loadView("/client/Fxml/Client/Bidder/BidderView.fxml");
         statusLabel.setText("Bidder Dashboard");
     }
 
     @FXML
     public void showSeller() {
-        loadView("/Fxml/Client/Seller/SellerView.fxml");
+        loadView("/client/Fxml/Client/Seller/SellerView.fxml");
         statusLabel.setText("Seller Dashboard");
     }
 
@@ -55,7 +55,7 @@ public class ClientController implements Initializable {
     public void handleSearch() {
         String query = searchField.getText().trim();
         if (!query.isEmpty()) {
-            loadView("/Fxml/Client/BrowseProducts.fxml");
+            loadView("/client/Fxml/Client/BrowseProducts.fxml");
             statusLabel.setText("Tìm kiếm: " + query);
         }
     }

@@ -94,10 +94,10 @@ public class SellerController implements Initializable {
         loadDashboard();
         setActive(btnDashboard);
     }
-    @FXML public void showCreateAuction() { loadContent("/Fxml/Client/Seller/CreateAuctionController.fxml"); setActive(btnCreateAuction); }
-    @FXML public void showMyListings() { loadContent("/Fxml/Client/Seller/MyListingsController.fxml"); setActive(btnMyListings); }
-    @FXML public void showOrderManagement() { loadContent("/Fxml/Client/Seller/OrderManagementController.fxml"); setActive(btnOrders); }
-    @FXML public void showRevenue() { loadContent("/Fxml/Client/Seller/MyListingsController.fxml"); setActive(btnRevenue); }
+    @FXML public void showCreateAuction() { loadContent("/client/Fxml/Client/Seller/CreateAuctionController.fxml"); setActive(btnCreateAuction); }
+    @FXML public void showMyListings() { loadContent("/client/Fxml/Client/Seller/MyListingsController.fxml"); setActive(btnMyListings); }
+    @FXML public void showOrderManagement() { loadContent("/client/Fxml/Client/Seller/OrderManagementController.fxml"); setActive(btnOrders); }
+    @FXML public void showRevenue() { loadContent("/client/Fxml/Client/Seller/MyListingsController.fxml"); setActive(btnRevenue); }
 
     private void setActive(Button btn) {
         for (Button b : new Button[]{btnDashboard, btnCreateAuction, btnMyListings, btnOrders, btnRevenue}) {

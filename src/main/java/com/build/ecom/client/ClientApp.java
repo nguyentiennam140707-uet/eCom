@@ -50,12 +50,12 @@ public class ClientApp extends Application {
 
     public static void showLogin() {
         try {
-            FXMLLoader loader = new FXMLLoader(ClientApp.class.getResource("/Fxml/Login.fxml"));
+            FXMLLoader loader = new FXMLLoader(ClientApp.class.getResource("/client/Fxml/Login.fxml"));
             Parent root = loader.load();
             Scene scene = new Scene(root);
 
-            URL loginCss = ClientApp.class.getResource("/Styles/login.css");
-            URL styleCss = ClientApp.class.getResource("/Styles/style.css");
+            URL loginCss = ClientApp.class.getResource("/client/Styles/login.css");
+            URL styleCss = ClientApp.class.getResource("/client/Styles/style.css");
             if (loginCss != null) scene.getStylesheets().add(loginCss.toExternalForm());
             if (styleCss != null) scene.getStylesheets().add(styleCss.toExternalForm());
 
@@ -68,12 +68,12 @@ public class ClientApp extends Application {
 
     public static void showAdmin() {
         try {
-            FXMLLoader loader = new FXMLLoader(ClientApp.class.getResource("/Fxml/Admin/Admin.fxml"));
+            FXMLLoader loader = new FXMLLoader(ClientApp.class.getResource("/client/Fxml/Admin/Admin.fxml"));
             Parent root = loader.load();
             Scene scene = new Scene(root);
 
-            URL styleCss = ClientApp.class.getResource("/Styles/style.css");
-            URL adminCss = ClientApp.class.getResource("/Styles/admin.css");
+            URL styleCss = ClientApp.class.getResource("/client/Styles/style.css");
+            URL adminCss = ClientApp.class.getResource("/client/Styles/admin.css");
             if (styleCss != null) scene.getStylesheets().add(styleCss.toExternalForm());
             if (adminCss != null) scene.getStylesheets().add(adminCss.toExternalForm());
 
@@ -86,12 +86,12 @@ public class ClientApp extends Application {
 
     public static void showClient() {
         try {
-            FXMLLoader loader = new FXMLLoader(ClientApp.class.getResource("/Fxml/Client/Client.fxml"));
+            FXMLLoader loader = new FXMLLoader(ClientApp.class.getResource("/client/Fxml/Client/Client.fxml"));
             Parent root = loader.load();
             Scene scene = new Scene(root);
 
-            URL styleCss = ClientApp.class.getResource("/Styles/style.css");
-            URL clientCss = ClientApp.class.getResource("/Styles/client.css");
+            URL styleCss = ClientApp.class.getResource("/client/Styles/style.css");
+            URL clientCss = ClientApp.class.getResource("/client/Styles/client.css");
             if (styleCss != null) scene.getStylesheets().add(styleCss.toExternalForm());
             if (clientCss != null) scene.getStylesheets().add(clientCss.toExternalForm());
 

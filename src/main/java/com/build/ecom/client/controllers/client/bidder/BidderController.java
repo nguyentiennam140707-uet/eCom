@@ -29,31 +29,31 @@ public class BidderController implements Initializable {
 
     @FXML
     public void showBrowse() {
-        loadContent("/Fxml/Client/Bidder/BrowseProductsController.fxml");
+        loadContent("/client/Fxml/Client/Bidder/BrowseProductsController.fxml");
         setActive(btnShowBrowse);
     }
 
     @FXML
     public void showActiveBids() {
-        loadContent("/Fxml/Client/Bidder/BidHistoryController.fxml");
+        loadContent("/client/Fxml/Client/Bidder/BidHistoryController.fxml");
         setActive(btnShowActiveBids);
     }
 
     @FXML
     public void showBidHistory() {
-        loadContent("/Fxml/Client/Bidder/BidHistoryController.fxml");
+        loadContent("/client/Fxml/Client/Bidder/BidHistoryController.fxml");
         setActive(btnShowBidHistory);
     }
 
     @FXML
     public void showWatchlist() {
-        loadContent("/Fxml/Client/Bidder/BrowseProductsController.fxml");
+        loadContent("/client/Fxml/Client/Bidder/BrowseProductsController.fxml");
         setActive(btnShowWatchlist);
     }
 
     @FXML
     public void showPurchases() {
-        loadContent("/Fxml/Client/Bidder/BidHistoryController.fxml");
+        loadContent("/client/Fxml/Client/Bidder/BidHistoryController.fxml");
         setActive(btnShowPurchases);
     }
 
