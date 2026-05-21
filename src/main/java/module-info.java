@@ -11,6 +11,7 @@ module com.build.ecom {
 
     requires java.sql;
     requires org.xerial.sqlitejdbc;
+    requires com.google.gson;
 
     // Open all packages that FXML Loader needs via reflection
     opens com.build.ecom to javafx.fxml;
@@ -24,6 +25,7 @@ module com.build.ecom {
     opens com.build.ecom.Services to javafx.fxml;
     opens com.build.ecom.Utils to javafx.fxml;
     opens com.build.ecom.Views to javafx.fxml;
+    opens com.build.ecom.realtime to com.google.gson;
 
     exports com.build.ecom;
     exports com.build.ecom.Controllers;
@@ -36,4 +38,5 @@ module com.build.ecom {
     exports com.build.ecom.Services;
     exports com.build.ecom.Utils;
     exports com.build.ecom.Views;
+    exports com.build.ecom.realtime;
 }
