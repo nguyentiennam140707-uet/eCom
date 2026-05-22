@@ -54,23 +54,24 @@ public class ClientHandler implements Runnable {
         }
     }
 
-    // Xử lý yêu cầu đặt giá (PLACE_BID) từ Client
+    // Xử lý yêu cầu đặt giá (PLACE_BID) từ Client với Anti-sniping
     private void handlePlaceBid(JsonObject request) {
         try {
             int productId = request.get("productId").getAsInt();
             String bidder = request.get("bidder").getAsString();
             double amount = request.get("amount").getAsDouble();
 
-            // Thực hiện ghi nhận đặt giá vào SQLite
-            boolean success = DatabaseManager.placeBid(productId, bidder, amount);
+            // Thực hiện đặt giá đấu tích hợp Anti-sniping
+            DatabaseManager.BidResult result = DatabaseManager.placeBid(productId, bidder, amount);
 
-            if (success) {
+            if (result.success) {
                 // 1. Phản hồi thành công cho Client vừa đặt giá
                 JsonObject response = new JsonObject();
                 response.addProperty("status", "SUCCESS");
                 response.addProperty("message", "Đặt giá thành công!");
                 response.addProperty("productId", productId);
                 response.addProperty("newPrice", amount);
+                response.addProperty("newEndTime", result.newEndTime);
                 sendMessage(response.toString());
 
                 // 2. PHÁT SÓNG REALTIME cho toàn bộ Client khác kết nối đến Server
@@ -79,10 +80,12 @@ public class ClientHandler implements Runnable {
                 broadcastMsg.addProperty("productId", productId);
                 broadcastMsg.addProperty("bidder", bidder);
                 broadcastMsg.addProperty("newPrice", amount);
+                broadcastMsg.addProperty("newEndTime", result.newEndTime);
+                broadcastMsg.addProperty("extended", result.extended);
                 AuctionServer.broadcast(broadcastMsg.toString());
             } else {
                 // Phản hồi thất bại
-                sendResponse("FAILED", "Đặt giá thất bại! Giá đặt phải lớn hơn giá hiện tại.");
+                sendResponse("FAILED", "Đặt giá thất bại! Giá đặt phải lớn hơn giá hiện tại hoặc phiên đấu giá đã kết thúc.");
             }
         } catch (Exception e) {
             sendResponse("ERROR", "Lỗi dữ liệu đặt giá: " + e.getMessage());

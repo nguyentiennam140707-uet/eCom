@@ -30,6 +30,13 @@ public class DatabaseManager {
                     "current_price REAL NOT NULL, " +
                     "highest_bidder TEXT)");
 
+            // Tự động kiểm tra/thêm cột end_time cho các sản phẩm
+            try {
+                stmt.execute("ALTER TABLE products ADD COLUMN end_time INTEGER DEFAULT 0");
+            } catch (SQLException e) {
+                // Cột đã tồn tại hoặc bảng trống, bỏ qua
+            }
+
             // Bảng lịch sử đặt giá
             stmt.execute("CREATE TABLE IF NOT EXISTS bids (" +
                     "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
@@ -69,9 +76,11 @@ public class DatabaseManager {
 
             ResultSet rsProd = stmt.executeQuery("SELECT COUNT(*) FROM products");
             if (rsProd.next() && rsProd.getInt(1) == 0) {
-                stmt.execute("INSERT INTO products (name, current_price, highest_bidder) VALUES ('Laptop Dell XPS 15', 1500.0, 'None')");
-                stmt.execute("INSERT INTO products (name, current_price, highest_bidder) VALUES ('iPhone 15 Pro Max', 1200.0, 'None')");
-                stmt.execute("INSERT INTO products (name, current_price, highest_bidder) VALUES ('iPad Pro M2', 800.0, 'None')");
+                // Thêm thời gian kết thúc mặc định cho các sản phẩm mẫu là 2 tiếng kể từ bây giờ
+                long defaultEndTime = System.currentTimeMillis() + (2 * 60 * 60 * 1000);
+                stmt.execute("INSERT INTO products (name, current_price, highest_bidder, end_time) VALUES ('Laptop Dell XPS 15', 1500.0, 'None', " + defaultEndTime + ")");
+                stmt.execute("INSERT INTO products (name, current_price, highest_bidder, end_time) VALUES ('iPhone 15 Pro Max', 1200.0, 'None', " + defaultEndTime + ")");
+                stmt.execute("INSERT INTO products (name, current_price, highest_bidder, end_time) VALUES ('iPad Pro M2', 800.0, 'None', " + defaultEndTime + ")");
             }
 
             System.out.println("[Database] Khởi tạo cơ sở dữ liệu SQLite thành công!");
@@ -84,35 +93,74 @@ public class DatabaseManager {
         return DriverManager.getConnection(DB_URL);
     }
 
+    // Lớp chứa kết quả đặt giá có anti-sniping
+    public static class BidResult {
+        public boolean success;
+        public boolean extended;
+        public long newEndTime;
+
+        public BidResult(boolean success, boolean extended, long newEndTime) {
+            this.success = success;
+            this.extended = extended;
+            this.newEndTime = newEndTime;
+        }
+    }
+
     // =================== ĐẶT GIÁ ===================
-    public static synchronized boolean placeBid(int productId, String bidder, double amount) {
+    public static synchronized BidResult placeBid(int productId, String bidder, double amount) {
+        long now = System.currentTimeMillis();
         try (Connection conn = getConnection()) {
             conn.setAutoCommit(false);
-            String checkSql = "SELECT current_price FROM products WHERE id = ?";
+            
+            // 1. Kiểm tra giá hiện tại và thời gian kết thúc của sản phẩm
+            String checkSql = "SELECT current_price, end_time FROM products WHERE id = ?";
             double currentPrice = -1;
+            long endTime = 0;
             try (PreparedStatement ps = conn.prepareStatement(checkSql)) {
                 ps.setInt(1, productId);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (rs.next()) {
                         currentPrice = rs.getDouble("current_price");
+                        endTime = rs.getLong("end_time");
                     } else {
                         conn.rollback();
-                        return false;
+                        return new BidResult(false, false, 0);
                     }
                 }
             }
-            if (amount <= currentPrice) {
+
+            // Kiểm tra xem phiên đấu giá đã kết thúc chưa
+            if (endTime > 0 && now > endTime) {
                 conn.rollback();
-                return false;
+                return new BidResult(false, false, endTime);
             }
 
+            // Kiểm tra xem giá mới có cao hơn giá hiện tại không
+            if (amount <= currentPrice) {
+                conn.rollback();
+                return new BidResult(false, false, endTime);
+            }
+
+            // Logic Anti-sniping: nếu thời gian còn lại < 2 phút (120000 ms)
+            boolean extended = false;
+            long newEndTime = endTime;
+            if (endTime > 0 && (endTime - now) < (2 * 60 * 1000)) {
+                newEndTime = endTime + (3 * 60 * 1000); // Cộng thêm 3 phút
+                extended = true;
+                System.out.println("[Anti-Sniping] Gia hạn thêm 3 phút cho sản phẩm ID: " + productId);
+            }
+
+            // 2. Cập nhật thông tin giá, người đấu giá cao nhất và thời gian kết thúc mới vào database
             try (PreparedStatement ps = conn.prepareStatement(
-                    "UPDATE products SET current_price=?, highest_bidder=? WHERE id=?")) {
+                    "UPDATE products SET current_price=?, highest_bidder=?, end_time=? WHERE id=?")) {
                 ps.setDouble(1, amount);
                 ps.setString(2, bidder);
-                ps.setInt(3, productId);
+                ps.setLong(3, newEndTime);
+                ps.setInt(4, productId);
                 ps.executeUpdate();
             }
+
+            // 3. Ghi lại lịch sử đặt giá vào bảng bids
             try (PreparedStatement ps = conn.prepareStatement(
                     "INSERT INTO bids (product_id, bidder, amount) VALUES (?,?,?)")) {
                 ps.setInt(1, productId);
@@ -120,11 +168,12 @@ public class DatabaseManager {
                 ps.setDouble(3, amount);
                 ps.executeUpdate();
             }
+
             conn.commit();
-            return true;
+            return new BidResult(true, extended, newEndTime);
         } catch (SQLException e) {
             System.err.println("[Database] Lỗi đặt giá: " + e.getMessage());
-            return false;
+            return new BidResult(false, false, 0);
         }
     }
 
