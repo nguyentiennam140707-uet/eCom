@@ -1,14 +1,43 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
-<?import java.lang.*?>
-<?import java.util.*?>
-<?import javafx.scene.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
 
-<AnchorPane xmlns="http://javafx.com/javafx"
-            xmlns:fx="http://javafx.com/fxml"
-            fx:controller="$CONTROLLER_NAME$"
-            prefHeight="400.0" prefWidth="600.0" >
+<VBox xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.build.ecom.Controllers.Client.Bidder.CheckoutController"
+      spacing="15" style="-fx-padding: 30; -fx-background-color: #f8f9fa;">
 
-</AnchorPane>
+    <Label text="🛍️ Xác nhận đặt hàng"
+           style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+
+    <Separator/>
+
+    <Label fx:id="lblProductName" style="-fx-font-size: 14px; -fx-text-fill: #555;"/>
+    <Label fx:id="lblFinalPrice"
+           style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #e74c3c;"/>
+
+    <Separator/>
+
+    <Label text="Địa chỉ giao hàng *" style="-fx-font-weight: bold;"/>
+    <TextField fx:id="txtAddress" promptText="Số nhà, đường, phường, quận, thành phố"
+               style="-fx-pref-height: 35px;"/>
+
+    <Label text="Số điện thoại *" style="-fx-font-weight: bold;"/>
+    <TextField fx:id="txtPhone" promptText="Nhập số điện thoại liên hệ"
+               style="-fx-pref-height: 35px;"/>
+
+    <Label text="Ghi chú (tùy chọn)" style="-fx-font-weight: bold;"/>
+    <TextArea fx:id="txtNote" promptText="Ghi chú cho người bán..."
+              prefRowCount="3" wrapText="true"/>
+
+    <HBox spacing="10" alignment="CENTER_RIGHT">
+        <padding><Insets top="10"/></padding>
+        <Button fx:id="btnCancel" text="Hủy" onAction="#onCancel"
+                style="-fx-pref-width: 100px; -fx-pref-height: 38px;
+                       -fx-background-color: #bdc3c7; -fx-text-fill: white;
+                       -fx-font-weight: bold; -fx-cursor: hand;"/>
+        <Button fx:id="btnConfirm" text="✅ Xác nhận đặt hàng" onAction="#onConfirmOrder"
+                style="-fx-pref-height: 38px; -fx-background-color: #27ae60;
+                       -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;"/>
+    </HBox>
+</VBox>

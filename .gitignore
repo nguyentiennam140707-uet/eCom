@@ -1,17 +1,17 @@
 target/
 !.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
-.kotlin
-
+!**/src/main/**/ta
 ### IntelliJ IDEA ###
 .idea/modules.xml
-.idea/jarRepositories.xml
-.idea/compiler.xml
-.idea/libraries/
-*.iws
+.kotlin
+
+
 *.iml
 *.ipr
+.idea/jarRepositories.iws.idea/compiler.xmlxml
+                       .idea/libraries/
+                       *.rget/
+!**/src/test/**/target/
 
 ### Eclipse ###
 .apt_generated

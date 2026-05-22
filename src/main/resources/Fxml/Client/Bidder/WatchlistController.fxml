@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.build.ecom.Controllers.Client.Bidder.WatchlistController"
+      spacing="12" style="-fx-padding: 20; -fx-background-color: #f8f9fa;">
+
+    <HBox alignment="CENTER_LEFT" spacing="10">
+        <Label text="⭐ Watchlist - Sản phẩm quan tâm"
+               style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="🔄 Làm mới" onAction="#onRefresh"
+                style="-fx-background-color: #3498db; -fx-text-fill: white;
+                       -fx-cursor: hand; -fx-font-weight: bold;"/>
+        <Button text="🗑️ Xóa khỏi danh sách" onAction="#onRemoveSelected"
+                style="-fx-background-color: #e74c3c; -fx-text-fill: white;
+                       -fx-cursor: hand; -fx-font-weight: bold;"/>
+    </HBox>
+
+    <Separator/>
+
+    <StackPane VBox.vgrow="ALWAYS">
+        <Label fx:id="lblEmpty" text="📭 Danh sách trống. Hãy thêm sản phẩm bạn quan tâm!"
+               style="-fx-font-size: 14px; -fx-text-fill: #888; -fx-padding: 30 0;"/>
+        
+        <TableView fx:id="tblWatchlist">
+            <columns>
+                <TableColumn fx:id="colName" text="Tên sản phẩm" prefWidth="300"/>
+                <TableColumn fx:id="colPrice" text="Giá hiện tại" prefWidth="150"/>
+                <TableColumn fx:id="colHighestBidder" text="Người đặt cao nhất" prefWidth="180"/>
+                <TableColumn fx:id="colAddedAt" text="Ngày thêm" prefWidth="160"/>
+            </columns>
+            <placeholder>
+                <Label text="Chưa có sản phẩm nào trong watchlist"/>
+            </placeholder>
+        </TableView>
+    </StackPane>
+</VBox>

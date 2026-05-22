@@ -1,36 +1,36 @@
 package com.build.ecom.server;
 
 import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
 
 public class DatabaseManager {
     private static final String DB_URL = "jdbc:sqlite:auction.db";
 
     static {
-        // Tự động tải driver SQLite
         try {
             Class.forName("org.sqlite.JDBC");
         } catch (ClassNotFoundException e) {
             System.err.println("Không tìm thấy Driver SQLite JDBC: " + e.getMessage());
         }
 
-        // Tự động khởi tạo cấu trúc bảng nếu chưa tồn tại
         try (Connection conn = getConnection();
              Statement stmt = conn.createStatement()) {
-            
-            // Tạo bảng người dùng (Users)
+
+            // Bảng người dùng
             stmt.execute("CREATE TABLE IF NOT EXISTS users (" +
                     "username TEXT PRIMARY KEY, " +
                     "password TEXT NOT NULL, " +
                     "role TEXT NOT NULL)");
 
-            // Tạo bảng sản phẩm (Products)
+            // Bảng sản phẩm
             stmt.execute("CREATE TABLE IF NOT EXISTS products (" +
                     "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
                     "name TEXT NOT NULL, " +
                     "current_price REAL NOT NULL, " +
                     "highest_bidder TEXT)");
 
-            // Tạo bảng lịch sử đấu giá (Bids)
+            // Bảng lịch sử đặt giá
             stmt.execute("CREATE TABLE IF NOT EXISTS bids (" +
                     "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
                     "product_id INTEGER, " +
@@ -38,12 +38,33 @@ public class DatabaseManager {
                     "amount REAL, " +
                     "bid_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
 
-            // Thêm một số tài khoản và sản phẩm mẫu nếu bảng trống
+            // Bảng đơn hàng (Checkout / Orders)
+            stmt.execute("CREATE TABLE IF NOT EXISTS orders (" +
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    "product_id INTEGER, " +
+                    "buyer_username TEXT, " +
+                    "seller_username TEXT, " +
+                    "final_price REAL, " +
+                    "address TEXT, " +
+                    "phone TEXT, " +
+                    "note TEXT, " +
+                    "status TEXT DEFAULT 'PENDING', " +
+                    "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
+
+            // Bảng Watchlist (Sản phẩm quan tâm)
+            stmt.execute("CREATE TABLE IF NOT EXISTS watchlist (" +
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    "username TEXT NOT NULL, " +
+                    "product_id INTEGER NOT NULL, " +
+                    "added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, " +
+                    "UNIQUE(username, product_id))");
+
+            // Dữ liệu mẫu
             ResultSet rsUser = stmt.executeQuery("SELECT COUNT(*) FROM users");
             if (rsUser.next() && rsUser.getInt(1) == 0) {
-                stmt.execute("INSERT INTO users (username, password, role) VALUES ('admin1', 'admin123', 'ADMIN')");
-                stmt.execute("INSERT INTO users (username, password, role) VALUES ('bidder1', 'bidder123', 'CLIENT')");
-                stmt.execute("INSERT INTO users (username, password, role) VALUES ('seller1', 'seller123', 'CLIENT')");
+                stmt.execute("INSERT INTO users VALUES ('admin1', 'admin123', 'ADMIN')");
+                stmt.execute("INSERT INTO users VALUES ('bidder1', 'bidder123', 'CLIENT')");
+                stmt.execute("INSERT INTO users VALUES ('seller1', 'seller123', 'CLIENT')");
             }
 
             ResultSet rsProd = stmt.executeQuery("SELECT COUNT(*) FROM products");
@@ -52,68 +73,220 @@ public class DatabaseManager {
                 stmt.execute("INSERT INTO products (name, current_price, highest_bidder) VALUES ('iPhone 15 Pro Max', 1200.0, 'None')");
                 stmt.execute("INSERT INTO products (name, current_price, highest_bidder) VALUES ('iPad Pro M2', 800.0, 'None')");
             }
-            
+
             System.out.println("[Database] Khởi tạo cơ sở dữ liệu SQLite thành công!");
         } catch (SQLException e) {
             System.err.println("[Database] Lỗi khi tạo bảng: " + e.getMessage());
         }
     }
 
-    // Kết nối tới CSDL SQLite
     public static Connection getConnection() throws SQLException {
         return DriverManager.getConnection(DB_URL);
     }
 
-    // Nghiệp vụ Đặt giá (Bid) đồng thời an toàn đa luồng (synchronized) sử dụng Database Transaction
+    // =================== ĐẶT GIÁ ===================
     public static synchronized boolean placeBid(int productId, String bidder, double amount) {
         try (Connection conn = getConnection()) {
-            conn.setAutoCommit(false); // Bật giao dịch (Transaction)
-
-            // 1. Kiểm tra giá hiện tại của sản phẩm
+            conn.setAutoCommit(false);
             String checkSql = "SELECT current_price FROM products WHERE id = ?";
             double currentPrice = -1;
-            try (PreparedStatement checkStmt = conn.prepareStatement(checkSql)) {
-                checkStmt.setInt(1, productId);
-                try (ResultSet rs = checkStmt.executeQuery()) {
+            try (PreparedStatement ps = conn.prepareStatement(checkSql)) {
+                ps.setInt(1, productId);
+                try (ResultSet rs = ps.executeQuery()) {
                     if (rs.next()) {
                         currentPrice = rs.getDouble("current_price");
                     } else {
                         conn.rollback();
-                        return false; // Sản phẩm không tồn tại
+                        return false;
                     }
                 }
             }
-
-            // Kiểm tra xem giá mới có cao hơn giá hiện tại không
             if (amount <= currentPrice) {
                 conn.rollback();
-                return false; // Giá đấu không hợp lệ
+                return false;
             }
 
-            // 2. Cập nhật giá mới và người đặt giá cao nhất cho sản phẩm
-            String updateSql = "UPDATE products SET current_price = ?, highest_bidder = ? WHERE id = ?";
-            try (PreparedStatement updateStmt = conn.prepareStatement(updateSql)) {
-                updateStmt.setDouble(1, amount);
-                updateStmt.setString(2, bidder);
-                updateStmt.setInt(3, productId);
-                updateStmt.executeUpdate();
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "UPDATE products SET current_price=?, highest_bidder=? WHERE id=?")) {
+                ps.setDouble(1, amount);
+                ps.setString(2, bidder);
+                ps.setInt(3, productId);
+                ps.executeUpdate();
             }
-
-            // 3. Ghi lại lịch sử đặt giá vào bảng bids
-            String logSql = "INSERT INTO bids (product_id, bidder, amount) VALUES (?, ?, ?)";
-            try (PreparedStatement logStmt = conn.prepareStatement(logSql)) {
-                logStmt.setInt(1, productId);
-                logStmt.setString(2, bidder);
-                logStmt.setDouble(3, amount);
-                logStmt.executeUpdate();
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "INSERT INTO bids (product_id, bidder, amount) VALUES (?,?,?)")) {
+                ps.setInt(1, productId);
+                ps.setString(2, bidder);
+                ps.setDouble(3, amount);
+                ps.executeUpdate();
             }
-
-            conn.commit(); // Thành công, hoàn tất giao dịch
-            System.out.println("[Database] Đặt giá thành công! Sản phẩm ID: " + productId + " | Giá mới: " + amount + " | Người đặt: " + bidder);
+            conn.commit();
             return true;
         } catch (SQLException e) {
-            System.err.println("[Database] Lỗi khi xử lý đặt giá: " + e.getMessage());
+            System.err.println("[Database] Lỗi đặt giá: " + e.getMessage());
             return false;
         }
+    }
+
+    // =================== CHECKOUT / ĐẶT HÀNG ===================
+    public static boolean createOrder(int productId, String buyer, String seller,
+                                      double finalPrice, String address, String phone, String note) {
+        String sql = "INSERT INTO orders (product_id, buyer_username, seller_username, final_price, address, phone, note) VALUES (?,?,?,?,?,?,?)";
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, productId);
+            ps.setString(2, buyer);
+            ps.setString(3, seller);
+            ps.setDouble(4, finalPrice);
+            ps.setString(5, address);
+            ps.setString(6, phone);
+            ps.setString(7, note);
+            ps.executeUpdate();
+            System.out.println("[Database] Tạo đơn hàng thành công cho buyer: " + buyer);
+            return true;
+        } catch (SQLException e) {
+            System.err.println("[Database] Lỗi tạo đơn hàng: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public static List<String[]> getOrdersBySeller(String seller) {
+        List<String[]> list = new ArrayList<>();
+        String sql = "SELECT o.id, p.name, o.buyer_username, o.final_price, o.address, o.phone, o.status, o.created_at " +
+                     "FROM orders o JOIN products p ON o.product_id = p.id WHERE o.seller_username=? ORDER BY o.created_at DESC";
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, seller);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(new String[]{
+                        rs.getString("id"), rs.getString("name"), rs.getString("buyer_username"),
+                        String.valueOf(rs.getDouble("final_price")), rs.getString("address"),
+                        rs.getString("phone"), rs.getString("status"), rs.getString("created_at")
+                    });
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("[Database] Lỗi lấy đơn hàng seller: " + e.getMessage());
+        }
+        return list;
+    }
+
+    public static boolean updateOrderStatus(int orderId, String status) {
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement("UPDATE orders SET status=? WHERE id=?")) {
+            ps.setString(1, status); ps.setInt(2, orderId);
+            ps.executeUpdate();
+            return true;
+        } catch (SQLException e) {
+            System.err.println("[Database] Lỗi cập nhật trạng thái đơn: " + e.getMessage());
+            return false;
+        }
+    }
+
+    // =================== WATCHLIST ===================
+    public static boolean addToWatchlist(String username, int productId) {
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(
+                     "INSERT OR IGNORE INTO watchlist (username, product_id) VALUES (?,?)")) {
+            ps.setString(1, username); ps.setInt(2, productId);
+            int rows = ps.executeUpdate();
+            return rows > 0;
+        } catch (SQLException e) {
+            System.err.println("[Database] Lỗi thêm watchlist: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public static boolean removeFromWatchlist(String username, int productId) {
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(
+                     "DELETE FROM watchlist WHERE username=? AND product_id=?")) {
+            ps.setString(1, username); ps.setInt(2, productId);
+            ps.executeUpdate();
+            return true;
+        } catch (SQLException e) {
+            System.err.println("[Database] Lỗi xóa watchlist: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public static List<String[]> getWatchlist(String username) {
+        List<String[]> list = new ArrayList<>();
+        String sql = "SELECT p.id, p.name, p.current_price, p.highest_bidder, w.added_at " +
+                     "FROM watchlist w JOIN products p ON w.product_id = p.id WHERE w.username=? ORDER BY w.added_at DESC";
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, username);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(new String[]{
+                        rs.getString("id"), rs.getString("name"),
+                        String.valueOf(rs.getDouble("current_price")),
+                        rs.getString("highest_bidder"), rs.getString("added_at")
+                    });
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("[Database] Lỗi lấy watchlist: " + e.getMessage());
+        }
+        return list;
+    }
+
+    // =================== ADMIN THỐNG KÊ ===================
+    public static int getTotalUsers()    { return queryCount("SELECT COUNT(*) FROM users"); }
+    public static int getTotalProducts() { return queryCount("SELECT COUNT(*) FROM products"); }
+    public static int getTotalBids()     { return queryCount("SELECT COUNT(*) FROM bids"); }
+    public static int getTotalOrders()   { return queryCount("SELECT COUNT(*) FROM orders"); }
+
+    public static double getTotalRevenue() {
+        try (Connection conn = getConnection();
+             Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery("SELECT SUM(final_price) FROM orders WHERE status='COMPLETED'")) {
+            return rs.next() ? rs.getDouble(1) : 0.0;
+        } catch (SQLException e) { return 0.0; }
+    }
+
+    public static List<String[]> getRecentBids(int limit) {
+        List<String[]> list = new ArrayList<>();
+        String sql = "SELECT b.bidder, p.name, b.amount, b.bid_time FROM bids b " +
+                     "JOIN products p ON b.product_id = p.id ORDER BY b.bid_time DESC LIMIT ?";
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, limit);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(new String[]{
+                        rs.getString("bidder"), rs.getString("name"),
+                        String.valueOf(rs.getDouble("amount")), rs.getString("bid_time")
+                    });
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("[Database] Lỗi lấy recent bids: " + e.getMessage());
+        }
+        return list;
+    }
+
+    public static List<String[]> getAllProducts() {
+        List<String[]> list = new ArrayList<>();
+        try (Connection conn = getConnection();
+             Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery("SELECT id, name, current_price, highest_bidder FROM products")) {
+            while (rs.next()) {
+                list.add(new String[]{
+                    rs.getString("id"), rs.getString("name"),
+                    String.valueOf(rs.getDouble("current_price")), rs.getString("highest_bidder")
+                });
+            }
+        } catch (SQLException e) {
+            System.err.println("[Database] Lỗi lấy products: " + e.getMessage());
+        }
+        return list;
+    }
+
+    private static int queryCount(String sql) {
+        try (Connection conn = getConnection();
+             Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            return rs.next() ? rs.getInt(1) : 0;
+        } catch (SQLException e) { return 0; }
     }
 }

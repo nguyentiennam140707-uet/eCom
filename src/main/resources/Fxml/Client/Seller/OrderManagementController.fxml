@@ -1,14 +1,41 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
-<?import java.lang.*?>
-<?import java.util.*?>
-<?import javafx.scene.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<AnchorPane xmlns="http://javafx.com/javafx"
-            xmlns:fx="http://javafx.com/fxml"
-            fx:controller="$CONTROLLER_NAME$"
-            prefHeight="400.0" prefWidth="600.0" >
+<VBox xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.build.ecom.Controllers.Client.Seller.OrderManagementController"
+      spacing="12" style="-fx-padding: 20; -fx-background-color: #f8f9fa;">
 
-</AnchorPane>
+    <HBox alignment="CENTER_LEFT" spacing="10">
+        <Label text="📋 Quản lý Đơn Hàng"
+               style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="✅ Hoàn thành" onAction="#onMarkCompleted"
+                style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-cursor: hand;"/>
+        <Button text="❌ Hủy đơn" onAction="#onMarkCancelled"
+                style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-cursor: hand;"/>
+        <Button text="🔄 Làm mới" onAction="#onRefresh"
+                style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-cursor: hand;"/>
+    </HBox>
+
+    <Label fx:id="lblTotal" text="Tổng số đơn hàng: 0"
+           style="-fx-text-fill: #666; -fx-font-size: 13px;"/>
+
+    <Separator/>
+
+    <TableView fx:id="tblOrders" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="colId"      text="#"             prefWidth="45"/>
+            <TableColumn fx:id="colProduct" text="Sản phẩm"      prefWidth="200"/>
+            <TableColumn fx:id="colBuyer"   text="Người mua"      prefWidth="120"/>
+            <TableColumn fx:id="colPrice"   text="Giá"            prefWidth="120"/>
+            <TableColumn fx:id="colAddress" text="Địa chỉ"        prefWidth="220"/>
+            <TableColumn fx:id="colPhone"   text="SĐT"            prefWidth="110"/>
+            <TableColumn fx:id="colStatus"  text="Trạng thái"     prefWidth="100"/>
+            <TableColumn fx:id="colDate"    text="Ngày đặt"       prefWidth="150"/>
+        </columns>
+        <placeholder>
+            <Label text="Chưa có đơn hàng nào"/>
+        </placeholder>
+    </TableView>
+</VBox>
