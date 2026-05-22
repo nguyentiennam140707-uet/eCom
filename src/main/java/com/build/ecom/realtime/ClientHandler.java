@@ -39,6 +39,14 @@ public class ClientHandler implements Runnable {
             server.registerClient(clientId, this);
             System.out.println("✅ Client connected: " + clientId);
 
+            // Notify all OTHER clients that someone joined
+            server.broadcastExcept(
+                new SocketMessage("CLIENT_CONNECTED")
+                    .put("clientId", clientId)
+                    .put("totalClients", String.valueOf(server.getClientCount())),
+                clientId
+            );
+
             String line;
             while ((line = in.readLine()) != null) {
                 line = line.trim();
@@ -57,6 +65,13 @@ public class ClientHandler implements Runnable {
             server.unregisterClient(clientId);
             System.out.println("❌ Client disconnected: " + clientId);
             try { socket.close(); } catch (IOException ignored) {}
+
+            // Notify all remaining clients that someone left
+            server.broadcast(
+                new SocketMessage("CLIENT_DISCONNECTED")
+                    .put("clientId", clientId)
+                    .put("totalClients", String.valueOf(server.getClientCount()))
+            );
         }
     }
 
@@ -69,8 +84,10 @@ public class ClientHandler implements Runnable {
         }
 
         switch (msg.getAction().toUpperCase()) {
-            case "PLACE_BID" -> handlePlaceBid(msg);
-            default          -> sendError("Unknown action: " + msg.getAction());
+            case "PLACE_BID"           -> handlePlaceBid(msg);
+            case "CLIENT_CONNECTED",
+                 "CLIENT_DISCONNECTED" -> { /* server-originated events, ignore if sent by client */ }
+            default                   -> sendError("Unknown action: " + msg.getAction());
         }
     }
 

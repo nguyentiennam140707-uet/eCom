@@ -6,51 +6,72 @@ import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
 
 public class BidService {
 
     /**
+     * Per-auction locks to prevent race conditions when multiple clients
+     * bid on the same auction simultaneously.
+     * Different auctions can proceed in parallel without blocking each other.
+     */
+    private static final ConcurrentHashMap<Integer, ReentrantLock> auctionLocks =
+            new ConcurrentHashMap<>();
+
+    private static ReentrantLock getLock(int auctionId) {
+        return auctionLocks.computeIfAbsent(auctionId, id -> new ReentrantLock());
+    }
+
+    /**
      * Place a bid on an auction.
+     * Thread-safe: uses per-auction ReentrantLock to avoid race conditions.
      * Returns true if successful, false if bid is too low or auction has ended.
      */
     public static boolean placeBid(int auctionId, int bidderId, double amount) throws SQLException {
-        Connection conn = DatabaseService.getConnection();
+        ReentrantLock lock = getLock(auctionId);
+        lock.lock();
+        try {
+            Connection conn = DatabaseService.getConnection();
 
-        // Get current price & status
-        PreparedStatement ps = conn.prepareStatement(
-                "SELECT current_price, min_increment, end_time, status FROM auctions WHERE id=?"
-        );
-        ps.setInt(1, auctionId);
-        ResultSet rs = ps.executeQuery();
-        if (!rs.next()) return false;
+            // Get current price & status
+            PreparedStatement ps = conn.prepareStatement(
+                    "SELECT current_price, min_increment, end_time, status FROM auctions WHERE id=?"
+            );
+            ps.setInt(1, auctionId);
+            ResultSet rs = ps.executeQuery();
+            if (!rs.next()) return false;
 
-        double currentPrice = rs.getDouble("current_price");
-        double minIncrement = rs.getDouble("min_increment");
-        String status = rs.getString("status");
-        String endTimeStr = rs.getString("end_time");
-        LocalDateTime endTime = LocalDateTime.parse(endTimeStr.replace(" ", "T"));
+            double currentPrice = rs.getDouble("current_price");
+            double minIncrement = rs.getDouble("min_increment");
+            String status = rs.getString("status");
+            String endTimeStr = rs.getString("end_time");
+            LocalDateTime endTime = LocalDateTime.parse(endTimeStr.replace(" ", "T"));
 
-        if (!"ACTIVE".equals(status) || LocalDateTime.now().isAfter(endTime)) return false;
-        if (amount < currentPrice + Math.max(minIncrement, 1)) return false;
+            if (!"ACTIVE".equals(status) || LocalDateTime.now().isAfter(endTime)) return false;
+            if (amount < currentPrice + Math.max(minIncrement, 1)) return false;
 
-        // Insert bid
-        PreparedStatement insertBid = conn.prepareStatement(
-                "INSERT INTO bids (auction_id, bidder_id, amount) VALUES (?,?,?)"
-        );
-        insertBid.setInt(1, auctionId);
-        insertBid.setInt(2, bidderId);
-        insertBid.setDouble(3, amount);
-        insertBid.executeUpdate();
+            // Insert bid
+            PreparedStatement insertBid = conn.prepareStatement(
+                    "INSERT INTO bids (auction_id, bidder_id, amount) VALUES (?,?,?)"
+            );
+            insertBid.setInt(1, auctionId);
+            insertBid.setInt(2, bidderId);
+            insertBid.setDouble(3, amount);
+            insertBid.executeUpdate();
 
-        // Update auction current price
-        PreparedStatement updateAuction = conn.prepareStatement(
-                "UPDATE auctions SET current_price=? WHERE id=?"
-        );
-        updateAuction.setDouble(1, amount);
-        updateAuction.setInt(2, auctionId);
-        updateAuction.executeUpdate();
+            // Update auction current price
+            PreparedStatement updateAuction = conn.prepareStatement(
+                    "UPDATE auctions SET current_price=? WHERE id=?"
+            );
+            updateAuction.setDouble(1, amount);
+            updateAuction.setInt(2, auctionId);
+            updateAuction.executeUpdate();
 
-        return true;
+            return true;
+        } finally {
+            lock.unlock();
+        }
     }
 
     public static List<Bid> getBidsByBidder(int bidderId) throws SQLException {

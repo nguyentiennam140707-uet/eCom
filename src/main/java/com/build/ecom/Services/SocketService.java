@@ -88,8 +88,18 @@ public class SocketService {
         void onBidResult(boolean accepted, int auctionId, String reason);
     }
 
-    private final List<PriceUpdateListener> priceListeners = new CopyOnWriteArrayList<>();
-    private final List<BidResultListener> bidResultListeners = new CopyOnWriteArrayList<>();
+    /**
+     * Callback interface for client connection count changes.
+     * Implementations are always invoked on the JavaFX Application Thread.
+     */
+    @FunctionalInterface
+    public interface ClientCountListener {
+        void onClientCountChanged(String action, String clientId, int totalClients);
+    }
+
+    private final List<PriceUpdateListener>  priceListeners      = new CopyOnWriteArrayList<>();
+    private final List<BidResultListener>    bidResultListeners  = new CopyOnWriteArrayList<>();
+    private final List<ClientCountListener>  clientCountListeners = new CopyOnWriteArrayList<>();
 
     // ── Public API: listeners ────────────────────────────────────────────────
 
@@ -109,10 +119,19 @@ public class SocketService {
         bidResultListeners.remove(listener);
     }
 
+    public void addClientCountListener(ClientCountListener listener) {
+        clientCountListeners.add(listener);
+    }
+
+    public void removeClientCountListener(ClientCountListener listener) {
+        clientCountListeners.remove(listener);
+    }
+
     /** Remove all registered listeners (useful on logout / view teardown). */
     public void clearAllListeners() {
         priceListeners.clear();
         bidResultListeners.clear();
+        clientCountListeners.clear();
     }
 
     // ── Public API: connection ───────────────────────────────────────────────
@@ -256,10 +275,12 @@ public class SocketService {
         if (msg == null || msg.getAction() == null) return;
 
         switch (msg.getAction().toUpperCase()) {
-            case "UPDATE_PRICE"  -> handleUpdatePrice(msg);
-            case "BID_ACCEPTED"  -> handleBidResult(msg, true);
-            case "BID_REJECTED"  -> handleBidResult(msg, false);
-            case "ERROR"         -> handleServerError(msg);
+            case "UPDATE_PRICE"       -> handleUpdatePrice(msg);
+            case "BID_ACCEPTED"       -> handleBidResult(msg, true);
+            case "BID_REJECTED"       -> handleBidResult(msg, false);
+            case "CLIENT_CONNECTED"   -> handleClientCount(msg, "CLIENT_CONNECTED");
+            case "CLIENT_DISCONNECTED" -> handleClientCount(msg, "CLIENT_DISCONNECTED");
+            case "ERROR"              -> handleServerError(msg);
             default -> System.out.println("📩 SocketService: unhandled action — " + msg.getAction());
         }
     }
@@ -294,6 +315,22 @@ public class SocketService {
                     listener.onBidResult(accepted, auctionId, reason);
                 } catch (Exception e) {
                     System.err.println("⚠️  BidResultListener error: " + e.getMessage());
+                }
+            }
+        });
+    }
+
+    private void handleClientCount(SocketMessage msg, String action) {
+        String clientId    = msg.get("clientId");
+        int    totalClients = msg.getInt("totalClients");
+        System.out.println("👥 " + action + " — total: " + totalClients);
+
+        Platform.runLater(() -> {
+            for (ClientCountListener listener : clientCountListeners) {
+                try {
+                    listener.onClientCountChanged(action, clientId, totalClients);
+                } catch (Exception e) {
+                    System.err.println("⚠️  ClientCountListener error: " + e.getMessage());
                 }
             }
         });

@@ -3,6 +3,7 @@ package com.build.ecom.Controllers.Client.Components;
 import com.build.ecom.Models.Seller.Auction;
 import com.build.ecom.Services.BidService;
 import com.build.ecom.Services.SessionService;
+import com.build.ecom.Services.SocketService;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
@@ -44,6 +45,11 @@ public class ProductCard implements Initializable {
     private static final NumberFormat VND =
             NumberFormat.getInstance(new Locale("vi", "VN"));
 
+    /** Kept as a field so we can unsubscribe when the card is destroyed. */
+    private SocketService.PriceUpdateListener priceListener;
+    /** Kept as a field so we can unsubscribe after receiving the result. */
+    private SocketService.BidResultListener bidResultListener;
+
     // ── Lifecycle ────────────────────────────────────────────────────────────
 
     @Override
@@ -59,6 +65,29 @@ public class ProductCard implements Initializable {
         this.auction = a;
         render();
         startCountdown();
+        subscribeRealtimeUpdates();
+    }
+
+    /**
+     * Subscribe to SocketService so this card's price label updates
+     * the moment any client places a bid on this auction.
+     */
+    private void subscribeRealtimeUpdates() {
+        SocketService ss = SocketService.getInstance();
+
+        // Remove stale listener if setAuction() is called twice
+        if (priceListener != null) ss.removePriceUpdateListener(priceListener);
+
+        priceListener = (auctionId, currentPrice, bidCount) -> {
+            if (auctionId != auction.getId()) return; // filter by this auction
+            // Already on FX thread — update model & labels
+            auction.setCurrentPrice(currentPrice);
+            auction.setBidCount(bidCount);
+            priceLabel.setText(formatVnd(currentPrice));
+            bidCountLabel.setText(bidCount + " bid");
+        };
+
+        ss.addPriceUpdateListener(priceListener);
     }
 
     // ── Render ───────────────────────────────────────────────────────────────
@@ -178,9 +207,13 @@ public class ProductCard implements Initializable {
         timerLabel.setText("⏰ " + text);
     }
 
-    /** Dọn timeline khi card bị gỡ khỏi scene graph */
+    /** Dọn timeline và realtime listeners khi card bị gỡ khỏi scene graph */
     public void stopCountdown() {
         if (countdown != null) countdown.stop();
+        // Unsubscribe from SocketService to avoid memory leaks
+        SocketService ss = SocketService.getInstance();
+        if (priceListener    != null) ss.removePriceUpdateListener(priceListener);
+        if (bidResultListener != null) ss.removeBidResultListener(bidResultListener);
     }
 
     // ── Actions ──────────────────────────────────────────────────────────────
@@ -192,7 +225,7 @@ public class ProductCard implements Initializable {
             return;
         }
 
-        double minNext = auction.getCurrentPrice() + auction.getMinBidIncrement();
+        double minNext = auction.getCurrentPrice() + Math.max(auction.getMinBidIncrement(), 1);
         TextInputDialog dialog = new TextInputDialog(String.valueOf((long) minNext));
         dialog.setTitle("Đặt giá — " + auction.getProductName());
         dialog.setHeaderText("Giá hiện tại: " + formatVnd(auction.getCurrentPrice())
@@ -208,22 +241,32 @@ public class ProductCard implements Initializable {
                             "Giá đặt phải ít nhất " + formatVnd(minNext));
                     return;
                 }
-                boolean ok = BidService.placeBid(auction.getId(),
+
+                SocketService ss = SocketService.getInstance();
+
+                // One-time BidResultListener — removed after the response arrives
+                if (bidResultListener != null) ss.removeBidResultListener(bidResultListener);
+                bidResultListener = (accepted, auctionId, reason) -> {
+                    if (auctionId != auction.getId()) return;
+                    // Always on FX thread
+                    ss.removeBidResultListener(bidResultListener);
+                    bidResultListener = null;
+                    if (accepted) {
+                        showAlert(Alert.AlertType.INFORMATION, "Đặt giá thành công!",
+                                "Bạn đã đặt " + formatVnd(amount)
+                                        + " cho \u201c" + auction.getProductName() + "\u201d.");
+                    } else {
+                        showAlert(Alert.AlertType.WARNING, "Đặt giá thất bại",
+                                reason != null ? reason
+                                        : "Phiên đấu giá đã kết thúc hoặc giá của bạn quá thấp.");
+                    }
+                };
+                ss.addBidResultListener(bidResultListener);
+
+                // Send bid to the server via TCP socket (non-blocking)
+                ss.sendPlaceBid(auction.getId(),
                         SessionService.getCurrentUser().getId(), amount);
-                if (!ok) {
-                    showAlert(Alert.AlertType.WARNING, "Đặt giá thất bại",
-                            "Phiên đấu giá đã kết thúc hoặc giá của bạn quá thấp.");
-                    return;
-                }
-                // Cập nhật UI sau khi bid thành công
-                auction.setCurrentPrice(amount);
-                auction.setBidCount(auction.getBidCount() + 1);
-                Platform.runLater(() -> {
-                    priceLabel.setText(formatVnd(amount));
-                    bidCountLabel.setText(auction.getBidCount() + " bid");
-                });
-                showAlert(Alert.AlertType.INFORMATION, "Đặt giá thành công!",
-                        "Bạn đã đặt " + formatVnd(amount) + " cho \u201c" + auction.getProductName() + "\u201d.");
+
             } catch (NumberFormatException ex) {
                 showAlert(Alert.AlertType.ERROR, "Lỗi", "Vui lòng nhập số hợp lệ.");
             } catch (Exception ex) {
