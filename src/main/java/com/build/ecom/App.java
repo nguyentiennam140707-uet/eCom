@@ -1,6 +1,7 @@
 package com.build.ecom;
 
 import com.build.ecom.Services.DatabaseService;
+import com.build.ecom.Services.ServiceProvider;
 import com.build.ecom.Views.ViewFactory;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
@@ -16,6 +17,7 @@ public class App extends Application {
 
     @Override
     public void start(Stage primaryStage) throws Exception {
+        ServiceProvider.init(false);
         DatabaseService.initializeDatabase();
         ViewFactory viewFactory = ViewFactory.getInstance();
         viewFactory.setPrimaryStage(primaryStage);

@@ -1,7 +1,7 @@
 package com.build.ecom.Controllers.Client.Bidder;
 
 import com.build.ecom.Models.Bidder.Bid;
-import com.build.ecom.Services.BidService;
+import com.build.ecom.Services.ServiceProvider;
 import com.build.ecom.Services.SessionService;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -102,7 +102,7 @@ public class BidHistoryController implements Initializable {
         if (SessionService.getCurrentUser() == null) return;
         new Thread(() -> {
             try {
-                List<Bid> bids = BidService.getBidsByBidder(SessionService.getCurrentUser().getId());
+                List<Bid> bids = ServiceProvider.getBidService().getBidsByBidder(SessionService.getCurrentUser().getId());
                 javafx.application.Platform.runLater(() -> {
                     masterBidList.setAll(bids);
                     applyFilter(filterCombo.getValue());

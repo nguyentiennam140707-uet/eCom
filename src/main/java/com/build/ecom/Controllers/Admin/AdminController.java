@@ -5,9 +5,8 @@ import com.build.ecom.Models.Seller.Auction;
 import com.build.ecom.Models.Status;
 import com.build.ecom.Models.User;
 import com.build.ecom.Views.ViewFactory;
-import com.build.ecom.Services.ProductService;
 import com.build.ecom.Services.SessionService;
-import com.build.ecom.Services.UserService;
+import com.build.ecom.Services.ServiceProvider;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -135,57 +134,73 @@ public class AdminController implements Initializable {
     // =================== DATA LOADING ===================
 
     private void loadDashboardStats() {
-        try {
-            statUsers.setText(String.valueOf(UserService.getUserCount()));
-            statAuctions.setText(String.valueOf(ProductService.getAuctionCount()));
-            statProducts.setText(String.valueOf(ProductService.getProductCount()));
-            double rev = ProductService.getTotalRevenue();
-            statRevenue.setText(currencyFmt.format((long) rev) + "đ");
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        new Thread(() -> {
+            try {
+                int userCount = ServiceProvider.getUserService().getUserCount();
+                int auctionCount = ServiceProvider.getProductService().getAuctionCount();
+                int productCount = ServiceProvider.getProductService().getProductCount();
+                double rev = ServiceProvider.getProductService().getTotalRevenue();
+                
+                javafx.application.Platform.runLater(() -> {
+                    statUsers.setText(String.valueOf(userCount));
+                    statAuctions.setText(String.valueOf(auctionCount));
+                    statProducts.setText(String.valueOf(productCount));
+                    statRevenue.setText(currencyFmt.format((long) rev) + "đ");
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
     }
 
     private void loadRecentAuctions() {
-        try {
-            List<Auction> list = ProductService.getAllAuctions();
-            ObservableList<Auction> data = FXCollections.observableArrayList(
-                    list.subList(0, Math.min(list.size(), 10))
-            );
-            recentAuctionsTable.setItems(data);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        new Thread(() -> {
+            try {
+                List<Auction> list = ServiceProvider.getProductService().getAllAuctions();
+                ObservableList<Auction> data = FXCollections.observableArrayList(
+                        list.subList(0, Math.min(list.size(), 10))
+                );
+                javafx.application.Platform.runLater(() -> recentAuctionsTable.setItems(data));
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
     }
 
     private void loadUsersTable(String searchText) {
-        try {
-            List<User> users = UserService.getAllUsers();
-            if (searchText != null && !searchText.isBlank()) {
-                String low = searchText.toLowerCase();
-                users = users.stream()
-                        .filter(u -> u.getName().toLowerCase().contains(low)
-                                || u.getEmail().toLowerCase().contains(low))
-                        .toList();
+        new Thread(() -> {
+            try {
+                List<User> users = ServiceProvider.getUserService().getAllUsers();
+                if (searchText != null && !searchText.isBlank()) {
+                    String low = searchText.toLowerCase();
+                    users = users.stream()
+                            .filter(u -> u.getName().toLowerCase().contains(low)
+                                    || u.getEmail().toLowerCase().contains(low))
+                            .toList();
+                }
+                final List<User> finalUsers = users;
+                javafx.application.Platform.runLater(() -> usersTable.setItems(FXCollections.observableArrayList(finalUsers)));
+            } catch (Exception e) {
+                e.printStackTrace();
             }
-            usersTable.setItems(FXCollections.observableArrayList(users));
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        }).start();
     }
 
     private void loadAuctionsTable(String statusFilter) {
-        try {
-            List<Auction> list = ProductService.getAllAuctions();
-            if (statusFilter != null && !statusFilter.equals("Tất cả")) {
-                list = list.stream()
-                        .filter(a -> a.getStatus().equals(statusFilter))
-                        .toList();
+        new Thread(() -> {
+            try {
+                List<Auction> list = ServiceProvider.getProductService().getAllAuctions();
+                if (statusFilter != null && !statusFilter.equals("Tất cả")) {
+                    list = list.stream()
+                            .filter(a -> a.getStatus().equals(statusFilter))
+                            .toList();
+                }
+                final List<Auction> finalList = list;
+                javafx.application.Platform.runLater(() -> auctionsTable.setItems(FXCollections.observableArrayList(finalList)));
+            } catch (Exception e) {
+                e.printStackTrace();
             }
-            auctionsTable.setItems(FXCollections.observableArrayList(list));
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        }).start();
     }
 
     // =================== TABLE SETUP ===================
@@ -262,12 +277,14 @@ public class AdminController implements Initializable {
             return;
         }
         Status newStatus = Status.ACTIVE == user.getStatus() ? Status.BANNED : Status.ACTIVE;
-        try {
-            UserService.updateUserStatus(user.getId(), newStatus);
-            loadUsersTable(userSearchField.getText());
-        } catch (Exception e) {
-            showAlert("Lỗi: " + e.getMessage());
-        }
+        new Thread(() -> {
+            try {
+                ServiceProvider.getUserService().updateUserStatus(user.getId(), newStatus);
+                javafx.application.Platform.runLater(() -> loadUsersTable(userSearchField.getText()));
+            } catch (Exception e) {
+                javafx.application.Platform.runLater(() -> showAlert("Lỗi: " + e.getMessage()));
+            }
+        }).start();
     }
 
     private void confirmDelete(User user) {
@@ -281,12 +298,14 @@ public class AdminController implements Initializable {
         confirm.setTitle("Xác nhận xóa");
         confirm.showAndWait().ifPresent(btn -> {
             if (btn == ButtonType.YES) {
-                try {
-                    UserService.deleteUser(user.getId());
-                    loadUsersTable(userSearchField.getText());
-                } catch (Exception e) {
-                    showAlert("Lỗi: " + e.getMessage());
-                }
+                new Thread(() -> {
+                    try {
+                        ServiceProvider.getUserService().deleteUser(user.getId());
+                        javafx.application.Platform.runLater(() -> loadUsersTable(userSearchField.getText()));
+                    } catch (Exception e) {
+                        javafx.application.Platform.runLater(() -> showAlert("Lỗi: " + e.getMessage()));
+                    }
+                }).start();
             }
         });
     }

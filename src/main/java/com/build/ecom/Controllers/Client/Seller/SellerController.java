@@ -1,7 +1,7 @@
 package com.build.ecom.Controllers.Client.Seller;
 
 import com.build.ecom.Models.Seller.Auction;
-import com.build.ecom.Services.ProductService;
+import com.build.ecom.Services.ServiceProvider;
 import com.build.ecom.Services.SessionService;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -55,7 +55,7 @@ public class SellerController implements Initializable {
         new Thread(() -> {
             try {
                 int sellerId = SessionService.getCurrentUser().getId();
-                List<Auction> all  = ProductService.getAuctionsBySellerAndStatus(sellerId, "ALL");
+                List<Auction> all  = ServiceProvider.getProductService().getAuctionsBySellerAndStatus(sellerId, "ALL");
                 List<Auction> active = all.stream().filter(a -> "ACTIVE".equals(a.getStatus())).toList();
                 List<Auction> sold   = all.stream().filter(a -> "SOLD".equals(a.getStatus())).toList();
                 double revenue = sold.stream().mapToDouble(Auction::getCurrentPrice).sum();

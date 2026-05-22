@@ -2,7 +2,7 @@ package com.build.ecom.Controllers.Client.Seller;
 
 import com.build.ecom.Models.Seller.Auction;
 import com.build.ecom.Models.Seller.Product;
-import com.build.ecom.Services.ProductService;
+import com.build.ecom.Services.ServiceProvider;
 import com.build.ecom.Services.SessionService;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
@@ -99,40 +99,49 @@ public class CreateAuctionController implements Initializable {
             createError.setText("⚠ Vui lòng chọn ngày kết thúc hoặc thời lượng."); return;
         }
 
-        try {
-            int sellerId = SessionService.getCurrentUser().getId();
+        createError.setText("Đang đăng phiên đấu giá...");
 
-            // Create product first
-            Product p = new Product();
-            p.setName(productName.getText().trim());
-            p.setDescription(productDescription.getText().trim());
-            p.setCategory(categoryCombo.getValue());
-            p.setCondition(conditionCombo.getValue());
-            p.setImagePath(selectedImagePath);
-            p.setSellerId(sellerId);
-            int productId = ProductService.createProduct(p);
+        new Thread(() -> {
+            try {
+                int sellerId = SessionService.getCurrentUser().getId();
 
-            // Create auction
-            Auction a = new Auction();
-            a.setProductId(productId);
-            a.setSellerId(sellerId);
-            a.setStartingPrice(startPrice);
-            a.setMinBidIncrement(minBidIncrement.getText().isBlank() ? 0
-                    : Double.parseDouble(minBidIncrement.getText().replace(",", "").trim()));
-            a.setBuyNowPrice(buyNowPrice.getText().isBlank() ? 0
-                    : Double.parseDouble(buyNowPrice.getText().replace(",", "").trim()));
-            a.setStartTime(startDT);
-            a.setEndTime(endDT);
-            ProductService.createAuction(a);
+                // Create product first
+                Product p = new Product();
+                p.setName(productName.getText().trim());
+                p.setDescription(productDescription.getText().trim());
+                p.setCategory(categoryCombo.getValue());
+                p.setCondition(conditionCombo.getValue());
+                p.setImagePath(selectedImagePath);
+                p.setSellerId(sellerId);
+                int productId = ServiceProvider.getProductService().createProduct(p);
 
-            createError.setStyle("-fx-text-fill: #2E7D32;");
-            createError.setText("✅ Đăng phiên đấu giá thành công!");
-            clearForm();
+                // Create auction
+                Auction a = new Auction();
+                a.setProductId(productId);
+                a.setSellerId(sellerId);
+                a.setStartingPrice(startPrice);
+                a.setMinBidIncrement(minBidIncrement.getText().isBlank() ? 0
+                        : Double.parseDouble(minBidIncrement.getText().replace(",", "").trim()));
+                a.setBuyNowPrice(buyNowPrice.getText().isBlank() ? 0
+                        : Double.parseDouble(buyNowPrice.getText().replace(",", "").trim()));
+                a.setStartTime(startDT);
+                a.setEndTime(endDT);
+                ServiceProvider.getProductService().createAuction(a);
 
-        } catch (Exception e) {
-            createError.setText("❌ Lỗi: " + e.getMessage());
-            e.printStackTrace();
-        }
+                javafx.application.Platform.runLater(() -> {
+                    createError.setStyle("-fx-text-fill: #2E7D32;");
+                    createError.setText("✅ Đăng phiên đấu giá thành công!");
+                    clearForm();
+                });
+
+            } catch (Exception e) {
+                javafx.application.Platform.runLater(() -> {
+                    createError.setStyle("-fx-text-fill: #D32F2F;");
+                    createError.setText("❌ Lỗi: " + e.getMessage());
+                });
+                e.printStackTrace();
+            }
+        }).start();
     }
 
     @FXML

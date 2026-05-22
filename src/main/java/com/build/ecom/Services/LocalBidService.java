@@ -1,19 +1,20 @@
 package com.build.ecom.Services;
 
 import com.build.ecom.Models.Bidder.Bid;
-
+import com.build.ecom.Services.Interfaces.IBidService;
 import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-public class BidService {
+public class LocalBidService implements IBidService {
 
     /**
      * Place a bid on an auction.
      * Returns true if successful, false if bid is too low or auction has ended.
      */
-    public static boolean placeBid(int auctionId, int bidderId, double amount) throws SQLException {
+    @Override
+    public boolean placeBid(int auctionId, int bidderId, double amount) throws SQLException {
         Connection conn = DatabaseService.getConnection();
 
         // Get current price & status
@@ -53,7 +54,8 @@ public class BidService {
         return true;
     }
 
-    public static List<Bid> getBidsByBidder(int bidderId) throws SQLException {
+    @Override
+    public List<Bid> getBidsByBidder(int bidderId) throws SQLException {
         List<Bid> list = new ArrayList<>();
         String sql = """
             SELECT b.*, p.name as product_name
@@ -84,7 +86,8 @@ public class BidService {
         return list;
     }
 
-    public static List<Bid> getBidsForAuction(int auctionId) throws SQLException {
+    @Override
+    public List<Bid> getBidsForAuction(int auctionId) throws SQLException {
         List<Bid> list = new ArrayList<>();
         String sql = """
             SELECT b.*, u.name as bidder_name

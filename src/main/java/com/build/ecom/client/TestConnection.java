@@ -1,10 +1,11 @@
 package com.build.ecom.client;
 
 import com.build.ecom.client.network.SocketClient;
-import com.build.ecom.client.service.ClientServiceProxy;
-import com.build.ecom.common.dto.Response;
+import com.build.ecom.Services.ServiceProvider;
+import com.build.ecom.Models.User;
+import com.build.ecom.Models.Seller.Auction;
 
-import java.util.Map;
+import java.util.List;
 
 /**
  * Test nhanh kết nối server - chạy trên command line.
@@ -18,25 +19,31 @@ public class TestConnection {
         System.out.println("Connected: " + connected);
         
         if (connected) {
-            ClientServiceProxy service = new ClientServiceProxy();
+            // Khởi chạy ServiceProvider ở chế độ Socket Mode
+            ServiceProvider.init(true);
             
             // Test login
             System.out.println("\n--- Testing Login ---");
-            Response loginResp = service.login("admin@ecom.vn", "admin123", "ADMIN");
-            System.out.println("Login success: " + loginResp.isSuccess());
-            System.out.println("Login message: " + loginResp.getMessage());
-            
-            if (loginResp.isSuccess()) {
-                @SuppressWarnings("unchecked")
-                Map<String, Object> user = (Map<String, Object>) loginResp.getData();
-                System.out.println("User: " + user.get("name") + " (" + user.get("role") + ")");
+            try {
+                User user = ServiceProvider.getUserService().login("admin@ecom.vn", "admin123", "ADMIN");
+                if (user != null) {
+                    System.out.println("Login success!");
+                    System.out.println("User: " + user.getName() + " (" + user.getRole() + ")");
+                } else {
+                    System.out.println("Login failed: Invalid credentials.");
+                }
+            } catch (Exception e) {
+                System.out.println("Login error: " + e.getMessage());
             }
             
             // Test get auctions
             System.out.println("\n--- Testing Get Auctions ---");
-            Response auctionsResp = service.getActiveAuctions();
-            System.out.println("Auctions success: " + auctionsResp.isSuccess());
-            System.out.println("Auctions message: " + auctionsResp.getMessage());
+            try {
+                List<Auction> auctions = ServiceProvider.getProductService().getActiveAuctions();
+                System.out.println("Auctions success! Count: " + (auctions != null ? auctions.size() : 0));
+            } catch (Exception e) {
+                System.out.println("Auctions error: " + e.getMessage());
+            }
             
             client.disconnect();
         }

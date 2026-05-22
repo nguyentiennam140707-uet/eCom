@@ -3,7 +3,7 @@ package com.build.ecom.Controllers;
 import com.build.ecom.Views.ViewFactory;
 import com.build.ecom.Models.User;
 import com.build.ecom.Services.SessionService;
-import com.build.ecom.Services.UserService;
+import com.build.ecom.Services.ServiceProvider;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.scene.control.*;
@@ -75,27 +75,38 @@ public class LoginController implements Initializable {
             return;
         }
 
-        try {
-            User user = UserService.login(email, password, role);
-            if (user == null) {
-                loginError.setText("❌ Email, mật khẩu hoặc vai trò không đúng.");
-                return;
+        loginError.setText("Đang đăng nhập...");
+
+        new Thread(() -> {
+            try {
+                User user = ServiceProvider.getUserService().login(email, password, role);
+                javafx.application.Platform.runLater(() -> {
+                    if (user == null) {
+                        loginError.setText("❌ Email, mật khẩu hoặc vai trò không đúng.");
+                        return;
+                    }
+
+                    SessionService.setCurrentUser(user);
+
+                    // Route based on role
+                    try {
+                        switch (user.getRole()) {
+                            case ADMIN  -> ViewFactory.getInstance().showAdmin();
+                            case SELLER,
+                                 BIDDER -> ViewFactory.getInstance().showClient();
+                            default       -> loginError.setText("❌ Vai trò không hợp lệ.");
+                        }
+                    } catch (Exception e) {
+                        loginError.setText("❌ Lỗi hiển thị giao diện: " + e.getMessage());
+                    }
+                });
+            } catch (Exception e) {
+                javafx.application.Platform.runLater(() -> {
+                    loginError.setText("❌ Lỗi đăng nhập: " + e.getMessage());
+                    e.printStackTrace();
+                });
             }
-
-            SessionService.setCurrentUser(user);
-
-            // Route based on role
-            switch (user.getRole()) {
-                case ADMIN  -> ViewFactory.getInstance().showAdmin();
-                case SELLER,
-                     BIDDER -> ViewFactory.getInstance().showClient();
-                default       -> loginError.setText("❌ Vai trò không hợp lệ.");
-            }
-
-        } catch (Exception e) {
-            loginError.setText("❌ Lỗi hệ thống: " + e.getMessage());
-            e.printStackTrace();
-        }
+        }).start();
     }
 
     // ---- Register Handler ----
@@ -115,26 +126,35 @@ public class LoginController implements Initializable {
             return;
         }
 
-        try {
-            boolean ok = UserService.register(name, email, password, role);
-            if (ok) {
-                regError.setStyle("-fx-text-fill: #2E7D32;");
-                regError.setText("✅ Đăng ký thành công! Hãy đăng nhập.");
-                // Clear form
-                regName.clear();
-                regEmail.clear();
-                regPassword.clear();
-                // Switch back to login after 1s
-                new Thread(() -> {
-                    try { Thread.sleep(1200); } catch (InterruptedException ignored) {}
-                    javafx.application.Platform.runLater(this::switchToLogin);
-                }).start();
-            } else {
-                regError.setText("❌ Email đã được sử dụng.");
+        regError.setText("Đang đăng ký...");
+
+        new Thread(() -> {
+            try {
+                boolean ok = ServiceProvider.getUserService().register(name, email, password, role);
+                javafx.application.Platform.runLater(() -> {
+                    if (ok) {
+                        regError.setStyle("-fx-text-fill: #2E7D32;");
+                        regError.setText("✅ Đăng ký thành công! Hãy đăng nhập.");
+                        // Clear form
+                        regName.clear();
+                        regEmail.clear();
+                        regPassword.clear();
+                        // Switch back to login after 1.2s
+                        new Thread(() -> {
+                            try { Thread.sleep(1200); } catch (InterruptedException ignored) {}
+                            javafx.application.Platform.runLater(this::switchToLogin);
+                        }).start();
+                    } else {
+                        regError.setText("❌ Email đã được sử dụng.");
+                    }
+                });
+            } catch (Exception e) {
+                javafx.application.Platform.runLater(() -> {
+                    regError.setText("❌ Lỗi: " + e.getMessage());
+                    e.printStackTrace();
+                });
             }
-        } catch (Exception e) {
-            regError.setText("❌ Lỗi: " + e.getMessage());
-            e.printStackTrace();
-        }
+        }).start();
     }
 }
+

@@ -6,13 +6,15 @@ import com.build.ecom.Models.Role;
 import com.build.ecom.Models.Seller.Seller;
 import com.build.ecom.Models.Status;
 import com.build.ecom.Models.User;
+import com.build.ecom.Services.Interfaces.IUserService;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public class UserService {
+public class LocalUserService implements IUserService {
 
-    public static User login(String email, String password, String role) throws SQLException {
+    @Override
+    public User login(String email, String password, String role) throws SQLException {
         String sql = "SELECT * FROM users WHERE email=? AND password=? AND role=? AND status='ACTIVE'";
         try (Connection conn = DatabaseService.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -27,7 +29,8 @@ public class UserService {
         return null;
     }
 
-    public static boolean register(String name, String email, String password, String role) throws SQLException {
+    @Override
+    public boolean register(String name, String email, String password, String role) throws SQLException {
         String sql = "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)";
         try (Connection conn = DatabaseService.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -43,7 +46,8 @@ public class UserService {
         }
     }
 
-    public static List<User> getAllUsers() throws SQLException {
+    @Override
+    public List<User> getAllUsers() throws SQLException {
         List<User> users = new ArrayList<>();
         String sql = "SELECT * FROM users ORDER BY created_at DESC";
         try (Connection conn = DatabaseService.getConnection();
@@ -56,7 +60,8 @@ public class UserService {
         return users;
     }
 
-    public static boolean updateUserStatus(int userId, Status status) throws SQLException {
+    @Override
+    public boolean updateUserStatus(int userId, Status status) throws SQLException {
         String sql = "UPDATE users SET status=? WHERE id=?";
         try (Connection conn = DatabaseService.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -66,7 +71,8 @@ public class UserService {
         }
     }
 
-    public static boolean deleteUser(int userId) throws SQLException {
+    @Override
+    public boolean deleteUser(int userId) throws SQLException {
         String sql = "DELETE FROM users WHERE id=?";
         try (Connection conn = DatabaseService.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -75,7 +81,8 @@ public class UserService {
         }
     }
 
-    public static int getUserCount() throws SQLException {
+    @Override
+    public int getUserCount() throws SQLException {
         try (Connection conn = DatabaseService.getConnection();
              Statement st = conn.createStatement();
              ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM users")) {
@@ -83,7 +90,7 @@ public class UserService {
         }
     }
 
-    private static User mapUser(ResultSet rs) throws SQLException {
+    private User mapUser(ResultSet rs) throws SQLException {
         Role   role   = Role.fromString(rs.getString("role"));
         Status status = Status.fromString(rs.getString("status"));
 

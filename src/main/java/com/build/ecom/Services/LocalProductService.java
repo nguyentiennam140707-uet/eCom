@@ -2,17 +2,18 @@ package com.build.ecom.Services;
 
 import com.build.ecom.Models.Seller.Auction;
 import com.build.ecom.Models.Seller.Product;
-
+import com.build.ecom.Services.Interfaces.IProductService;
 import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ProductService {
+public class LocalProductService implements IProductService {
 
     // ---- PRODUCTS ----
 
-    public static List<Product> getAllProducts() throws SQLException {
+    @Override
+    public List<Product> getAllProducts() throws SQLException {
         List<Product> list = new ArrayList<>();
         String sql = """
             SELECT p.*, u.name as seller_name
@@ -28,7 +29,8 @@ public class ProductService {
         return list;
     }
 
-    public static int createProduct(Product p) throws SQLException {
+    @Override
+    public int createProduct(Product p) throws SQLException {
         String sql = "INSERT INTO products (name, description, category, condition, image_path, seller_id) VALUES (?,?,?,?,?,?)";
         try (Connection conn = DatabaseService.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -44,7 +46,8 @@ public class ProductService {
         }
     }
 
-    public static int getProductCount() throws SQLException {
+    @Override
+    public int getProductCount() throws SQLException {
         try (Connection conn = DatabaseService.getConnection();
              Statement st = conn.createStatement();
              ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM products")) {
@@ -57,7 +60,8 @@ public class ProductService {
     /**
      * Get active auctions — includes real bid count from DB.
      */
-    public static List<Auction> getActiveAuctions() throws SQLException {
+    @Override
+    public List<Auction> getActiveAuctions() throws SQLException {
         List<Auction> list = new ArrayList<>();
         String sql = """
             SELECT a.*,
@@ -81,7 +85,8 @@ public class ProductService {
         return list;
     }
 
-    public static List<Auction> getAuctionsBySellerAndStatus(int sellerId, String status) throws SQLException {
+    @Override
+    public List<Auction> getAuctionsBySellerAndStatus(int sellerId, String status) throws SQLException {
         List<Auction> list = new ArrayList<>();
         String sql = """
             SELECT a.*,
@@ -109,7 +114,8 @@ public class ProductService {
         return list;
     }
 
-    public static List<Auction> getAllAuctions() throws SQLException {
+    @Override
+    public List<Auction> getAllAuctions() throws SQLException {
         List<Auction> list = new ArrayList<>();
         String sql = """
             SELECT a.*,
@@ -132,7 +138,8 @@ public class ProductService {
         return list;
     }
 
-    public static int createAuction(Auction a) throws SQLException {
+    @Override
+    public int createAuction(Auction a) throws SQLException {
         String sql = """
             INSERT INTO auctions (product_id, seller_id, starting_price, current_price,
                 min_increment, buy_now_price, start_time, end_time)
@@ -154,7 +161,8 @@ public class ProductService {
         }
     }
 
-    public static int getAuctionCount() throws SQLException {
+    @Override
+    public int getAuctionCount() throws SQLException {
         try (Connection conn = DatabaseService.getConnection();
              Statement st = conn.createStatement();
              ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM auctions")) {
@@ -162,7 +170,8 @@ public class ProductService {
         }
     }
 
-    public static double getTotalRevenue() throws SQLException {
+    @Override
+    public double getTotalRevenue() throws SQLException {
         try (Connection conn = DatabaseService.getConnection();
              Statement st = conn.createStatement();
              ResultSet rs = st.executeQuery("SELECT COALESCE(SUM(final_price),0) FROM orders WHERE status='DELIVERED'")) {
@@ -173,7 +182,8 @@ public class ProductService {
     /**
      * Lookup single auction by ID (for detail view).
      */
-    public static Auction getAuctionById(int auctionId) throws SQLException {
+    @Override
+    public Auction getAuctionById(int auctionId) throws SQLException {
         String sql = """
             SELECT a.*,
                    p.name     AS product_name,
@@ -197,7 +207,7 @@ public class ProductService {
 
     // ---- PRIVATE MAPPERS ----
 
-    private static Product mapProduct(ResultSet rs) throws SQLException {
+    private Product mapProduct(ResultSet rs) throws SQLException {
         Product p = new Product();
         p.setId(rs.getInt("id"));
         p.setName(rs.getString("name"));
@@ -210,7 +220,7 @@ public class ProductService {
         return p;
     }
 
-    private static Auction mapAuction(ResultSet rs) throws SQLException {
+    private Auction mapAuction(ResultSet rs) throws SQLException {
         Auction a = new Auction();
         a.setId(rs.getInt("id"));
         a.setProductId(rs.getInt("product_id"));
