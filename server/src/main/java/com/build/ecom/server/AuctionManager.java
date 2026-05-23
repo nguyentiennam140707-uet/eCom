@@ -4,6 +4,7 @@ import com.build.ecom.common.constant.ServerConstants;
 import com.build.ecom.common.dto.Response;
 import com.build.ecom.server.database.DatabaseManager;
 import com.build.ecom.server.network.ClientConnectionManager;
+import com.build.ecom.server.observer.AuctionSubject;
 
 import java.sql.*;
 import java.util.HashMap;
@@ -21,6 +22,7 @@ public class AuctionManager {
     private static final AuctionManager INSTANCE = new AuctionManager();
     private ScheduledExecutorService scheduler;
     private static final int CHECK_INTERVAL = 5; // seconds
+    private final AuctionSubject auctionSubject = AuctionSubject.getInstance();
 
     private AuctionManager() {}
 
@@ -45,14 +47,34 @@ public class AuctionManager {
     }
 
     private void checkExpiredAuctions() {
-        String sql = "SELECT a.id, a.product_id, a.current_price, a.seller_id, "
-                + "p.name AS product_name FROM auctions a "
-                + "JOIN products p ON a.product_id = p.id "
-                + "WHERE a.status = 'ACTIVE' AND a.end_time <= datetime('now','localtime')";
+        // 1. Chuyển OPEN → RUNNING khi startTime đến
+        String openToRunningSql = """
+            UPDATE auctions SET status = '%s'
+            WHERE status = '%s' AND start_time <= datetime('now','localtime')
+        """.formatted(ServerConstants.STATUS_RUNNING, ServerConstants.STATUS_OPEN);
+
+        try (Connection conn = DatabaseManager.getConnection();
+             Statement st = conn.createStatement()) {
+            int activated = st.executeUpdate(openToRunningSql);
+            if (activated > 0) {
+                System.out.println("[AUCTION_MGR] " + activated + " auction(s) OPEN → RUNNING");
+            }
+        } catch (SQLException e) {
+            System.err.println("[AUCTION_MGR] Error activating auctions: " + e.getMessage());
+        }
+
+        // 2. Đóng auction hết hạn (RUNNING/ACTIVE → FINISHED/CANCELLED)
+        String expiredSql = """
+            SELECT a.id, a.product_id, a.current_price, a.seller_id,
+                   p.name AS product_name FROM auctions a
+            JOIN products p ON a.product_id = p.id
+            WHERE a.status IN ('RUNNING', 'ACTIVE')
+              AND a.end_time <= datetime('now','localtime')
+        """;
 
         try (Connection conn = DatabaseManager.getConnection();
              Statement st = conn.createStatement();
-             ResultSet rs = st.executeQuery(sql)) {
+             ResultSet rs = st.executeQuery(expiredSql)) {
 
             while (rs.next()) {
                 closeAuction(conn, rs.getInt("id"), rs.getInt("product_id"),
@@ -60,7 +82,7 @@ public class AuctionManager {
                         rs.getString("product_name"));
             }
         } catch (SQLException e) {
-            System.err.println("[AUCTION_MGR] Error: " + e.getMessage());
+            System.err.println("[AUCTION_MGR] Error checking expired: " + e.getMessage());
         }
     }
 
@@ -108,7 +130,7 @@ public class AuctionManager {
 
             conn.commit();
 
-            // Broadcast
+            // Chuẩn bị data và notify observers (Observer Pattern)
             Map<String, Object> data = new HashMap<>();
             data.put("auctionId", auctionId);
             data.put("productName", productName);
@@ -117,9 +139,7 @@ public class AuctionManager {
             data.put("winnerName", winnerName);
             data.put("status", winnerId != null ? "FINISHED" : "CANCELLED");
 
-            Response resp = new Response(true, "Auction ended", data);
-            resp.setAction(ServerConstants.BROADCAST_AUCTION_END);
-            ClientConnectionManager.getInstance().broadcastToAll(resp);
+            auctionSubject.notifyObservers(ServerConstants.BROADCAST_AUCTION_END, auctionId, data);
 
             System.out.println("[AUCTION_MGR] #" + auctionId + " closed"
                     + (winnerId != null ? " winner=" + winnerName : " no bids"));

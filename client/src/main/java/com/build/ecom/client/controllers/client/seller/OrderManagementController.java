@@ -44,6 +44,7 @@ public class OrderManagementController implements Initializable {
     @FXML public void filterAll() { loadOrders("ALL"); }
     @FXML public void filterPending() { loadOrders("FINISHED"); }
     @FXML public void filterProcessing() { loadOrders("ACTIVE"); }
+    @FXML public void filterDelivered() { loadOrders("PAID"); }
     @FXML public void filterCancelled() { loadOrders("CANCELLED"); }
 
     private void loadOrders(String status) {

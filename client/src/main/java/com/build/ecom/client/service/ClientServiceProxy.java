@@ -144,6 +144,47 @@ public class ClientServiceProxy {
     }
 
     // ═══════════════════════════════════════════════════
+    // Auction Viewer (subscribe/unsubscribe realtime)
+    // ═══════════════════════════════════════════════════
+
+    public Response viewAuction(int auctionId) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("auctionId", auctionId);
+        return socketClient.sendRequest(new Request(ServerConstants.ACTION_VIEW_AUCTION, data));
+    }
+
+    public Response leaveAuction(int auctionId) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("auctionId", auctionId);
+        return socketClient.sendRequest(new Request(ServerConstants.ACTION_LEAVE_AUCTION, data));
+    }
+
+    // ═══════════════════════════════════════════════════
+    // Auction Lifecycle (Phase 4)
+    // ═══════════════════════════════════════════════════
+
+    public Response markPaid(int auctionId) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("auctionId", auctionId);
+        return socketClient.sendRequest(new Request(ServerConstants.ACTION_MARK_PAID, data));
+    }
+
+    public Response cancelAuction(int auctionId) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("auctionId", auctionId);
+        return socketClient.sendRequest(new Request(ServerConstants.ACTION_CANCEL_AUCTION, data));
+    }
+
+    public Response registerAutoBid(int auctionId, int bidderId, double maxBid, double increment) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("auctionId", auctionId);
+        data.put("bidderId", bidderId);
+        data.put("maxBid", maxBid);
+        data.put("increment", increment);
+        return socketClient.sendRequest(new Request(ServerConstants.ACTION_REGISTER_AUTO_BID, data));
+    }
+
+    // ═══════════════════════════════════════════════════
     // Stats
     // ═══════════════════════════════════════════════════
 

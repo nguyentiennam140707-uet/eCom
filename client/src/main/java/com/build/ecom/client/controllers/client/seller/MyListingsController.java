@@ -42,6 +42,23 @@ public class MyListingsController implements Initializable {
     @FXML public void filterEnded() { loadListings("FINISHED"); }
     @FXML public void filterSold() { loadListings("FINISHED"); }
 
+    @FXML
+    public void showCreateAuction() {
+        // Navigate về SellerController.showCreateAuction()
+        try {
+            javafx.scene.layout.StackPane content = (javafx.scene.layout.StackPane)
+                    listingsTable.getScene().getRoot().lookup("#sellerContent");
+            if (content != null) {
+                javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(
+                        getClass().getResource("/Fxml/Client/Seller/CreateAuctionController.fxml"));
+                javafx.scene.Node view = loader.load();
+                content.getChildren().setAll(view);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
     private void loadListings(String status) {
         SessionStore session = SessionStore.getInstance();
         if (!session.isLoggedIn()) return;

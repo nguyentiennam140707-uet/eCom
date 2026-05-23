@@ -88,6 +88,12 @@ public class CreateAuctionController implements Initializable {
     }
 
     @FXML
+    private void selectImage() {
+        // TODO: Implement image selection functionality
+        imagePathLabel.setText("Chức năng đang phát triển");
+    }
+
+    @FXML
     private void saveDraft() { createError.setText("💾 Đã lưu nháp."); }
 
     private void clearForm() {

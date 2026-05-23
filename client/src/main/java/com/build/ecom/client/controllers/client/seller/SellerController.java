@@ -88,9 +88,7 @@ public class SellerController implements Initializable {
     @FXML private Button btnDashboard, btnCreateAuction, btnMyListings, btnOrders, btnRevenue;
 
     @FXML public void showDashboard() {
-        if (!sellerContent.getChildren().contains(dashboardContent)) {
-            sellerContent.getChildren().setAll(dashboardContent);
-        }
+        sellerContent.getChildren().setAll(dashboardContent);
         loadDashboard();
         setActive(btnDashboard);
     }
@@ -108,9 +106,22 @@ public class SellerController implements Initializable {
 
     private void loadContent(String fxmlPath) {
         try {
-            Node view = FXMLLoader.load(getClass().getResource(fxmlPath));
+            URL resource = getClass().getResource(fxmlPath);
+            if (resource == null) {
+                System.err.println("[SELLER] FXML not found: " + fxmlPath);
+                Label error = new Label("❌ Không tìm thấy trang: " + fxmlPath);
+                error.setStyle("-fx-font-size:14px; -fx-text-fill:#e74c3c; -fx-padding:40;");
+                sellerContent.getChildren().setAll(error);
+                return;
+            }
+            Node view = FXMLLoader.load(resource);
             sellerContent.getChildren().setAll(view);
-        } catch (Exception e) { e.printStackTrace(); }
+        } catch (Exception e) {
+            e.printStackTrace();
+            Label error = new Label("❌ Lỗi tải trang: " + e.getMessage());
+            error.setStyle("-fx-font-size:14px; -fx-text-fill:#e74c3c; -fx-padding:40;");
+            sellerContent.getChildren().setAll(error);
+        }
     }
 
     private String translateStatus(String s) {

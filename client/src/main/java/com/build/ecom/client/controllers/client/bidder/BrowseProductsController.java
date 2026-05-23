@@ -5,9 +5,12 @@ import com.build.ecom.client.service.ClientServiceProxy;
 import com.build.ecom.common.dto.Response;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import java.net.URL;
 import java.text.NumberFormat;
@@ -24,6 +27,13 @@ public class BrowseProductsController implements Initializable {
     }
 
     private void loadProducts() {
+        Platform.runLater(() -> {
+            productGrid.getChildren().clear();
+            Label loading = new Label("Đang tải sản phẩm...");
+            loading.setStyle("-fx-font-size:16px; -fx-text-fill:#888888; -fx-padding:40;");
+            productGrid.getChildren().add(loading);
+        });
+
         new Thread(() -> {
             try {
                 Response r = service.getActiveAuctions();
@@ -31,12 +41,32 @@ public class BrowseProductsController implements Initializable {
                     @SuppressWarnings("unchecked") List<Map<String, Object>> auctions = (List<Map<String, Object>>) r.getData();
                     Platform.runLater(() -> {
                         productGrid.getChildren().clear();
-                        for (Map<String, Object> a : auctions) {
-                            productGrid.getChildren().add(createCard(a));
+                        if (auctions.isEmpty()) {
+                            Label empty = new Label("📭 Hiện chưa có phiên đấu giá nào đang diễn ra.");
+                            empty.setStyle("-fx-font-size:16px; -fx-text-fill:#888888; -fx-padding:40;");
+                            productGrid.getChildren().add(empty);
+                        } else {
+                            for (Map<String, Object> a : auctions) {
+                                productGrid.getChildren().add(createCard(a));
+                            }
                         }
                     });
+                } else {
+                    Platform.runLater(() -> {
+                        productGrid.getChildren().clear();
+                        Label error = new Label("❌ Không thể tải danh sách: " + r.getMessage());
+                        error.setStyle("-fx-font-size:14px; -fx-text-fill:#e74c3c; -fx-padding:40;");
+                        productGrid.getChildren().add(error);
+                    });
                 }
-            } catch (Exception e) { e.printStackTrace(); }
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    productGrid.getChildren().clear();
+                    Label error = new Label("❌ Lỗi kết nối server. Hãy đảm bảo server đang chạy.");
+                    error.setStyle("-fx-font-size:14px; -fx-text-fill:#e74c3c; -fx-padding:40;");
+                    productGrid.getChildren().add(error);
+                });
+            }
         }).start();
     }
 
@@ -62,6 +92,37 @@ public class BrowseProductsController implements Initializable {
         Label bids = new Label(auction.get("bidCount") + " lượt đấu giá");
         bids.getStyleClass().add("muted-label");
         card.getChildren().addAll(icon, name, price, bids);
+
+        // Click vào card → mở chi tiết auction
+        int auctionId = ((Number) auction.get("id")).intValue();
+        card.setOnMouseClicked(e -> openAuctionDetail(auctionId));
+
+        // Hover effect
+        card.setStyle(card.getStyle() + " -fx-cursor: hand;");
+
         return card;
+    }
+
+    /**
+     * Mở màn hình chi tiết auction.
+     * Load AuctionDetail.fxml và truyền auctionId vào controller.
+     */
+    private void openAuctionDetail(int auctionId) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/Fxml/Client/Bidder/AuctionDetail.fxml"));
+            Node view = loader.load();
+
+            // Truyền auctionId vào controller
+            AuctionDetailController controller = loader.getController();
+            controller.setAuctionId(auctionId);
+
+            // Thay thế nội dung trong bidderContent StackPane
+            StackPane content = (StackPane) productGrid.getScene().getRoot().lookup("#bidderContent");
+            if (content != null) {
+                content.getChildren().setAll(view);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 }

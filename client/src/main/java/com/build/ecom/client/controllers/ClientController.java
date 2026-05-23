@@ -29,6 +29,14 @@ public class ClientController implements Initializable {
         SessionStore session = SessionStore.getInstance();
         if (session.isLoggedIn()) {
             userNameLabel.setText("\uD83D\uDC64 " + session.getUserName());
+            // Phân biệt role để load giao diện đúng
+            if (session.isSeller()) {
+                showSeller();
+                return;
+            } else if (session.isBidder()) {
+                showBidder();
+                return;
+            }
         }
         goHome();
     }

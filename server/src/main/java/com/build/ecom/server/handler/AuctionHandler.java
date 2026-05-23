@@ -1,5 +1,6 @@
 package com.build.ecom.server.handler;
 
+import com.build.ecom.common.constant.ServerConstants;
 import com.build.ecom.common.dto.Request;
 import com.build.ecom.common.dto.Response;
 import com.build.ecom.server.database.DatabaseManager;
@@ -39,7 +40,9 @@ public class AuctionHandler {
     }
 
     /**
-     * GET_ACTIVE_AUCTIONS: lấy các auction đang active.
+     * GET_ACTIVE_AUCTIONS: lấy các auction đang active (OPEN hoặc RUNNING).
+     * OPEN: chưa đến startTime
+     * RUNNING: đang diễn ra (từ startTime đến endTime)
      */
     public Response getActiveAuctions(Request request) {
         String sql = """
@@ -49,7 +52,8 @@ public class AuctionHandler {
             JOIN products p ON a.product_id = p.id
             JOIN users u ON a.seller_id = u.id
             LEFT JOIN bids b ON b.auction_id = a.id
-            WHERE a.status='ACTIVE' AND a.end_time > datetime('now','localtime')
+            WHERE a.status IN ('OPEN', 'RUNNING', 'ACTIVE')
+              AND a.end_time > datetime('now','localtime')
             GROUP BY a.id
             ORDER BY a.end_time ASC
         """;
@@ -131,7 +135,8 @@ public class AuctionHandler {
     }
 
     /**
-     * CREATE_AUCTION: tạo auction mới.
+     * CREATE_AUCTION: tạo auction mới với status OPEN.
+     * Auction sẽ được chuyển sang RUNNING khi startTime đến (bởi AuctionManager scheduler).
      */
     public Response createAuction(Request request) {
         Map<String, Object> data = request.getData();
@@ -145,10 +150,19 @@ public class AuctionHandler {
         String startTime = (String) data.get("startTime");
         String endTime = (String) data.get("endTime");
 
+        // Xác định status ban đầu: nếu startTime đã qua → RUNNING, ngược lại → OPEN
+        String initialStatus = ServerConstants.STATUS_OPEN;
+        try {
+            java.time.LocalDateTime start = java.time.LocalDateTime.parse(startTime.replace(" ", "T"));
+            if (java.time.LocalDateTime.now().isAfter(start)) {
+                initialStatus = ServerConstants.STATUS_RUNNING;
+            }
+        } catch (Exception ignored) {}
+
         String sql = """
             INSERT INTO auctions (product_id, seller_id, starting_price, current_price,
-                min_increment, buy_now_price, start_time, end_time)
-            VALUES (?,?,?,?,?,?,?,?)
+                min_increment, buy_now_price, start_time, end_time, status)
+            VALUES (?,?,?,?,?,?,?,?,?)
         """;
         try (Connection conn = DatabaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -161,12 +175,85 @@ public class AuctionHandler {
             ps.setDouble(6, buyNowPrice);
             ps.setString(7, startTime);
             ps.setString(8, endTime);
+            ps.setString(9, initialStatus);
             ps.executeUpdate();
 
             ResultSet keys = ps.getGeneratedKeys();
             int auctionId = keys.next() ? keys.getInt(1) : -1;
 
-            return Response.ok("Auction created", Map.of("auctionId", auctionId));
+            return Response.ok("Auction created (status: " + initialStatus + ")",
+                    Map.of("auctionId", auctionId, "status", initialStatus));
+
+        } catch (SQLException e) {
+            return Response.error("Database error: " + e.getMessage());
+        }
+    }
+
+    /**
+     * MARK_PAID: đánh dấu auction đã thanh toán (FINISHED → PAID).
+     * Chỉ seller hoặc admin mới có quyền.
+     */
+    public Response markPaid(Request request) {
+        Map<String, Object> data = request.getData();
+        int auctionId = ((Number) data.get("auctionId")).intValue();
+
+        String sql = "UPDATE auctions SET status=? WHERE id=? AND status=?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, ServerConstants.STATUS_PAID);
+            ps.setInt(2, auctionId);
+            ps.setString(3, ServerConstants.STATUS_FINISHED);
+            int rows = ps.executeUpdate();
+
+            if (rows > 0) {
+                // Cập nhật order status
+                PreparedStatement updateOrder = conn.prepareStatement(
+                        "UPDATE orders SET status='PAID' WHERE auction_id=?");
+                updateOrder.setInt(1, auctionId);
+                updateOrder.executeUpdate();
+
+                return Response.ok("Auction marked as PAID", Map.of("auctionId", auctionId));
+            }
+            return Response.error("Auction not found or not in FINISHED status");
+
+        } catch (SQLException e) {
+            return Response.error("Database error: " + e.getMessage());
+        }
+    }
+
+    /**
+     * CANCEL_AUCTION: hủy auction (OPEN/RUNNING → CANCELLED).
+     * Chỉ seller hoặc admin mới có quyền. Không hủy được auction đã có bid.
+     */
+    public Response cancelAuction(Request request) {
+        Map<String, Object> data = request.getData();
+        int auctionId = ((Number) data.get("auctionId")).intValue();
+
+        try (Connection conn = DatabaseManager.getConnection()) {
+            // Kiểm tra auction có bid chưa
+            PreparedStatement checkBids = conn.prepareStatement(
+                    "SELECT COUNT(*) FROM bids WHERE auction_id=?");
+            checkBids.setInt(1, auctionId);
+            ResultSet rs = checkBids.executeQuery();
+            if (rs.next() && rs.getInt(1) > 0) {
+                return Response.error("Cannot cancel auction with existing bids");
+            }
+
+            // Hủy auction
+            PreparedStatement ps = conn.prepareStatement(
+                    "UPDATE auctions SET status=? WHERE id=? AND status IN (?,?,?)");
+            ps.setString(1, ServerConstants.STATUS_CANCELLED);
+            ps.setInt(2, auctionId);
+            ps.setString(3, ServerConstants.STATUS_OPEN);
+            ps.setString(4, ServerConstants.STATUS_RUNNING);
+            ps.setString(5, ServerConstants.STATUS_ACTIVE);
+            int rows = ps.executeUpdate();
+
+            if (rows > 0) {
+                return Response.ok("Auction cancelled", Map.of("auctionId", auctionId));
+            }
+            return Response.error("Auction not found or cannot be cancelled");
 
         } catch (SQLException e) {
             return Response.error("Database error: " + e.getMessage());

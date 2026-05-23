@@ -14,11 +14,11 @@
                 <Label style="-fx-font-size:18px;" styleClass="sidebar-logo" text="🏆 Bidder" />
             </VBox>
             <VBox spacing="2" style="-fx-padding:10 6 0 6;">
-                <Button maxWidth="Infinity" onAction="#showBrowse" styleClass="sidebar-btn, sidebar-btn-active" text="🔍  Duyệt đấu giá" />
-                <Button maxWidth="Infinity" onAction="#showActiveBids" styleClass="sidebar-btn" text=" ⚡   Đang đặt giá" />
-                <Button maxWidth="Infinity" onAction="#showBidHistory" styleClass="sidebar-btn" text="📜  Lịch sử đấu giá" />
-                <Button maxWidth="Infinity" onAction="#showWatchlist" styleClass="sidebar-btn" text="❤  Yêu thích" />
-                <Button maxWidth="Infinity" onAction="#showPurchases" styleClass="sidebar-btn" text="🛒  Đã mua" />
+                <Button fx:id="btnShowBrowse" maxWidth="Infinity" onAction="#showBrowse" styleClass="sidebar-btn, sidebar-btn-active" text="🔍  Duyệt đấu giá" />
+                <Button fx:id="btnShowActiveBids" maxWidth="Infinity" onAction="#showActiveBids" styleClass="sidebar-btn" text="⚡  Đang đặt giá" />
+                <Button fx:id="btnShowBidHistory" maxWidth="Infinity" onAction="#showBidHistory" styleClass="sidebar-btn" text="📜  Lịch sử đấu giá" />
+                <Button fx:id="btnShowWatchlist" maxWidth="Infinity" onAction="#showWatchlist" styleClass="sidebar-btn" text="❤  Yêu thích" />
+                <Button fx:id="btnShowPurchases" maxWidth="Infinity" onAction="#showPurchases" styleClass="sidebar-btn" text="🛒  Đã mua" />
             </VBox>
         </VBox>
     </left>

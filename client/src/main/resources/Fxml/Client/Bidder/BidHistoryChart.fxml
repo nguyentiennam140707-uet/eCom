@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.chart.*?>
+
+<!-- Bid History Chart - LineChart hiển thị giá theo thời gian -->
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.build.ecom.client.controllers.client.bidder.BidHistoryChartController"
+      stylesheets="@../../../Styles/style.css"
+      spacing="16"
+      style="-fx-padding:20; -fx-background-color:#FFE2D1;">
+
+    <HBox alignment="CENTER_LEFT" spacing="16">
+        <Button fx:id="btnBack" text="← Quay lại" styleClass="btn-secondary"
+                onAction="#onBack"/>
+        <Label fx:id="lblTitle" text="Biểu đồ lịch sử đấu giá" styleClass="section-title"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Label fx:id="lblCurrentPrice" text=""
+               style="-fx-font-size:18px; -fx-text-fill:#e74c3c; -fx-font-weight:bold;"/>
+    </HBox>
+
+    <LineChart fx:id="priceChart" VBox.vgrow="ALWAYS" createAnimatedAxis="false" animated="false">
+        <xAxis>
+            <CategoryAxis fx:id="timeAxis" label="Thời gian"/>
+        </xAxis>
+        <yAxis>
+            <NumberAxis fx:id="priceAxis" label="Giá (đ)" autoRanging="true"/>
+        </yAxis>
+    </LineChart>
+
+</VBox>

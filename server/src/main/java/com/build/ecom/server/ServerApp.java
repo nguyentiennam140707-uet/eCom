@@ -2,6 +2,8 @@ package com.build.ecom.server;
 
 import com.build.ecom.common.constant.ServerConstants;
 import com.build.ecom.server.database.DatabaseManager;
+import com.build.ecom.server.observer.AuctionEventBroadcaster;
+import com.build.ecom.server.observer.AuctionSubject;
 
 import java.io.IOException;
 import java.net.ServerSocket;
@@ -30,11 +32,15 @@ public class ServerApp {
             DatabaseManager.initialize();
             System.out.println("[SERVER] Database initialized.");
 
-            // 2. Khởi động AuctionManager (singleton) - quản lý lifecycle auctions
+            // 2. Đăng ký Observer: AuctionEventBroadcaster vào AuctionSubject
+            AuctionSubject.getInstance().registerObserver(AuctionEventBroadcaster.getInstance());
+            System.out.println("[SERVER] Observer registered: AuctionEventBroadcaster.");
+
+            // 3. Khởi động AuctionManager (singleton) - quản lý lifecycle auctions
             AuctionManager.getInstance().start();
             System.out.println("[SERVER] AuctionManager started.");
 
-            // 3. Tạo ServerSocket
+            // 4. Tạo ServerSocket
             serverSocket = new ServerSocket(ServerConstants.SERVER_PORT);
             threadPool = Executors.newCachedThreadPool();
             running = true;
@@ -44,7 +50,7 @@ public class ServerApp {
             System.out.println("  Waiting for clients...");
             System.out.println("═══════════════════════════════════════════════");
 
-            // 4. Accept loop
+            // 5. Accept loop
             while (running) {
                 try {
                     Socket clientSocket = serverSocket.accept();

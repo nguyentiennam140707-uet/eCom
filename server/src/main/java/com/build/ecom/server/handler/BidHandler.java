@@ -4,15 +4,17 @@ import com.build.ecom.common.constant.ServerConstants;
 import com.build.ecom.common.dto.Request;
 import com.build.ecom.common.dto.Response;
 import com.build.ecom.server.database.DatabaseManager;
-import com.build.ecom.server.network.ClientConnectionManager;
 import com.build.ecom.server.network.ClientSession;
 
 import com.build.ecom.server.exception.AuctionClosedException;
 import com.build.ecom.server.exception.AuctionNotFoundException;
 import com.build.ecom.server.exception.InvalidBidException;
+import com.build.ecom.server.observer.AuctionEventBroadcaster;
+import com.build.ecom.server.observer.AuctionSubject;
 
 import java.sql.*;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
@@ -26,6 +28,11 @@ public class BidHandler {
 
     // Lock per auction để tránh lost update (concurrent bidding an toàn)
     private final Map<Integer, ReentrantLock> auctionLocks = new ConcurrentHashMap<>();
+
+    // Observer Subject để dispatch events
+    private final AuctionSubject auctionSubject = AuctionSubject.getInstance();
+    // Auto-bid handler
+    private final AutoBidHandler autoBidHandler = new AutoBidHandler();
 
     private ReentrantLock getLockForAuction(int auctionId) {
         return auctionLocks.computeIfAbsent(auctionId, k -> new ReentrantLock());
@@ -67,8 +74,8 @@ public class BidHandler {
                 String status = rs.getString("status");
                 String endTimeStr = rs.getString("end_time");
 
-                // 2. Kiểm tra auction còn active
-                if (!"ACTIVE".equals(status)) {
+                // 2. Kiểm tra auction còn active (RUNNING hoặc ACTIVE)
+                if (!"ACTIVE".equals(status) && !"RUNNING".equals(status)) {
                     conn.rollback();
                     throw new AuctionClosedException("Auction #" + auctionId + " is not active (status: " + status + ")");
                 }
@@ -113,7 +120,24 @@ public class BidHandler {
                 updateNewBid.setDouble(3, amount);
                 updateNewBid.executeUpdate();
 
-                // 7. Cập nhật auction: current_price, bid_count
+                // 7. Anti-sniping: kiểm tra nếu bid nằm trong ngưỡng cuối → gia hạn endTime
+                String newEndTimeStr = endTimeStr;
+                long secondsUntilEnd = ChronoUnit.SECONDS.between(LocalDateTime.now(), endTime);
+                if (secondsUntilEnd <= ServerConstants.ANTI_SNIPING_THRESHOLD_SECONDS) {
+                    LocalDateTime extendedEndTime = endTime.plusSeconds(ServerConstants.ANTI_SNIPING_EXTENSION_SECONDS);
+                    String extendedEndTimeFormatted = extendedEndTime.toString().replace("T", " ");
+                    PreparedStatement extendAuction = conn.prepareStatement(
+                            "UPDATE auctions SET end_time=? WHERE id=?"
+                    );
+                    extendAuction.setString(1, extendedEndTimeFormatted);
+                    extendAuction.setInt(2, auctionId);
+                    extendAuction.executeUpdate();
+                    newEndTimeStr = extendedEndTime.toString();
+                    System.out.println("[ANTI-SNIPING] Auction #" + auctionId + " extended by "
+                            + ServerConstants.ANTI_SNIPING_EXTENSION_SECONDS + "s → " + extendedEndTime);
+                }
+
+                // 8. Cập nhật auction: current_price, bid_count
                 PreparedStatement updateAuction = conn.prepareStatement(
                         "UPDATE auctions SET current_price=?, bid_count = bid_count + 1 WHERE id=?"
                 );
@@ -123,17 +147,29 @@ public class BidHandler {
 
                 conn.commit(); // Commit transaction
 
-                // 8. Broadcast BID_UPDATE cho tất cả client đang xem auction này
+                // 9. Notify observers: BID_UPDATE (thông qua Observer Pattern)
                 Map<String, Object> bidData = new HashMap<>();
                 bidData.put("auctionId", auctionId);
                 bidData.put("bidderId", bidderId);
                 bidData.put("bidderName", bidderNameToUse);
                 bidData.put("amount", amount);
                 bidData.put("bidTime", LocalDateTime.now().toString());
+                bidData.put("newEndTime", newEndTimeStr);
 
-                Response broadcastResponse = new Response(true, "New bid placed", bidData);
-                broadcastResponse.setAction(ServerConstants.BROADCAST_BID_UPDATE);
-                ClientConnectionManager.getInstance().broadcastToAuctionViewers(auctionId, broadcastResponse);
+                auctionSubject.notifyObservers(ServerConstants.BROADCAST_BID_UPDATE, auctionId, bidData);
+
+                // 10. Notify observers: ANTI_SNIPING (nếu có gia hạn)
+                if (secondsUntilEnd <= ServerConstants.ANTI_SNIPING_THRESHOLD_SECONDS) {
+                    Map<String, Object> snipingData = new HashMap<>();
+                    snipingData.put("auctionId", auctionId);
+                    snipingData.put("newEndTime", newEndTimeStr);
+                    snipingData.put("extensionSeconds", ServerConstants.ANTI_SNIPING_EXTENSION_SECONDS);
+                    snipingData.put("triggeredBy", bidderNameToUse);
+                    auctionSubject.notifyObservers(ServerConstants.BROADCAST_ANTI_SNIPING, auctionId, snipingData);
+                }
+
+                // 11. Auto-Bidding: xử lý auto-bids từ bidder khác
+                autoBidHandler.processAutoBids(auctionId, amount, bidderId);
 
                 return Response.ok("Bid placed successfully", bidData);
 

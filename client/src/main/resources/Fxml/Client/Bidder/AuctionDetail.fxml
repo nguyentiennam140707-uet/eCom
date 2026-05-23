@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.geometry.*?>
+<?import javafx.scene.text.*?>
+
+<!-- Auction Detail + Place Bid Screen -->
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.build.ecom.client.controllers.client.bidder.AuctionDetailController"
+      stylesheets="@../../../Styles/style.css"
+      spacing="20"
+      style="-fx-background-color:#FFE2D1; -fx-padding:20;">
+
+    <!-- Nút Quay lại -->
+    <HBox alignment="CENTER_LEFT" spacing="16">
+        <Button fx:id="btnBack" text="← Quay lại" styleClass="btn-secondary"
+                onAction="#onBack"/>
+        <Label fx:id="lblTitle" text="Chi tiết đấu giá" styleClass="section-title"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Label fx:id="lblStatus" text="ACTIVE" style="-fx-font-size:14px; -fx-text-fill:#2ecc71; -fx-font-weight:bold;"/>
+    </HBox>
+
+    <!-- Nội dung chính: 2 cột -->
+    <HBox spacing="20" VBox.vgrow="ALWAYS">
+
+        <!-- Cột trái: Thông tin sản phẩm + Đặt giá -->
+        <VBox spacing="16" prefWidth="400" HBox.hgrow="ALWAYS">
+            <!-- Card thông tin sản phẩm -->
+            <VBox styleClass="card" spacing="12" style="-fx-padding:20;">
+                <Label text="📦 Thông tin sản phẩm" style="-fx-font-size:16px; -fx-font-weight:bold;"/>
+                <Separator/>
+
+                <HBox spacing="10">
+                    <Label text="Tên:" style="-fx-font-weight:bold;"/>
+                    <Label fx:id="lblProductName" text="—"/>
+                </HBox>
+                <HBox spacing="10">
+                    <Label text="Danh mục:" style="-fx-font-weight:bold;"/>
+                    <Label fx:id="lblCategory" text="—"/>
+                </HBox>
+                <HBox spacing="10">
+                    <Label text="Người bán:" style="-fx-font-weight:bold;"/>
+                    <Label fx:id="lblSeller" text="—"/>
+                </HBox>
+                <HBox spacing="10">
+                    <Label text="Giá khởi điểm:" style="-fx-font-weight:bold;"/>
+                    <Label fx:id="lblStartPrice" text="—"/>
+                </HBox>
+                <HBox spacing="10">
+                    <Label text="Bước giá tối thiểu:" style="-fx-font-weight:bold;"/>
+                    <Label fx:id="lblMinIncrement" text="—"/>
+                </HBox>
+                <HBox spacing="10">
+                    <Label text="Thời gian kết thúc:" style="-fx-font-weight:bold;"/>
+                    <Label fx:id="lblEndTime" text="—"/>
+                </HBox>
+            </VBox>
+
+            <!-- Card đặt giá -->
+            <VBox styleClass="card" spacing="12" style="-fx-padding:20;">
+                <Label text="💰 Đặt giá" style="-fx-font-size:16px; -fx-font-weight:bold;"/>
+                <Separator/>
+
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Label text="Giá hiện tại:" style="-fx-font-size:16px; -fx-font-weight:bold;"/>
+                    <Label fx:id="lblCurrentPrice" text="0đ"
+                           style="-fx-font-size:22px; -fx-text-fill:#e74c3c; -fx-font-weight:bold;"/>
+                </HBox>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Label text="Số lượt bid:" style="-fx-font-weight:bold;"/>
+                    <Label fx:id="lblBidCount" text="0"/>
+                </HBox>
+
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Label text="Nhập giá:" style="-fx-font-weight:bold;"/>
+                    <TextField fx:id="txtBidAmount" promptText="Nhập số tiền..."
+                               style="-fx-font-size:14px;" HBox.hgrow="ALWAYS"/>
+                    <Button fx:id="btnPlaceBid" text="🔨 Đặt giá" styleClass="btn-primary"
+                            onAction="#onPlaceBid"/>
+                </HBox>
+
+                <Label fx:id="lblBidMessage" text="" style="-fx-font-size:12px;"/>
+            </VBox>
+
+            <!-- Card Auto-Bid -->
+            <VBox styleClass="card" spacing="12" style="-fx-padding:20;">
+                <Label text="🤖 Auto-Bid (Đặt giá tự động)" style="-fx-font-size:16px; -fx-font-weight:bold;"/>
+                <Separator/>
+
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Label text="Giá tối đa:" style="-fx-font-weight:bold;"/>
+                    <TextField fx:id="txtAutoMaxBid" promptText="Ví dụ: 50000"
+                               style="-fx-font-size:13px;" HBox.hgrow="ALWAYS"/>
+                </HBox>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Label text="Bước nhảy:" style="-fx-font-weight:bold;"/>
+                    <TextField fx:id="txtAutoIncrement" promptText="Ví dụ: 5000"
+                               style="-fx-font-size:13px;" HBox.hgrow="ALWAYS"/>
+                </HBox>
+
+                <Button fx:id="btnAutoBid" text="🤖 Đăng ký Auto-Bid" styleClass="btn-bid"
+                        onAction="#onRegisterAutoBid" maxWidth="Infinity"/>
+                <Label fx:id="lblAutoBidMessage" text="" style="-fx-font-size:12px;"/>
+            </VBox>
+        </VBox>
+
+        <!-- Cột phải: Lịch sử bid -->
+        <VBox spacing="16" prefWidth="400" HBox.hgrow="ALWAYS">
+            <VBox styleClass="card" spacing="12" VBox.vgrow="ALWAYS" style="-fx-padding:20;">
+                <Label text="📋 Lịch sử đấu giá" style="-fx-font-size:16px; -fx-font-weight:bold;"/>
+                <Separator/>
+
+                <TableView fx:id="bidTable" VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="colBidder" text="Người đặt" prefWidth="120"/>
+                        <TableColumn fx:id="colAmount" text="Số tiền" prefWidth="100"/>
+                        <TableColumn fx:id="colTime" text="Thời gian" prefWidth="150"/>
+                    </columns>
+                    <placeholder>
+                        <Label text="Chưa có lượt đấu giá nào"/>
+                    </placeholder>
+                </TableView>
+            </VBox>
+        </VBox>
+    </HBox>
+
+</VBox>

@@ -313,13 +313,57 @@
     -fx-padding: 14;
 }
 
+/* --- Product Grid --- */
+.product-grid {
+    -fx-padding: 16;
+    -fx-hgap: 16;
+    -fx-vgap: 16;
+}
+
+/* --- Content Container --- */
+.content-container {
+    -fx-padding: 0;
+    -fx-spacing: 16;
+}
+
+/* --- Page Header --- */
+.page-header {
+    -fx-padding: 16 20 8 20;
+}
+
+.page-title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2D2D2D;
+}
+
+/* --- Button Secondary --- */
+.btn-secondary {
+    -fx-background-color: transparent;
+    -fx-text-fill: #2D2D2D;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-padding: 8 16 8 16;
+    -fx-background-radius: 6;
+    -fx-border-color: #CCCCCC;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 6;
+    -fx-cursor: hand;
+}
+
+.btn-secondary:hover {
+    -fx-background-color: #F0F0F0;
+}
+
 /* --- Product Card --- */
 .product-card {
     -fx-background-color: #FFFFFF;
     -fx-background-radius: 10;
-    -fx-padding: 0;
+    -fx-padding: 16;
     -fx-pref-width: 220;
     -fx-cursor: hand;
+    -fx-alignment: TOP_CENTER;
+    -fx-spacing: 6;
 }
 
 .product-card:hover {
@@ -330,6 +374,14 @@
     -fx-font-weight: bold;
     -fx-text-fill: #2D2D2D;
     -fx-font-size: 14px;
+}
+
+.product-name {
+    -fx-font-weight: bold;
+    -fx-text-fill: #2D2D2D;
+    -fx-font-size: 14px;
+    -fx-wrap-text: true;
+    -fx-max-width: 200;
 }
 
 .product-price {
