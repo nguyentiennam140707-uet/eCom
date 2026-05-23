@@ -10,7 +10,7 @@
       fx:controller="com.build.ecom.client.controllers.client.bidder.CheckoutController"
       stylesheets="@../../../Styles/style.css"
       spacing="20"
-      style="-fx-background-color:#FFE2D1; -fx-padding:0;">
+      style="-fx-background-color:#F1F5F9; -fx-padding:0;">
 
     <Label text="🛒 Thanh toán" styleClass="section-title"/>
 

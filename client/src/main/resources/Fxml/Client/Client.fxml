@@ -40,7 +40,7 @@
 
     <!-- CONTENT AREA (dynamically loaded) -->
     <center>
-        <StackPane fx:id="mainContent" style="-fx-background-color:#FFE2D1;">
+        <StackPane fx:id="mainContent" style="-fx-background-color:#F1F5F9;">
             <!-- Content is loaded here programmatically -->
         </StackPane>
     </center>

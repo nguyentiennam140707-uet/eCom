@@ -9,7 +9,7 @@
       fx:controller="com.build.ecom.client.controllers.client.bidder.BidHistoryChartController"
       stylesheets="@../../../Styles/style.css"
       spacing="16"
-      style="-fx-padding:20; -fx-background-color:#FFE2D1;">
+      style="-fx-padding:20; -fx-background-color:#F1F5F9;">
 
     <HBox alignment="CENTER_LEFT" spacing="16">
         <Button fx:id="btnBack" text="← Quay lại" styleClass="btn-secondary"

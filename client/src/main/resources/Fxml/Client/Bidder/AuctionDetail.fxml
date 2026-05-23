@@ -11,7 +11,7 @@
       fx:controller="com.build.ecom.client.controllers.client.bidder.AuctionDetailController"
       stylesheets="@../../../Styles/style.css"
       spacing="20"
-      style="-fx-background-color:#FFE2D1; -fx-padding:20;">
+      style="-fx-background-color:#F1F5F9; -fx-padding:20;">
 
     <!-- Nút Quay lại -->
     <HBox alignment="CENTER_LEFT" spacing="16">

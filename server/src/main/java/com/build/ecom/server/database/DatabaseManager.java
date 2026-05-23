@@ -12,7 +12,7 @@ import java.util.Map;
  */
 public class DatabaseManager {
 
-    private static final String DB_URL = "jdbc:sqlite:ecom.db";
+    private static final String DB_URL = "jdbc:sqlite:server/ecom.db";
 
     public static Connection getConnection() throws SQLException {
         try {

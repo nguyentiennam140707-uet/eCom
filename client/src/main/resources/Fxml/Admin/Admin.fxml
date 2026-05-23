@@ -63,7 +63,7 @@
 
     <!-- MAIN CONTENT (swapped dynamically) -->
     <center>
-        <StackPane fx:id="contentArea" style="-fx-padding:24; -fx-background-color:#FFE2D1;">
+        <StackPane fx:id="contentArea" style="-fx-padding:24; -fx-background-color:#F1F5F9;">
 
             <!-- Dashboard Content (default) -->
             <VBox fx:id="dashboardContent" spacing="20">

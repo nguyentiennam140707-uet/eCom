@@ -35,5 +35,8 @@ build/
 ### VS Code ###
 .vscode/
 
+### Database ###
+*.db
+
 ### Mac OS ###
 .DS_Store

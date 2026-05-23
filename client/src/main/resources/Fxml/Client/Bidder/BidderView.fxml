@@ -5,7 +5,7 @@
 
 <!-- Bidder main view with sidebar navigation -->
 
-<BorderPane style="-fx-background-color:#FFE2D1;" stylesheets="@../../../Styles/style.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.build.ecom.client.controllers.client.bidder.BidderController">
+<BorderPane style="-fx-background-color:#F1F5F9;" stylesheets="@../../../Styles/style.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.build.ecom.client.controllers.client.bidder.BidderController">
 
     <!-- Sidebar -->
     <left>
@@ -25,7 +25,7 @@
 
     <!-- Content -->
     <center>
-        <StackPane fx:id="bidderContent" style="-fx-padding:24; -fx-background-color:#FFE2D1;">
+        <StackPane fx:id="bidderContent" style="-fx-padding:24; -fx-background-color:#F1F5F9;">
         </StackPane>
     </center>
 

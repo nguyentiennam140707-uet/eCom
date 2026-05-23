@@ -9,7 +9,7 @@
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.build.ecom.client.controllers.client.seller.SellerController"
             stylesheets="@../../../Styles/style.css"
-            style="-fx-background-color:#FFE2D1;">
+            style="-fx-background-color:#F1F5F9;">
 
     <!-- Sidebar -->
     <left>
@@ -40,7 +40,7 @@
 
     <!-- Content -->
     <center>
-        <StackPane fx:id="sellerContent" style="-fx-padding:24; -fx-background-color:#FFE2D1;">
+        <StackPane fx:id="sellerContent" style="-fx-padding:24; -fx-background-color:#F1F5F9;">
             <!-- Seller Dashboard inline -->
             <VBox fx:id="dashboardContent" spacing="20">
                 <Label text="📊 Tổng quan bán hàng" styleClass="section-title"/>
