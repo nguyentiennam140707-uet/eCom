@@ -13,6 +13,12 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextInputDialog;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
+import javafx.fxml.FXMLLoader;
 import javafx.util.Duration;
 
 import java.net.URL;
@@ -306,6 +312,30 @@ public class ProductCard implements Initializable {
             } catch (Exception ex) {
                 showAlert(Alert.AlertType.ERROR, "Lỗi mua ngay", ex.getMessage());
             }
+        }
+    }
+
+    @FXML
+    private void handleViewDetail(MouseEvent event) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/Fxml/Client/ProductDetail.fxml"));
+            Parent root = loader.load();
+            
+            ProductDetailController controller = loader.getController();
+            controller.setAuction(this.auction);
+            
+            Stage stage = new Stage();
+            stage.initModality(Modality.APPLICATION_MODAL);
+            stage.setTitle("Chi tiết phiên đấu giá - " + auction.getProductName());
+            stage.setScene(new Scene(root));
+            
+            // Clean up listener when window closes
+            stage.setOnHidden(e -> controller.cleanup());
+            
+            stage.showAndWait();
+        } catch (Exception e) {
+            e.printStackTrace();
+            showAlert(Alert.AlertType.ERROR, "Lỗi tải trang", "Không thể mở chi tiết sản phẩm: " + e.getMessage());
         }
     }
 

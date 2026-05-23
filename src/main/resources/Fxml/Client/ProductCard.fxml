@@ -12,10 +12,11 @@
       fx:controller="com.build.ecom.Controllers.Client.Components.ProductCard"
       styleClass="product-card"
       spacing="0"
+      onMouseClicked="#handleViewDetail"
       style="-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.09), 10, 0, 0, 3);
              -fx-background-radius: 12;
              -fx-background-color: #FFFFFF;
-             -fx-pref-width: 220; -fx-max-width: 220;">
+             -fx-pref-width: 220; -fx-max-width: 220; -fx-cursor: hand;">
 
     <!-- ── Image / Emoji banner ── -->
     <VBox alignment="CENTER"

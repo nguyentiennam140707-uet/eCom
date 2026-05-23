@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.chart.CategoryAxis?>
+<?import javafx.scene.chart.LineChart?>
+<?import javafx.scene.chart.NumberAxis?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.build.ecom.Controllers.Client.Components.ProductDetailController"
+      spacing="16"
+      style="-fx-background-color: #FFFFFF; -fx-padding: 24; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 20, 0, 0, 4);"
+      prefWidth="650" prefHeight="450">
+
+    <!-- ── Header ── -->
+    <HBox alignment="CENTER_LEFT" spacing="12">
+        <VBox spacing="4">
+            <Label fx:id="productNameLabel"
+                   text="Tên sản phẩm"
+                   style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #2D2D2D;"
+                   wrapText="true" maxWidth="450"/>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label fx:id="statusBadge"
+                       text="● ACTIVE"
+                       style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF;
+                              -fx-background-radius: 10; -fx-padding: 2 8 2 8;" />
+                <Label fx:id="bidCountLabel"
+                       text="0 lượt đặt"
+                       style="-fx-font-size: 13px; -fx-text-fill: #888888;" />
+            </HBox>
+        </VBox>
+        <Region HBox.hgrow="ALWAYS" />
+        <VBox alignment="CENTER_RIGHT" spacing="2">
+            <Label text="Giá hiện tại" style="-fx-font-size: 12px; -fx-text-fill: #AAAAAA;" />
+            <Label fx:id="priceLabel"
+                   text="0 ₫"
+                   style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #5A9216;" />
+        </VBox>
+    </HBox>
+
+    <Region style="-fx-background-color: #EEEEEE; -fx-pref-height: 1;" />
+
+    <!-- ── Chart Section ── -->
+    <VBox fx:id="chartContainer" VBox.vgrow="ALWAYS" alignment="CENTER" spacing="8">
+        <Label fx:id="loadingLabel" text="⏳ Đang tải biểu đồ lịch sử giá..." 
+               style="-fx-font-size: 14px; -fx-text-fill: #888888;" visible="false" managed="false"/>
+               
+        <LineChart fx:id="bidHistoryChart" VBox.vgrow="ALWAYS" animated="true" 
+                   style="-fx-background-color: transparent;">
+            <xAxis>
+                <CategoryAxis fx:id="xAxis" label="Thời gian đặt giá" animated="false" />
+            </xAxis>
+            <yAxis>
+                <NumberAxis fx:id="yAxis" label="Mức giá (VNĐ)" animated="false" autoRanging="true" forceZeroInRange="false" />
+            </yAxis>
+        </LineChart>
+    </VBox>
+
+</VBox>
