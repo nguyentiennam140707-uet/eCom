@@ -153,7 +153,8 @@ public class AuctionHandler {
         // Xác định status ban đầu: nếu startTime đã qua → RUNNING, ngược lại → OPEN
         String initialStatus = ServerConstants.STATUS_OPEN;
         try {
-            java.time.LocalDateTime start = java.time.LocalDateTime.parse(startTime.replace(" ", "T"));
+            java.time.format.DateTimeFormatter dtf = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+            java.time.LocalDateTime start = java.time.LocalDateTime.parse(startTime, dtf);
             if (java.time.LocalDateTime.now().isAfter(start)) {
                 initialStatus = ServerConstants.STATUS_RUNNING;
             }

@@ -9,8 +9,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.*;
 import java.net.Socket;
 import java.util.Map;
-import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
@@ -32,8 +33,8 @@ public class SocketClient {
     // Callback khi nhận được broadcast từ server
     private Consumer<Response> broadcastCallback;
 
-    // Queue cho synchronous request-response
-    private final BlockingQueue<Response> responseQueue = new LinkedBlockingQueue<>();
+    // Map requestId → CompletableFuture để định tuyến response đúng thread
+    private final ConcurrentHashMap<String, CompletableFuture<Response>> pendingRequests = new ConcurrentHashMap<>();
 
     private SocketClient() {}
 
@@ -90,17 +91,24 @@ public class SocketClient {
             return Response.error("Not connected to server");
         }
 
+        String reqId = request.getRequestId();
+        CompletableFuture<Response> future = new CompletableFuture<>();
+        pendingRequests.put(reqId, future);
+
         try {
             String json = mapper.writeValueAsString(request);
             writer.println(json);
             writer.flush();
 
-            // Chờ response
-            Response response = responseQueue.take();
+            // Chờ response tương ứng với requestId
+            Response response = future.get(30, TimeUnit.SECONDS);
             return response;
 
         } catch (Exception e) {
+            pendingRequests.remove(reqId);
             return Response.error("Communication error: " + e.getMessage());
+        } finally {
+            pendingRequests.remove(reqId);
         }
     }
 
@@ -144,9 +152,19 @@ public class SocketClient {
                         // Nếu có action → đây là broadcast
                         if (response.getAction() != null && broadcastCallback != null) {
                             broadcastCallback.accept(response);
+                        } else if (response.getRequestId() != null) {
+                            // Định tuyến response về đúng thread đang chờ
+                            CompletableFuture<Response> future = pendingRequests.remove(response.getRequestId());
+                            if (future != null) {
+                                future.complete(response);
+                            } else {
+                                System.out.println("[CLIENT] No pending request for requestId: " + response.getRequestId());
+                            }
                         } else {
-                            // Đây là response cho request gần nhất
-                            responseQueue.offer(response);
+                            // Fallback: broadcast nếu không có requestId
+                            if (broadcastCallback != null) {
+                                broadcastCallback.accept(response);
+                            }
                         }
 
                     } catch (Exception e) {

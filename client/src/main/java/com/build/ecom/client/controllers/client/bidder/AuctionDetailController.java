@@ -118,8 +118,10 @@ public class AuctionDetailController implements Initializable {
 
         String status = (String) data.getOrDefault("status", "UNKNOWN");
         lblStatus.setText(status);
-        if ("ACTIVE".equals(status)) {
+        if ("ACTIVE".equals(status) || "RUNNING".equals(status)) {
             lblStatus.setStyle("-fx-font-size:14px; -fx-text-fill:#2ecc71; -fx-font-weight:bold;");
+            btnPlaceBid.setDisable(false);
+            txtBidAmount.setDisable(false);
         } else {
             lblStatus.setStyle("-fx-font-size:14px; -fx-text-fill:#e74c3c; -fx-font-weight:bold;");
             btnPlaceBid.setDisable(true);
@@ -285,6 +287,16 @@ public class AuctionDetailController implements Initializable {
                     if (r.isSuccess()) {
                         lblBidMessage.setText("✅ Đặt giá thành công!");
                         lblBidMessage.setStyle("-fx-text-fill:#2ecc71; -fx-font-weight:bold;");
+                        // Cập nhật currentPrice từ response để bid lần sau đúng
+                        try {
+                            @SuppressWarnings("unchecked")
+                            Map<String, Object> bidData = (Map<String, Object>) r.getData();
+                            if (bidData != null && bidData.containsKey("amount")) {
+                                double newPrice = ((Number) bidData.get("amount")).doubleValue();
+                                currentPrice = newPrice;
+                                lblCurrentPrice.setText(fmt.format((long) newPrice) + "đ");
+                            }
+                        } catch (Exception ignored) {}
                         txtBidAmount.clear();
                     } else {
                         showBidError(r.getMessage());
@@ -297,6 +309,12 @@ public class AuctionDetailController implements Initializable {
                     btnPlaceBid.setDisable(false);
                 });
             }
+        }).start();
+
+        // Safety: re-enable button sau 10s nếu có vấn đề timeout
+        new Thread(() -> {
+            try { Thread.sleep(10000); } catch (InterruptedException ignored) {}
+            Platform.runLater(() -> btnPlaceBid.setDisable(false));
         }).start();
     }
 

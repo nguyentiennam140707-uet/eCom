@@ -44,12 +44,16 @@ public class ClientHandler implements Runnable {
             while ((line = reader.readLine()) != null) {
                 if (line.isBlank()) continue;
 
+                Request request = null;
                 try {
                     // Parse request
-                    Request request = mapper.readValue(line, Request.class);
+                    request = mapper.readValue(line, Request.class);
 
                     // Route và xử lý
                     Response response = router.route(request, session);
+
+                    // Copy requestId từ Request sang Response để client định tuyến đúng
+                    response.setRequestId(request.getRequestId());
 
                     // Gửi response
                     String responseJson = mapper.writeValueAsString(response);
@@ -57,8 +61,9 @@ public class ClientHandler implements Runnable {
 
                 } catch (Exception e) {
                     System.err.println("[CLIENT " + clientId + "] Parse error: " + e.getMessage());
-                    session.send(mapper.writeValueAsString(
-                            Response.error("Invalid request: " + e.getMessage())));
+                    Response errResp = Response.error("Invalid request: " + e.getMessage());
+                    errResp.setRequestId(request != null ? request.getRequestId() : null);
+                    session.send(mapper.writeValueAsString(errResp));
                 }
             }
 

@@ -2,6 +2,7 @@ package com.build.ecom.common.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * DTO gửi từ Client → Server qua Socket.
@@ -9,6 +10,7 @@ import java.util.Map;
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class Request {
+    private String requestId = UUID.randomUUID().toString();
     private String action;
     private Map<String, Object> data;
 
@@ -24,6 +26,9 @@ public class Request {
 
     public Map<String, Object> getData() { return data; }
     public void setData(Map<String, Object> data) { this.data = data; }
+
+    public String getRequestId() { return requestId; }
+    public void setRequestId(String requestId) { this.requestId = requestId; }
 
     @Override
     public String toString() {

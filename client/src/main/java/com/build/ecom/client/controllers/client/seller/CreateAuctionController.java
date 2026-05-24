@@ -10,6 +10,7 @@ import javafx.fxml.Initializable;
 import javafx.scene.control.*;
 import java.net.URL;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ResourceBundle;
 
 public class CreateAuctionController implements Initializable {
@@ -67,10 +68,11 @@ public class CreateAuctionController implements Initializable {
                 java.util.Map<String, Object> prodData = (java.util.Map<String, Object>) prodResp.getData();
                 int productId = ((Number) prodData.get("productId")).intValue();
 
+                DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
                 Response aResp = service.createAuction(productId, sellerId, startPrice,
                         minBidIncrement.getText().isBlank() ? 1000 : Double.parseDouble(minBidIncrement.getText().replace(",", "")),
                         buyNowPrice.getText().isBlank() ? 0 : Double.parseDouble(buyNowPrice.getText().replace(",", "")),
-                        startDT.toString(), endDT.toString());
+                        startDT.format(dtf), endDT.format(dtf));
 
                 Platform.runLater(() -> {
                     if (aResp.isSuccess()) {

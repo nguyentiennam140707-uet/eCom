@@ -138,16 +138,20 @@ public class BidHandler {
                 }
 
                 // 8. Cập nhật auction: current_price, bid_count
-                PreparedStatement updateAuction = conn.prepareStatement(
+                try (PreparedStatement updateAuction = conn.prepareStatement(
                         "UPDATE auctions SET current_price=?, bid_count = bid_count + 1 WHERE id=?"
-                );
-                updateAuction.setDouble(1, amount);
-                updateAuction.setInt(2, auctionId);
-                updateAuction.executeUpdate();
+                )) {
+                    updateAuction.setDouble(1, amount);
+                    updateAuction.setInt(2, auctionId);
+                    updateAuction.executeUpdate();
+                }
+
+                // 9. Auto-Bidding: xử lý auto-bids từ bidder khác (TRƯỚC commit để dùng chung Connection)
+                autoBidHandler.processAutoBids(conn, auctionId, amount, bidderId);
 
                 conn.commit(); // Commit transaction
 
-                // 9. Notify observers: BID_UPDATE (thông qua Observer Pattern)
+                // 10. Notify observers: BID_UPDATE (thông qua Observer Pattern)
                 Map<String, Object> bidData = new HashMap<>();
                 bidData.put("auctionId", auctionId);
                 bidData.put("bidderId", bidderId);
@@ -158,7 +162,7 @@ public class BidHandler {
 
                 auctionSubject.notifyObservers(ServerConstants.BROADCAST_BID_UPDATE, auctionId, bidData);
 
-                // 10. Notify observers: ANTI_SNIPING (nếu có gia hạn)
+                // 11. Notify observers: ANTI_SNIPING (nếu có gia hạn)
                 if (secondsUntilEnd <= ServerConstants.ANTI_SNIPING_THRESHOLD_SECONDS) {
                     Map<String, Object> snipingData = new HashMap<>();
                     snipingData.put("auctionId", auctionId);
@@ -167,9 +171,6 @@ public class BidHandler {
                     snipingData.put("triggeredBy", bidderNameToUse);
                     auctionSubject.notifyObservers(ServerConstants.BROADCAST_ANTI_SNIPING, auctionId, snipingData);
                 }
-
-                // 11. Auto-Bidding: xử lý auto-bids từ bidder khác
-                autoBidHandler.processAutoBids(auctionId, amount, bidderId);
 
                 return Response.ok("Bid placed successfully", bidData);
 
