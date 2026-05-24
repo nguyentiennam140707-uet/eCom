@@ -4,6 +4,20 @@ Mọi thay đổi quan trọng sẽ được ghi lại ở đây. Format: ngày,
 
 ---
 
+## [2026-05-24] Thêm ScrollPane cho AuctionDetail — không thấy phần Auto-Bid
+
+### Files sửa:
+- `client/.../Fxml/Client/Bidder/AuctionDetail.fxml`
+
+### Thay đổi:
+| # | Vị trí | Trước | Sau | Lý do |
+|---|--------|-------|-----|-------|
+| 1 | Root VBox → HBox nội dung chính | Không có ScrollPane, nội dung bị cắt | Bọc `HBox` (dòng 26-127) bằng `ScrollPane` với `fitToWidth="true"` | Cửa sổ không đủ chiều cao → phần Auto-Bid bị cắt, không kéo xuống được |
+| 2 | TableView bidTable | `VBox.vgrow="ALWAYS"` | `prefHeight="300"` (chiều cao cố định) | TableView chiếm hết không gian → đẩycác card khác ra ngoài viewport |
+| 3 | Cột trái VBox | Không có minWidth | Thêm `minWidth="380"` | Đảm bảo cột trái không bị co nhỏ khi scroll |
+
+---
+
 ## [2026-05-24] Fix đấu giá bị chặn sau vài lần đặt
 
 ### Files sửa:
