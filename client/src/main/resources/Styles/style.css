@@ -9,6 +9,11 @@
     -fx-font-family: "Segoe UI", "Inter", "Arial", sans-serif;
     -fx-font-size: 14px;
     -fx-background-color: #F1F5F9;
+    -fx-text-fill: #0F172A;
+}
+
+.label {
+    -fx-text-fill: #0F172A;
 }
 
 /* ═══════════════ TYPOGRAPHY ═══════════════ */

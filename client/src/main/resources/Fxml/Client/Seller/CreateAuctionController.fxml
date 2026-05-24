@@ -4,88 +4,89 @@
 <?import javafx.scene.control.*?>
 <?import javafx.geometry.*?>
 
-<!-- Create Auction Screen -->
-<VBox xmlns="http://javafx.com/javafx/21"
-      xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="com.build.ecom.client.controllers.client.seller.CreateAuctionController"
-      stylesheets="@../../../Styles/style.css"
-      spacing="20"
-      style="-fx-background-color:#F1F5F9; -fx-padding:0;">
+<!-- Create Auction Screen — wrapped in ScrollPane for small windows -->
+<ScrollPane fitToWidth="true" fitToHeight="false"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.build.ecom.client.controllers.client.seller.CreateAuctionController"
+            stylesheets="@../../../Styles/style.css"
+            style="-fx-background-color:#F1F5F9; -fx-background:transparent;">
+    <VBox spacing="20" style="-fx-padding:20;">
+        <Label text="➕ Tạo phiên đấu giá mới" styleClass="section-title"/>
 
-    <Label text="➕ Tạo phiên đấu giá mới" styleClass="section-title"/>
+        <HBox spacing="20">
 
-    <HBox spacing="20">
+            <!-- Left — Product Info -->
+            <VBox styleClass="card" spacing="16" HBox.hgrow="ALWAYS">
+                <Label text="Thông tin sản phẩm" styleClass="section-label"/>
+                <Separator/>
 
-        <!-- Left — Product Info -->
-        <VBox styleClass="card" spacing="16" HBox.hgrow="ALWAYS">
-            <Label text="Thông tin sản phẩm" styleClass="section-label"/>
-            <Separator/>
+                <Label text="Tên sản phẩm *" styleClass="muted-label"/>
+                <TextField fx:id="productName" promptText="VD: iPhone 15 Pro Max 256GB"/>
 
-            <Label text="Tên sản phẩm *" styleClass="muted-label"/>
-            <TextField fx:id="productName" promptText="VD: iPhone 15 Pro Max 256GB"/>
+                <HBox spacing="12">
+                    <VBox HBox.hgrow="ALWAYS" spacing="4">
+                        <Label text="Danh mục *" styleClass="muted-label"/>
+                        <ComboBox fx:id="categoryCombo" promptText="Chọn danh mục"
+                                  maxWidth="Infinity"/>
+                    </VBox>
+                    <VBox HBox.hgrow="ALWAYS" spacing="4">
+                        <Label text="Tình trạng *" styleClass="muted-label"/>
+                        <ComboBox fx:id="conditionCombo" promptText="Chọn tình trạng"
+                                  maxWidth="Infinity"/>
+                    </VBox>
+                </HBox>
 
-            <HBox spacing="12">
-                <VBox HBox.hgrow="ALWAYS" spacing="4">
-                    <Label text="Danh mục *" styleClass="muted-label"/>
-                    <ComboBox fx:id="categoryCombo" promptText="Chọn danh mục"
-                              maxWidth="Infinity"/>
-                </VBox>
-                <VBox HBox.hgrow="ALWAYS" spacing="4">
-                    <Label text="Tình trạng *" styleClass="muted-label"/>
-                    <ComboBox fx:id="conditionCombo" promptText="Chọn tình trạng"
-                              maxWidth="Infinity"/>
-                </VBox>
-            </HBox>
+                <Label text="Mô tả sản phẩm *" styleClass="muted-label"/>
+                <TextArea fx:id="productDescription" promptText="Mô tả chi tiết sản phẩm..."
+                          prefRowCount="5"/>
 
-            <Label text="Mô tả sản phẩm *" styleClass="muted-label"/>
-            <TextArea fx:id="productDescription" promptText="Mô tả chi tiết sản phẩm..."
-                      prefRowCount="5"/>
+                <Label text="Ảnh sản phẩm" styleClass="muted-label"/>
+                <HBox alignment="CENTER_LEFT" spacing="12">
+                    <Button text="📁 Chọn ảnh" styleClass="btn-outline"
+                            onAction="#selectImage"/>
+                    <Label fx:id="imagePathLabel" text="Chưa chọn ảnh"
+                           styleClass="muted-label"/>
+                </HBox>
+            </VBox>
 
-            <Label text="Ảnh sản phẩm" styleClass="muted-label"/>
-            <HBox alignment="CENTER_LEFT" spacing="12">
-                <Button text="📁 Chọn ảnh" styleClass="btn-outline"
-                        onAction="#selectImage"/>
-                <Label fx:id="imagePathLabel" text="Chưa chọn ảnh"
-                       styleClass="muted-label"/>
-            </HBox>
-        </VBox>
+            <!-- Right — Auction Settings -->
+            <VBox styleClass="card" spacing="16" prefWidth="360">
+                <Label text="Cài đặt đấu giá" styleClass="section-label"/>
+                <Separator/>
 
-        <!-- Right — Auction Settings -->
-        <VBox styleClass="card" spacing="16" prefWidth="360">
-            <Label text="Cài đặt đấu giá" styleClass="section-label"/>
-            <Separator/>
+                <Label text="Giá khởi điểm (đ) *" styleClass="muted-label"/>
+                <TextField fx:id="startingPrice" promptText="VD: 500000"/>
 
-            <Label text="Giá khởi điểm (đ) *" styleClass="muted-label"/>
-            <TextField fx:id="startingPrice" promptText="VD: 500000"/>
+                <Label text="Giá đặt tối thiểu (đ)" styleClass="muted-label"/>
+                <TextField fx:id="minBidIncrement" promptText="VD: 50000"/>
 
-            <Label text="Giá đặt tối thiểu (đ)" styleClass="muted-label"/>
-            <TextField fx:id="minBidIncrement" promptText="VD: 50000"/>
+                <Label text="Giá mua ngay (đ)" styleClass="muted-label"/>
+                <TextField fx:id="buyNowPrice" promptText="Để trống nếu không có"/>
 
-            <Label text="Giá mua ngay (đ)" styleClass="muted-label"/>
-            <TextField fx:id="buyNowPrice" promptText="Để trống nếu không có"/>
+                <HBox spacing="12">
+                    <VBox HBox.hgrow="ALWAYS" spacing="4">
+                        <Label text="Ngày bắt đầu *" styleClass="muted-label"/>
+                        <DatePicker fx:id="startDate" maxWidth="Infinity"/>
+                    </VBox>
+                    <VBox HBox.hgrow="ALWAYS" spacing="4">
+                        <Label text="Ngày kết thúc *" styleClass="muted-label"/>
+                        <DatePicker fx:id="endDate" maxWidth="Infinity"/>
+                    </VBox>
+                </HBox>
 
-            <HBox spacing="12">
-                <VBox HBox.hgrow="ALWAYS" spacing="4">
-                    <Label text="Ngày bắt đầu *" styleClass="muted-label"/>
-                    <DatePicker fx:id="startDate" maxWidth="Infinity"/>
-                </VBox>
-                <VBox HBox.hgrow="ALWAYS" spacing="4">
-                    <Label text="Ngày kết thúc *" styleClass="muted-label"/>
-                    <DatePicker fx:id="endDate" maxWidth="Infinity"/>
-                </VBox>
-            </HBox>
+                <Label text="Thời lượng" styleClass="muted-label"/>
+                <ComboBox fx:id="durationCombo" promptText="Hoặc chọn thời lượng"
+                          maxWidth="Infinity"/>
 
-            <Label text="Thời lượng" styleClass="muted-label"/>
-            <ComboBox fx:id="durationCombo" promptText="Hoặc chọn thời lượng"
-                      maxWidth="Infinity"/>
+                <Label fx:id="createError" text="" style="-fx-text-fill:#D32F2F;"/>
 
-            <Label fx:id="createError" text="" style="-fx-text-fill:#D32F2F;"/>
-
-            <Button text="🚀 Đăng phiên đấu giá" styleClass="btn-primary"
-                    maxWidth="Infinity" onAction="#handleCreateAuction"
-                    prefHeight="44"/>
-            <Button text="Lưu nháp" styleClass="btn-outline"
-                    maxWidth="Infinity" onAction="#saveDraft"/>
-        </VBox>
-    </HBox>
-</VBox>
+                <Button text="🚀 Đăng phiên đấu giá" styleClass="btn-primary"
+                        maxWidth="Infinity" onAction="#handleCreateAuction"
+                        prefHeight="44"/>
+                <Button text="Lưu nháp" styleClass="btn-outline"
+                        maxWidth="Infinity" onAction="#saveDraft"/>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>

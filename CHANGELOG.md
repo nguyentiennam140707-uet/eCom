@@ -4,17 +4,36 @@ Mọi thay đổi quan trọng sẽ được ghi lại ở đây. Format: ngày,
 
 ---
 
-## [2026-05-24] Thêm ScrollPane cho AuctionDetail — không thấy phần Auto-Bid
+## [2026-05-24] Fix label text trắng không nhìn thấy
+
+### Files sửa:
+- `client/.../Styles/style.css`
+
+### Thay đổi:
+
+| # | Vị trí | Thay đổi | Lý do |
+|---|--------|---------|-------|
+| 1 | `.root` | Thêm `-fx-text-fill: #0F172A` | Đảm bảo text-fill mặc định luôn dark trên nền xám nhạt |
+| 2 | Thêm rule `.label` | `-fx-text-fill: #0F172A` | Label không có styleClass cụ thể bị kế thừa text-fill trắng từ container/sidebar → không nhìn thấy trên card trắng |
+
+---
+
+## [2026-05-24] Thêm ScrollPane cho AuctionDetail và CreateAuction
 
 ### Files sửa:
 - `client/.../Fxml/Client/Bidder/AuctionDetail.fxml`
+- `client/.../Fxml/Client/Seller/CreateAuctionController.fxml`
 
 ### Thay đổi:
-| # | Vị trí | Trước | Sau | Lý do |
-|---|--------|-------|-----|-------|
-| 1 | Root VBox → HBox nội dung chính | Không có ScrollPane, nội dung bị cắt | Bọc `HBox` (dòng 26-127) bằng `ScrollPane` với `fitToWidth="true"` | Cửa sổ không đủ chiều cao → phần Auto-Bid bị cắt, không kéo xuống được |
-| 2 | TableView bidTable | `VBox.vgrow="ALWAYS"` | `prefHeight="300"` (chiều cao cố định) | TableView chiếm hết không gian → đẩycác card khác ra ngoài viewport |
-| 3 | Cột trái VBox | Không có minWidth | Thêm `minWidth="380"` | Đảm bảo cột trái không bị co nhỏ khi scroll |
+
+| # | File | Thay đổi | Lý do |
+|---|------|---------|-------|
+| 1 | `AuctionDetail.fxml` | Bọc cột trái (Thông tin + Đặt giá + Auto-Bid) trong `<ScrollPane fitToWidth="true" fitToHeight="false">` | Cửa sổ nhỏ không scroll được → không thấy phần Auto-Bid ở dưới. Dùng `fitToHeight="false"` để nội dung dài tự nhiên, không bị "bóp méo" |
+| 2 | `CreateAuctionController.fxml` | Bọc toàn bộ VBox gốc trong `<ScrollPane fitToWidth="true" fitToHeight="false">` | Màn hình nhỏ không thấy nút "Đăng phiên đấu giá" ở dưới cùng |
+
+### Lưu ý kỹ thuật:
+- `fitToHeight="false"` là chìa khoá: nếu dùng `true`, JavaFX ép nội dung co lại bằng viewport → text bị ẩn/ biến mất
+- Background transparent cho ScrollPane để không che theme
 
 ---
 
