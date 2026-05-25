@@ -19,6 +19,7 @@ public class Auction {
     private int bidCount;
     private Integer winnerId;
     private String winnerName;
+    private String createdAt;
 
     public Auction() {}
 
@@ -70,6 +71,9 @@ public class Auction {
 
     public String getWinnerName() { return winnerName; }
     public void setWinnerName(String winnerName) { this.winnerName = winnerName; }
+
+    public String getCreatedAt() { return createdAt; }
+    public void setCreatedAt(String createdAt) { this.createdAt = createdAt; }
 
     public boolean isActive() {
         return "ACTIVE".equals(status) && endTime != null && LocalDateTime.now().isBefore(endTime);
