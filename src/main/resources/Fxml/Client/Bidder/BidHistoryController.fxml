@@ -10,7 +10,7 @@
       fx:controller="com.build.ecom.Controllers.Client.Bidder.BidHistoryController"
       stylesheets="@../../../Styles/style.css"
       spacing="20"
-      style="-fx-background-color:#FFE2D1; -fx-padding:0;">
+      style="-fx-background-color:#FAFBF7; -fx-padding:0;">
 
     <!-- Header -->
     <HBox alignment="CENTER_LEFT" spacing="16">

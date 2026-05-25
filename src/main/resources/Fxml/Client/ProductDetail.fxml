@@ -12,7 +12,9 @@
       xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.build.ecom.Controllers.Client.Components.ProductDetailController"
       spacing="16"
-      style="-fx-background-color: #FFFFFF; -fx-padding: 24; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 20, 0, 0, 4);"
+      style="-fx-background-color: #FFFFFF; -fx-padding: 24;
+             -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.1), 24, 0, 0, 6);
+             -fx-background-radius: 28; -fx-border-radius: 28; -fx-border-color: rgba(81,102,49,0.06); -fx-border-width: 1;"
       prefWidth="650" prefHeight="520">
 
     <!-- ── Header ── -->
@@ -37,7 +39,7 @@
             <Label text="Giá hiện tại" style="-fx-font-size: 12px; -fx-text-fill: #AAAAAA;" />
             <Label fx:id="priceLabel"
                    text="0 ₫"
-                   style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #5A9216;" />
+                   style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #516631;" />
         </VBox>
     </HBox>
 
@@ -60,7 +62,7 @@
     </VBox>
 
     <!-- ── Auto-Bid Section ── -->
-    <HBox spacing="12" alignment="CENTER_LEFT" style="-fx-background-color: #F8FAFC; -fx-padding: 12; -fx-background-radius: 8; -fx-border-color: #E2E8F0; -fx-border-radius: 8;">
+    <HBox spacing="12" alignment="CENTER_LEFT" style="-fx-background-color: #F4F6F0; -fx-padding: 14; -fx-background-radius: 16; -fx-border-color: rgba(81,102,49,0.08); -fx-border-width: 1; -fx-border-radius: 16;">
         <Label text="🤖 Auto-Bid (Đặt giá tự động):" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 13px;" />
         <TextField fx:id="txtAutoMaxBid" promptText="Giá tối đa (₫)" style="-fx-pref-width: 120; -fx-font-size: 12px;" />
         <TextField fx:id="txtAutoIncrement" promptText="Bước nhảy (₫)" style="-fx-pref-width: 100; -fx-font-size: 12px;" />

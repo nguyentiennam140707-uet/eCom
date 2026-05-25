@@ -19,7 +19,7 @@
             <VBox styleClass="sidebar-logo-box" alignment="CENTER">
                 <Label text="🏷️ eCom" styleClass="sidebar-logo"/>
                 <Label text="ADMIN PANEL" styleClass="muted-label"
-                       style="-fx-font-size:10px; -fx-text-fill:#5A8A2A;"/>
+                       style="-fx-font-size:10px; -fx-text-fill:#516631; -fx-font-weight: bold; -fx-letter-spacing: 1px;"/>
             </VBox>
 
             <!-- Nav Buttons -->
@@ -63,7 +63,7 @@
 
     <!-- MAIN CONTENT (swapped dynamically) -->
     <center>
-        <StackPane fx:id="contentArea" style="-fx-padding:24; -fx-background-color:#FFE2D1;">
+        <StackPane fx:id="contentArea" style="-fx-padding:24; -fx-background-color:#FAFBF7;">
 
             <!-- Dashboard Content (default) -->
             <VBox fx:id="dashboardContent" spacing="20">

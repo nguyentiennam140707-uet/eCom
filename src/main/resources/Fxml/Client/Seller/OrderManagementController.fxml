@@ -10,7 +10,7 @@
       fx:controller="com.build.ecom.Controllers.Client.Seller.OrderManagementController"
       stylesheets="@../../../Styles/style.css"
       spacing="16"
-      style="-fx-background-color:#FFE2D1; -fx-padding:0;">
+      style="-fx-background-color:#FAFBF7; -fx-padding:0;">
 
     <HBox alignment="CENTER_LEFT" spacing="16">
         <Label text="📋 Quản lý đơn hàng" styleClass="section-title"/>

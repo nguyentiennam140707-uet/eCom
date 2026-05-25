@@ -9,16 +9,16 @@
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.build.ecom.Controllers.Client.Seller.SellerController"
             stylesheets="@../../../Styles/style.css"
-            style="-fx-background-color:#FFE2D1;">
+            style="-fx-background-color:#FAFBF7;">
 
     <!-- Sidebar -->
     <left>
-        <VBox styleClass="sidebar" prefWidth="200">
+        <VBox styleClass="sidebar" prefWidth="220">
             <VBox styleClass="sidebar-logo-box" alignment="CENTER">
                 <Label text="🛒 Seller" styleClass="sidebar-logo"
-                       style="-fx-font-size:18px;"/>
+                       style="-fx-font-size:18px; -fx-font-weight: bold; -fx-text-fill: #3E4F24;"/>
             </VBox>
-            <VBox spacing="2" style="-fx-padding:10 6 0 6;">
+            <VBox spacing="6" style="-fx-padding:16 10 0 10;">
                 <Button fx:id="btnDashboard" text="📊  Dashboard"
                         styleClass="sidebar-btn, sidebar-btn-active"
                         onAction="#showDashboard" maxWidth="Infinity"/>
@@ -40,27 +40,27 @@
 
     <!-- Content -->
     <center>
-        <StackPane fx:id="sellerContent" style="-fx-padding:24; -fx-background-color:#FFE2D1;">
+        <StackPane fx:id="sellerContent" style="-fx-padding:24; -fx-background-color:#FAFBF7;">
             <!-- Seller Dashboard inline -->
-            <VBox fx:id="dashboardContent" spacing="20">
+            <VBox fx:id="dashboardContent" spacing="24">
                 <Label text="📊 Tổng quan bán hàng" styleClass="section-title"/>
 
                 <!-- Stats Row -->
                 <HBox spacing="16">
-                    <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="6">
-                        <Label text="📦 Đang bán" styleClass="muted-label"/>
+                    <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
+                        <Label text="📦 Đang bán" styleClass="stat-title"/>
                         <Label fx:id="statListing" text="0" styleClass="stat-number"/>
                     </VBox>
-                    <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="6">
-                        <Label text="🔨 Đang đấu giá" styleClass="muted-label"/>
+                    <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
+                        <Label text="🔨 Đang đấu giá" styleClass="stat-title"/>
                         <Label fx:id="statActive" text="0" styleClass="stat-number"/>
                     </VBox>
-                    <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="6">
-                        <Label text="✅ Đã bán" styleClass="muted-label"/>
+                    <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
+                        <Label text="✅ Đã bán" styleClass="stat-title"/>
                         <Label fx:id="statSold" text="0" styleClass="stat-number"/>
                     </VBox>
-                    <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="6">
-                        <Label text="💰 Doanh thu" styleClass="muted-label"/>
+                    <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
+                        <Label text="💰 Doanh thu" styleClass="stat-title"/>
                         <Label fx:id="statRevenue" text="0đ" styleClass="stat-number"/>
                     </VBox>
                 </HBox>
@@ -71,10 +71,10 @@
                     <TableView fx:id="recentOrdersTable" VBox.vgrow="ALWAYS">
                         <columns>
                             <TableColumn fx:id="colOrdId" text="ID" prefWidth="60"/>
-                            <TableColumn fx:id="colOrdProduct" text="Sản phẩm" prefWidth="200"/>
-                            <TableColumn fx:id="colOrdBuyer" text="Người mua" prefWidth="150"/>
-                            <TableColumn fx:id="colOrdPrice" text="Giá" prefWidth="120"/>
-                            <TableColumn fx:id="colOrdStatus" text="Trạng thái" prefWidth="120"/>
+                            <TableColumn fx:id="colOrdProduct" text="Sản phẩm" prefWidth="240"/>
+                            <TableColumn fx:id="colOrdBuyer" text="Người mua" prefWidth="180"/>
+                            <TableColumn fx:id="colOrdPrice" text="Giá" prefWidth="140"/>
+                            <TableColumn fx:id="colOrdStatus" text="Trạng thái" prefWidth="140"/>
                         </columns>
                     </TableView>
                 </VBox>
