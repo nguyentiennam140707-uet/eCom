@@ -67,6 +67,7 @@ public class LocalProductService implements IProductService {
             SELECT a.*,
                    p.name     AS product_name,
                    p.category AS category,
+                   p.image_path AS image_path,
                    u.name     AS seller_name,
                    COUNT(b.id) AS bid_count
             FROM auctions a
@@ -92,6 +93,7 @@ public class LocalProductService implements IProductService {
             SELECT a.*,
                    p.name     AS product_name,
                    p.category AS category,
+                   p.image_path AS image_path,
                    u.name     AS seller_name,
                    COUNT(b.id) AS bid_count
             FROM auctions a
@@ -121,6 +123,7 @@ public class LocalProductService implements IProductService {
             SELECT a.*,
                    p.name     AS product_name,
                    p.category AS category,
+                   p.image_path AS image_path,
                    u.name     AS seller_name,
                    COUNT(b.id) AS bid_count
             FROM auctions a
@@ -188,6 +191,7 @@ public class LocalProductService implements IProductService {
             SELECT a.*,
                    p.name     AS product_name,
                    p.category AS category,
+                   p.image_path AS image_path,
                    u.name     AS seller_name,
                    COUNT(b.id) AS bid_count
             FROM auctions a
@@ -233,6 +237,7 @@ public class LocalProductService implements IProductService {
         a.setMinBidIncrement(rs.getDouble("min_increment"));
         a.setBuyNowPrice(rs.getDouble("buy_now_price"));
         a.setStatus(rs.getString("status"));
+        try { a.setImagePath(rs.getString("image_path")); } catch (Exception ignored) {}
         // Bid count — safe fallback if column missing
         try { a.setBidCount(rs.getInt("bid_count")); } catch (Exception ignored) {}
         String startStr = rs.getString("start_time");

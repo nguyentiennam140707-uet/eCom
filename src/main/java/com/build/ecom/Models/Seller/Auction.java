@@ -19,10 +19,14 @@ public class Auction {
     private int bidCount;
     private Integer winnerId;
     private String winnerName;
+    private String imagePath;
 
     public Auction() {}
 
     // Getters & Setters
+    public String getImagePath() { return imagePath; }
+    public void setImagePath(String imagePath) { this.imagePath = imagePath; }
+
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
 

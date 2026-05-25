@@ -4,6 +4,7 @@
 <?import javafx.scene.chart.LineChart?>
 <?import javafx.scene.chart.NumberAxis?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
@@ -45,21 +46,44 @@
 
     <Region style="-fx-background-color: #EEEEEE; -fx-pref-height: 1;" />
 
-    <!-- ── Chart Section ── -->
-    <VBox fx:id="chartContainer" VBox.vgrow="ALWAYS" alignment="CENTER" spacing="8">
-        <Label fx:id="loadingLabel" text="⏳ Đang tải biểu đồ lịch sử giá..." 
-               style="-fx-font-size: 14px; -fx-text-fill: #888888;" visible="false" managed="false"/>
-               
-        <LineChart fx:id="bidHistoryChart" VBox.vgrow="ALWAYS" animated="true" 
-                   style="-fx-background-color: transparent;">
-            <xAxis>
-                <CategoryAxis fx:id="xAxis" label="Thời gian đặt giá" animated="false" />
-            </xAxis>
-            <yAxis>
-                <NumberAxis fx:id="yAxis" label="Mức giá (VNĐ)" animated="false" autoRanging="true" forceZeroInRange="false" />
-            </yAxis>
-        </LineChart>
-    </VBox>
+    <!-- ── Content Section (Image & Chart) ── -->
+    <HBox spacing="20" VBox.vgrow="ALWAYS">
+        <!-- Left: Image display card -->
+        <VBox alignment="TOP_CENTER" spacing="12" prefWidth="180" minWidth="180" maxWidth="180">
+            <VBox alignment="CENTER" prefHeight="180" prefWidth="180"
+                  style="-fx-background-color: #F8F9FA;
+                         -fx-border-color: #E2E8F0;
+                         -fx-border-width: 1;
+                         -fx-border-radius: 8;
+                         -fx-background-radius: 8;">
+                <ImageView fx:id="productImageView"
+                           fitWidth="176"
+                           fitHeight="176"
+                           preserveRatio="true"
+                           visible="false"
+                           managed="false" />
+                <Label fx:id="emojiLabel"
+                       text="📦"
+                       style="-fx-font-size: 72px;" />
+            </VBox>
+        </VBox>
+
+        <!-- Right: Chart Section -->
+        <VBox fx:id="chartContainer" HBox.hgrow="ALWAYS" alignment="CENTER" spacing="8">
+            <Label fx:id="loadingLabel" text="⏳ Đang tải biểu đồ lịch sử giá..." 
+                   style="-fx-font-size: 14px; -fx-text-fill: #888888;" visible="false" managed="false"/>
+                   
+            <LineChart fx:id="bidHistoryChart" VBox.vgrow="ALWAYS" animated="true" 
+                       style="-fx-background-color: transparent;">
+                <xAxis>
+                    <CategoryAxis fx:id="xAxis" label="Thời gian đặt giá" animated="false" />
+                </xAxis>
+                <yAxis>
+                    <NumberAxis fx:id="yAxis" label="Mức giá (VNĐ)" animated="false" autoRanging="true" forceZeroInRange="false" />
+                </yAxis>
+            </LineChart>
+        </VBox>
+    </HBox>
 
     <!-- ── Auto-Bid Section ── -->
     <HBox spacing="12" alignment="CENTER_LEFT" style="-fx-background-color: #F4F6F0; -fx-padding: 14; -fx-background-radius: 16; -fx-border-color: rgba(81,102,49,0.08); -fx-border-width: 1; -fx-border-radius: 16;">

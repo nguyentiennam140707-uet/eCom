@@ -20,8 +20,11 @@ import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
+import java.io.File;
 
 import java.net.URL;
 import java.text.NumberFormat;
@@ -40,6 +43,8 @@ public class ProductDetailController implements Initializable {
     @FXML private Label bidCountLabel;
     @FXML private Label loadingLabel;
     @FXML private VBox chartContainer;
+    @FXML private ImageView productImageView;
+    @FXML private Label emojiLabel;
     
     @FXML private LineChart<String, Number> bidHistoryChart;
     @FXML private CategoryAxis xAxis;
@@ -83,6 +88,7 @@ public class ProductDetailController implements Initializable {
 
     private void renderHeader() {
         productNameLabel.setText(auction.getProductName());
+        loadProductImage(auction.getImagePath());
         priceLabel.setText(VND.format((long) auction.getCurrentPrice()) + " đ");
         currentBidCount = auction.getBidCount();
         bidCountLabel.setText(currentBidCount + " lượt đặt");
@@ -303,6 +309,71 @@ public class ProductDetailController implements Initializable {
             Map<String, Object> reqData = new HashMap<>();
             reqData.put("auctionId", auction.getId());
             SocketClient.getInstance().sendRequestAsync(new Request(ServerConstants.ACTION_LEAVE_AUCTION, reqData));
+        }
+    }
+
+    private void loadProductImage(String imagePath) {
+        if (imagePath == null || imagePath.isBlank() || imagePath.length() <= 2) {
+            showEmojiFallback();
+            return;
+        }
+
+        try {
+            Image image = null;
+            if (imagePath.startsWith("http://") || imagePath.startsWith("https://")) {
+                image = new Image(imagePath, true);
+            } else {
+                URL resourceUrl = getClass().getResource(imagePath);
+                if (resourceUrl != null) {
+                    image = new Image(resourceUrl.toExternalForm(), true);
+                } else {
+                    File file = new File(imagePath);
+                    if (file.exists() && file.isFile()) {
+                        image = new Image(file.toURI().toString(), true);
+                    }
+                }
+            }
+
+            if (image != null) {
+                final Image finalImg = image;
+                if (finalImg.isBackgroundLoading()) {
+                    finalImg.progressProperty().addListener((obs, oldVal, newVal) -> {
+                        if (newVal.doubleValue() == 1.0 && !finalImg.isError()) {
+                            Platform.runLater(() -> {
+                                productImageView.setImage(finalImg);
+                                productImageView.setVisible(true);
+                                productImageView.setManaged(true);
+                                emojiLabel.setVisible(false);
+                                emojiLabel.setManaged(false);
+                            });
+                        }
+                    });
+                } else if (!finalImg.isError()) {
+                    productImageView.setImage(finalImg);
+                    productImageView.setVisible(true);
+                    productImageView.setManaged(true);
+                    emojiLabel.setVisible(false);
+                    emojiLabel.setManaged(false);
+                } else {
+                    showEmojiFallback();
+                }
+            } else {
+                showEmojiFallback();
+            }
+        } catch (Exception e) {
+            showEmojiFallback();
+        }
+    }
+
+    private void showEmojiFallback() {
+        if (productImageView != null) {
+            productImageView.setVisible(false);
+            productImageView.setManaged(false);
+        }
+        if (emojiLabel != null) {
+            emojiLabel.setVisible(true);
+            emojiLabel.setManaged(true);
+            // Có thể đặt emoji theo danh mục nếu muốn, ví dụ: emojiLabel.setText(auction.getCategoryEmoji());
         }
     }
 }

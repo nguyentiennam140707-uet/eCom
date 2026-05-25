@@ -26,6 +26,9 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.fxml.FXMLLoader;
 import javafx.util.Duration;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import java.io.File;
 
 import java.net.URL;
 import java.text.NumberFormat;
@@ -39,6 +42,7 @@ public class ProductCard implements Initializable {
 
     // ── FXML nodes ──────────────────────────────────────────────────────────
     @FXML private Label emojiLabel;
+    @FXML private ImageView productImageView;
     @FXML private Label statusBadge;
     @FXML private Label productNameLabel;
     @FXML private Label categoryLabel;
@@ -130,6 +134,7 @@ public class ProductCard implements Initializable {
     private void render() {
         // Emoji + status
         emojiLabel.setText(auction.getCategoryEmoji());
+        loadProductImage(auction.getImagePath());
         applyStatusBadge(auction.getStatus());
 
         // Tên sản phẩm
@@ -395,5 +400,65 @@ public class ProductCard implements Initializable {
         a.setHeaderText(null);
         a.setContentText(content);
         a.showAndWait();
+    }
+
+    private void loadProductImage(String imagePath) {
+        if (imagePath == null || imagePath.isBlank() || imagePath.length() <= 2) {
+            showEmojiFallback();
+            return;
+        }
+
+        try {
+            Image image = null;
+            if (imagePath.startsWith("http://") || imagePath.startsWith("https://")) {
+                image = new Image(imagePath, true);
+            } else {
+                URL resourceUrl = getClass().getResource(imagePath);
+                if (resourceUrl != null) {
+                    image = new Image(resourceUrl.toExternalForm(), true);
+                } else {
+                    File file = new File(imagePath);
+                    if (file.exists() && file.isFile()) {
+                        image = new Image(file.toURI().toString(), true);
+                    }
+                }
+            }
+
+            if (image != null) {
+                final Image finalImg = image;
+                if (finalImg.isBackgroundLoading()) {
+                    finalImg.progressProperty().addListener((obs, oldVal, newVal) -> {
+                        if (newVal.doubleValue() == 1.0 && !finalImg.isError()) {
+                            Platform.runLater(() -> {
+                                productImageView.setImage(finalImg);
+                                productImageView.setVisible(true);
+                                productImageView.setManaged(true);
+                                emojiLabel.setVisible(false);
+                                emojiLabel.setManaged(false);
+                            });
+                        }
+                    });
+                } else if (!finalImg.isError()) {
+                    productImageView.setImage(finalImg);
+                    productImageView.setVisible(true);
+                    productImageView.setManaged(true);
+                    emojiLabel.setVisible(false);
+                    emojiLabel.setManaged(false);
+                } else {
+                    showEmojiFallback();
+                }
+            } else {
+                showEmojiFallback();
+            }
+        } catch (Exception e) {
+            showEmojiFallback();
+        }
+    }
+
+    private void showEmojiFallback() {
+        productImageView.setVisible(false);
+        productImageView.setManaged(false);
+        emojiLabel.setVisible(true);
+        emojiLabel.setManaged(true);
     }
 }
