@@ -1,15 +1,94 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
-<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
 
-<AnchorPane prefHeight="400.0" prefWidth="600.0" xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml" fx:controller="com.build.ecom.Controllers.Client.Bidder.BrowseProductsController">
-   <children>
-      <ScrollPane fitToWidth="true" style="-fx-background-color: transparent; -fx-background: transparent;" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
-         <content>
-            <FlowPane fx:id="productGrid" hgap="16.0" prefWrapLength="580.0" style="-fx-padding: 16;" vgap="16.0" />
-         </content>
-      </ScrollPane>
-   </children>
-</AnchorPane>
+<!-- BrowseProducts — danh sách phiên đấu giá hiển thị dạng lưới card -->
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.build.ecom.Controllers.Client.Components.BrowseProduct"
+      styleClass="content-area"
+      spacing="16"
+      style="-fx-background-color: #FFE2D1; -fx-padding: 24;">
+
+    <!-- ── Tiêu đề trang ── -->
+    <HBox alignment="CENTER_LEFT" spacing="12">
+        <Label text="🏷 Sản phẩm đang đấu giá"
+               style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #2D2D2D;" />
+        <Region HBox.hgrow="ALWAYS" />
+        <Label fx:id="totalLabel"
+               text="Đang tải..."
+               style="-fx-font-size: 13px; -fx-text-fill: #888888;" />
+        <Button text="🔄 Làm mới"
+                onAction="#handleRefresh"
+                styleClass="btn-outline"
+                style="-fx-font-size: 12px; -fx-padding: 6 14;" />
+    </HBox>
+
+    <!-- ── Bộ lọc ── -->
+    <HBox spacing="12" alignment="CENTER_LEFT"
+          style="-fx-background-color: #FFFFFF; -fx-background-radius: 10;
+                 -fx-padding: 12 16; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.06), 8, 0, 0, 2);">
+
+        <!-- Search -->
+        <TextField fx:id="searchField"
+                   promptText="🔍 Tìm tên sản phẩm..."
+                   onKeyReleased="#handleFilterChange"
+                   styleClass="search-box"
+                   style="-fx-pref-width: 260;" />
+
+        <!-- Category filter -->
+        <ComboBox fx:id="categoryFilter"
+                  promptText="Danh mục"
+                  onAction="#handleFilterChange"
+                  style="-fx-pref-width: 160; -fx-background-radius: 8;
+                         -fx-border-radius: 8; -fx-border-color: #CCCCCC;
+                         -fx-border-width: 1.5;" />
+
+        <!-- Sort -->
+        <ComboBox fx:id="sortFilter"
+                  promptText="Sắp xếp"
+                  onAction="#handleFilterChange"
+                  style="-fx-pref-width: 180; -fx-background-radius: 8;
+                         -fx-border-radius: 8; -fx-border-color: #CCCCCC;
+                         -fx-border-width: 1.5;" />
+
+        <Region HBox.hgrow="ALWAYS" />
+
+        <!-- Clear filter -->
+        <Button text="✕ Xóa bộ lọc"
+                onAction="#handleClearFilter"
+                style="-fx-font-size: 12px; -fx-padding: 6 12;
+                       -fx-background-color: transparent;
+                       -fx-text-fill: #888888; -fx-cursor: hand;" />
+    </HBox>
+
+    <!-- ── Lưới sản phẩm ── -->
+    <ScrollPane fitToWidth="true"
+                hbarPolicy="NEVER"
+                style="-fx-background-color: transparent; -fx-background: transparent;"
+                VBox.vgrow="ALWAYS">
+
+        <VBox spacing="16" style="-fx-background-color: transparent; -fx-padding: 4 0 8 0;">
+
+            <!-- Trạng thái: đang tải / rỗng -->
+            <Label fx:id="statusLabel"
+                   text="⏳ Đang tải sản phẩm..."
+                   style="-fx-font-size: 16px; -fx-text-fill: #AAAAAA;
+                          -fx-padding: 40 0; -fx-alignment: CENTER;"
+                   maxWidth="Infinity" />
+
+            <!-- FlowPane chứa các ProductCard -->
+            <FlowPane fx:id="productGrid"
+                      hgap="18" vgap="18"
+                      style="-fx-background-color: transparent;" />
+        </VBox>
+    </ScrollPane>
+</VBox>

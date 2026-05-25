@@ -29,8 +29,8 @@ public class SocketClient {
     private Thread listenerThread;
     private volatile boolean connected = false;
 
-    // Callback khi nhận được broadcast từ server
-    private Consumer<Response> broadcastCallback;
+    // List các callback khi nhận được broadcast từ server
+    private final java.util.List<Consumer<Response>> broadcastListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     // Queue cho synchronous request-response
     private final BlockingQueue<Response> responseQueue = new LinkedBlockingQueue<>();
@@ -119,10 +119,17 @@ public class SocketClient {
     }
 
     /**
-     * Đăng ký callback cho broadcast messages từ server.
+     * Đăng ký listener cho broadcast messages từ server.
      */
-    public void setBroadcastCallback(Consumer<Response> callback) {
-        this.broadcastCallback = callback;
+    public void addBroadcastListener(Consumer<Response> listener) {
+        this.broadcastListeners.add(listener);
+    }
+
+    /**
+     * Hủy đăng ký listener cho broadcast messages từ server.
+     */
+    public void removeBroadcastListener(Consumer<Response> listener) {
+        this.broadcastListeners.remove(listener);
     }
 
     public boolean isConnected() {
@@ -142,8 +149,14 @@ public class SocketClient {
                         Response response = mapper.readValue(line, Response.class);
 
                         // Nếu có action → đây là broadcast
-                        if (response.getAction() != null && broadcastCallback != null) {
-                            broadcastCallback.accept(response);
+                        if (response.getAction() != null) {
+                            for (Consumer<Response> listener : broadcastListeners) {
+                                try {
+                                    listener.accept(response);
+                                } catch (Exception e) {
+                                    System.err.println("[CLIENT] Broadcast listener error: " + e.getMessage());
+                                }
+                            }
                         } else {
                             // Đây là response cho request gần nhất
                             responseQueue.offer(response);

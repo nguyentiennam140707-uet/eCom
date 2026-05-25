@@ -1,14 +1,117 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import java.lang.*?>
-<?import java.util.*?>
-<?import javafx.scene.*?>
-<?import javafx.scene.control.*?>
-<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
 
-<AnchorPane xmlns="http://javafx.com/javafx"
-            xmlns:fx="http://javafx.com/fxml"
-            fx:controller="com.build.ecom.Controllers.Client.Components.ProductCard"
-            prefHeight="400.0" prefWidth="600.0">
+<!-- ProductCard — hiển thị 1 phiên đấu giá, được BrowseProduct load động -->
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.build.ecom.Controllers.Client.Components.ProductCard"
+      styleClass="product-card"
+      spacing="0"
+      onMouseClicked="#handleViewDetail"
+      style="-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.09), 10, 0, 0, 3);
+             -fx-background-radius: 12;
+             -fx-background-color: #FFFFFF;
+             -fx-pref-width: 220; -fx-max-width: 220; -fx-cursor: hand;">
 
-</AnchorPane>
+    <!-- ── Image / Emoji banner ── -->
+    <VBox alignment="CENTER"
+          prefHeight="120"
+          style="-fx-background-color: #E1F0C4;
+                 -fx-background-radius: 12 12 0 0;">
+        <Label fx:id="emojiLabel"
+               text="📦"
+               style="-fx-font-size: 52px;" />
+        <!-- Status badge -->
+        <Label fx:id="statusBadge"
+               text="● ACTIVE"
+               style="-fx-font-size: 10px; -fx-font-weight: bold;
+                      -fx-text-fill: #FFFFFF;
+                      -fx-background-color: #5A9216;
+                      -fx-background-radius: 10; -fx-padding: 2 8 2 8;" />
+    </VBox>
+
+    <!-- ── Card body ── -->
+    <VBox spacing="6" style="-fx-padding: 12 14 10 14;">
+
+        <!-- Product name -->
+        <Label fx:id="productNameLabel"
+               text="Tên sản phẩm"
+               styleClass="product-title"
+               wrapText="true"
+               style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #2D2D2D;" />
+
+        <!-- Category + Condition row -->
+        <HBox spacing="6" alignment="CENTER_LEFT">
+            <Label fx:id="categoryLabel"
+                   text="Điện tử"
+                   style="-fx-font-size: 11px; -fx-text-fill: #888888;
+                          -fx-background-color: #F0F0F0;
+                          -fx-background-radius: 6; -fx-padding: 2 7 2 7;" />
+            <Label fx:id="conditionLabel"
+                   text="Mới"
+                   style="-fx-font-size: 11px; -fx-text-fill: #5A9216;
+                          -fx-background-color: #E8F5D0;
+                          -fx-background-radius: 6; -fx-padding: 2 7 2 7;" />
+        </HBox>
+
+        <!-- Seller -->
+        <Label fx:id="sellerLabel"
+               text="👤 Seller"
+               style="-fx-font-size: 11px; -fx-text-fill: #AAAAAA;" />
+
+        <!-- Price + Bid count row -->
+        <HBox alignment="CENTER_LEFT" spacing="8">
+            <VBox>
+                <Label text="Giá hiện tại"
+                       style="-fx-font-size: 10px; -fx-text-fill: #AAAAAA;" />
+                <Label fx:id="priceLabel"
+                       text="0 ₫"
+                       styleClass="product-price" />
+            </VBox>
+            <Region HBox.hgrow="ALWAYS" />
+            <VBox alignment="CENTER_RIGHT">
+                <Label text="Lượt đặt"
+                       style="-fx-font-size: 10px; -fx-text-fill: #AAAAAA;" />
+                <Label fx:id="bidCountLabel"
+                       text="0 bid"
+                       style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #555555;" />
+            </VBox>
+        </HBox>
+
+        <!-- Countdown timer -->
+        <HBox alignment="CENTER_LEFT" spacing="4">
+            <Label text="⏰" style="-fx-font-size: 11px;" />
+            <Label fx:id="timerLabel"
+                   text="--:--:--"
+                   styleClass="product-timer" />
+        </HBox>
+
+        <!-- Buy-Now price (nếu có) -->
+        <Label fx:id="buyNowLabel"
+               text=""
+               style="-fx-font-size: 11px; -fx-text-fill: #E07C3A;" />
+
+        <!-- Action buttons -->
+        <HBox spacing="8" style="-fx-padding: 4 0 0 0;">
+            <Button fx:id="bidBtn"
+                    text="🔨 Đặt giá"
+                    onAction="#handleBid"
+                    styleClass="btn-bid"
+                    style="-fx-font-size: 12px; -fx-padding: 7 14;"
+                    HBox.hgrow="ALWAYS"
+                    maxWidth="Infinity" />
+            <Button fx:id="buyNowBtn"
+                    text="⚡ Mua ngay"
+                    onAction="#handleBuyNow"
+                    styleClass="btn-ebay"
+                    style="-fx-font-size: 12px; -fx-padding: 7 10;"
+                    HBox.hgrow="ALWAYS"
+                    maxWidth="Infinity" />
+        </HBox>
+    </VBox>
+</VBox>
