@@ -217,7 +217,8 @@
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>0.0.8</version>
                 <configuration>
-                    <mainClass>com.build.ecom.App</mainClass>
+                    <!-- Dùng Launcher để tránh lỗi "JavaFX runtime components are missing" -->
+                    <mainClass>com.build.ecom.Launcher</mainClass>
                 </configuration>
             </plugin>
         </plugins>
