@@ -45,6 +45,9 @@ public class AutoBidHandler {
             if (maxBid <= currentPrice) {
                 return Response.error("Max bid must be higher than current price (" + currentPrice + ")");
             }
+            if (increment < minIncrement) {
+                return Response.error("Bước nhảy tự động (" + increment + ") không được nhỏ hơn bước nhảy tối thiểu của phòng đấu giá (" + minIncrement + ")");
+            }
 
             // Upsert auto-bid: xóa cũ nếu có, insert mới
             PreparedStatement deleteOld = conn.prepareStatement(
