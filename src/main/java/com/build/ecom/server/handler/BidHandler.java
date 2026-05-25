@@ -73,10 +73,30 @@ public class BidHandler {
                     throw new AuctionClosedException("Auction #" + auctionId + " is not active (status: " + status + ")");
                 }
 
+                LocalDateTime now = LocalDateTime.now();
                 LocalDateTime endTime = LocalDateTime.parse(endTimeStr.replace(" ", "T"));
-                if (LocalDateTime.now().isAfter(endTime)) {
+                if (now.isAfter(endTime)) {
                     conn.rollback();
                     return Response.error("Auction has ended");
+                }
+
+                // Logic Anti-sniping: nếu thời gian còn lại < 2 phút (120 giây)
+                boolean extended = false;
+                LocalDateTime newEndTime = endTime;
+                java.time.Duration duration = java.time.Duration.between(now, endTime);
+                if (duration.toSeconds() < 120) {
+                    newEndTime = endTime.plusMinutes(3);
+                    extended = true;
+                    // Cập nhật end_time mới vào cơ sở dữ liệu
+                    String newEndTimeStr = newEndTime.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+                    try (PreparedStatement updateEndTime = conn.prepareStatement(
+                            "UPDATE auctions SET end_time = ? WHERE id = ?"
+                    )) {
+                        updateEndTime.setString(1, newEndTimeStr);
+                        updateEndTime.setInt(2, auctionId);
+                        updateEndTime.executeUpdate();
+                    }
+                    System.out.println("[Anti-Sniping] Gia hạn thêm 3 phút cho auction ID: " + auctionId);
                 }
 
                 // 3. Kiểm tra giá hợp lệ
@@ -130,6 +150,8 @@ public class BidHandler {
                 bidData.put("bidderName", bidderNameToUse);
                 bidData.put("amount", amount);
                 bidData.put("bidTime", LocalDateTime.now().toString());
+                bidData.put("extended", extended);
+                bidData.put("newEndTime", newEndTime.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
 
                 Response broadcastResponse = new Response(true, "New bid placed", bidData);
                 broadcastResponse.setAction(ServerConstants.BROADCAST_BID_UPDATE);

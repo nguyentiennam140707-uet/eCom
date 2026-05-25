@@ -31,8 +31,28 @@ public class LocalBidService implements IBidService {
         String endTimeStr = rs.getString("end_time");
         LocalDateTime endTime = LocalDateTime.parse(endTimeStr.replace(" ", "T"));
 
-        if (!"ACTIVE".equals(status) || LocalDateTime.now().isAfter(endTime)) return false;
+        LocalDateTime now = LocalDateTime.now();
+        if (!"ACTIVE".equals(status) || now.isAfter(endTime)) return false;
         if (amount < currentPrice + Math.max(minIncrement, 1)) return false;
+
+        // Logic Anti-sniping: nếu thời gian còn lại < 2 phút (120 giây)
+        boolean extended = false;
+        LocalDateTime newEndTime = endTime;
+        java.time.Duration duration = java.time.Duration.between(now, endTime);
+        if (duration.toSeconds() < 120) {
+            newEndTime = endTime.plusMinutes(3);
+            extended = true;
+            // Cập nhật end_time mới vào cơ sở dữ liệu
+            String newEndTimeStr = newEndTime.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+            try (PreparedStatement updateEndTime = conn.prepareStatement(
+                    "UPDATE auctions SET end_time = ? WHERE id = ?"
+            )) {
+                updateEndTime.setString(1, newEndTimeStr);
+                updateEndTime.setInt(2, auctionId);
+                updateEndTime.executeUpdate();
+            }
+            System.out.println("[Local Anti-Sniping] Gia hạn thêm 3 phút cho auction ID: " + auctionId);
+        }
 
         // Insert bid
         PreparedStatement insertBid = conn.prepareStatement(

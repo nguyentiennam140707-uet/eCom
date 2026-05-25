@@ -109,6 +109,15 @@ public class ProductCard implements Initializable {
                     auction.setBidCount(auction.getBidCount() + 1);
                     priceLabel.setText(formatVnd(amount));
                     bidCountLabel.setText(auction.getBidCount() + " bid");
+
+                    // Xử lý gia hạn Anti-sniping
+                    if (bidData.containsKey("extended") && (Boolean) bidData.get("extended")) {
+                        String newEndTimeStr = (String) bidData.get("newEndTime");
+                        if (newEndTimeStr != null) {
+                            LocalDateTime newEndTime = LocalDateTime.parse(newEndTimeStr.replace(" ", "T"));
+                            auction.setEndTime(newEndTime);
+                        }
+                    }
                 });
             }
         };

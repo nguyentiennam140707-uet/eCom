@@ -305,6 +305,8 @@ class BidHandlerTest {
                     latch.countDown();
                 }
             });
+            // Nhịp nghỉ nhỏ để đảm bảo thứ tự bắt đầu của các thread ổn định, tránh flaky test
+            Thread.sleep(50);
         }
 
         latch.await(30, TimeUnit.SECONDS);
@@ -350,6 +352,64 @@ class BidHandlerTest {
 
         assertTrue(response.isSuccess(),
                 "Bid at exact minimum (" + minBid + ") should succeed. Got: " + response.getMessage());
+    }
+
+    @Test
+    @Order(7)
+    @DisplayName("Tự động gia hạn 3 phút khi bid trong vòng 2 phút cuối (Anti-sniping)")
+    void testPlaceBid_AntiSniping() throws Exception {
+        int snipingAuctionId = -1;
+        LocalDateTime originalEndTime = LocalDateTime.now().plusSeconds(90); // 1.5 phút nữa kết thúc
+        String originalEndTimeStr = originalEndTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+
+        try (Connection conn = DatabaseManager.getConnection();
+             Statement st = conn.createStatement()) {
+
+            // Lấy productId và sellerId hiện có
+            var rs = st.executeQuery("SELECT product_id, seller_id FROM auctions WHERE id=" + testAuctionId);
+            assertTrue(rs.next());
+            int productId = rs.getInt("product_id");
+            int sellerId = rs.getInt("seller_id");
+
+            // Tạo auction sắp kết thúc
+            st.executeUpdate("""
+                INSERT INTO auctions (product_id, seller_id, starting_price, current_price, min_increment,
+                                      start_time, end_time, status, bid_count)
+                VALUES (%d, %d, 200.0, 200.0, 10.0, datetime('now'), '%s', 'ACTIVE', 0)
+            """.formatted(productId, sellerId, originalEndTimeStr));
+
+            rs = st.executeQuery("SELECT last_insert_rowid() as id");
+            assertTrue(rs.next());
+            snipingAuctionId = rs.getInt("id");
+        }
+
+        ClientSession session = createMockSession();
+        Request request = createBidRequest(snipingAuctionId, testBidderId, 220.0);
+
+        Response response = bidHandler.placeBid(request, session);
+
+        assertTrue(response.isSuccess(), "Bid should succeed");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> data = (Map<String, Object>) response.getData();
+        assertNotNull(data);
+        assertEquals(true, data.get("extended"), "Should be extended by anti-sniping");
+        
+        String newEndTimeStr = (String) data.get("newEndTime");
+        assertNotNull(newEndTimeStr);
+        LocalDateTime newEndTime = LocalDateTime.parse(newEndTimeStr.replace(" ", "T"));
+
+        // Kiểm tra xem thời gian mới có bằng thời gian cũ + 3 phút hay không
+        LocalDateTime expectedEndTime = LocalDateTime.parse(originalEndTimeStr.replace(" ", "T")).plusMinutes(3);
+        assertEquals(expectedEndTime, newEndTime, "New end time should be extended by exactly 3 minutes");
+
+        // Kiểm tra cơ sở dữ liệu thực tế
+        try (Connection conn = DatabaseManager.getConnection();
+             Statement st = conn.createStatement()) {
+            var rs = st.executeQuery("SELECT end_time FROM auctions WHERE id=" + snipingAuctionId);
+            assertTrue(rs.next());
+            String dbEndTimeStr = rs.getString("end_time");
+            assertEquals(originalEndTime.plusMinutes(3).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")), dbEndTimeStr);
+        }
     }
 
     @AfterAll
