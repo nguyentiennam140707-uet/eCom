@@ -9,6 +9,8 @@ import javafx.fxml.Initializable;
 import javafx.scene.control.*;
 import javafx.stage.FileChooser;
 
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import java.io.File;
 import java.net.URL;
 import java.time.LocalDateTime;
@@ -21,6 +23,7 @@ public class CreateAuctionController implements Initializable {
     @FXML private TextArea productDescription;
     @FXML private DatePicker startDate, endDate;
     @FXML private Label imagePathLabel, createError;
+    @FXML private ImageView imagePreview;
 
     private String selectedImagePath = null;
 
@@ -52,6 +55,15 @@ public class CreateAuctionController implements Initializable {
         if (file != null) {
             selectedImagePath = file.getAbsolutePath();
             imagePathLabel.setText(file.getName());
+            
+            try {
+                Image image = new Image(file.toURI().toString());
+                imagePreview.setImage(image);
+                imagePreview.setVisible(true);
+                imagePreview.setManaged(true);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
         }
     }
 
@@ -159,5 +171,10 @@ public class CreateAuctionController implements Initializable {
         startDate.setValue(null); endDate.setValue(null);
         imagePathLabel.setText("Chưa chọn ảnh");
         selectedImagePath = null;
+        if (imagePreview != null) {
+            imagePreview.setImage(null);
+            imagePreview.setVisible(false);
+            imagePreview.setManaged(false);
+        }
     }
 }

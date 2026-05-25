@@ -51,6 +51,11 @@ public class ClientHandler implements Runnable {
                     // Route và xử lý
                     Response response = router.route(request, session);
 
+                    // Correlation ID: echo lại requestId để client multiplexing
+                    if (request.getRequestId() != null) {
+                        response.setRequestId(request.getRequestId());
+                    }
+
                     // Gửi response
                     String responseJson = mapper.writeValueAsString(response);
                     session.send(responseJson);

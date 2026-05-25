@@ -3,6 +3,7 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.geometry.*?>
+<?import javafx.scene.image.*?>
 
 <!-- Create Auction Screen -->
 <VBox xmlns="http://javafx.com/javafx/21"
@@ -48,6 +49,7 @@
                 <Label fx:id="imagePathLabel" text="Chưa chọn ảnh"
                        styleClass="muted-label"/>
             </HBox>
+            <ImageView fx:id="imagePreview" fitWidth="120" fitHeight="120" preserveRatio="true" visible="false" managed="false"/>
         </VBox>
 
         <!-- Right — Auction Settings -->

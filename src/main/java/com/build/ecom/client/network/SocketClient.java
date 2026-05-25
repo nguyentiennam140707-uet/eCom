@@ -9,8 +9,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.*;
 import java.net.Socket;
 import java.util.Map;
-import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 
 /**
@@ -32,8 +34,8 @@ public class SocketClient {
     // List các callback khi nhận được broadcast từ server
     private final java.util.List<Consumer<Response>> broadcastListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
 
-    // Queue cho synchronous request-response
-    private final BlockingQueue<Response> responseQueue = new LinkedBlockingQueue<>();
+    // Map lưu trữ các request đang chờ phản hồi
+    private final Map<String, CompletableFuture<Response>> pendingRequests = new ConcurrentHashMap<>();
 
     private SocketClient() {}
 
@@ -90,17 +92,25 @@ public class SocketClient {
             return Response.error("Not connected to server");
         }
 
+        String reqId = java.util.UUID.randomUUID().toString();
+        request.setRequestId(reqId);
+        CompletableFuture<Response> future = new CompletableFuture<>();
+        pendingRequests.put(reqId, future);
+
         try {
             String json = mapper.writeValueAsString(request);
             writer.println(json);
             writer.flush();
 
-            // Chờ response
-            Response response = responseQueue.take();
-            return response;
+            // Chờ response với timeout 8 giây
+            return future.get(8, TimeUnit.SECONDS);
 
+        } catch (TimeoutException e) {
+            return Response.error("Kết nối mạng quá hạn (Timeout)");
         } catch (Exception e) {
-            return Response.error("Communication error: " + e.getMessage());
+            return Response.error("Lỗi giao tiếp: " + e.getMessage());
+        } finally {
+            pendingRequests.remove(reqId);
         }
     }
 
@@ -148,7 +158,15 @@ public class SocketClient {
                     try {
                         Response response = mapper.readValue(line, Response.class);
 
-                        // Nếu có action → đây là broadcast
+                        // Nếu response là phản hồi trực tiếp cho 1 request đang chờ
+                        if (response.getRequestId() != null) {
+                            CompletableFuture<Response> future = pendingRequests.get(response.getRequestId());
+                            if (future != null) {
+                                future.complete(response);
+                            }
+                        }
+
+                        // Nếu có action → đây cũng là broadcast (có thể trùng, nhưng đảm bảo Listener nhận được)
                         if (response.getAction() != null) {
                             for (Consumer<Response> listener : broadcastListeners) {
                                 try {
@@ -157,9 +175,6 @@ public class SocketClient {
                                     System.err.println("[CLIENT] Broadcast listener error: " + e.getMessage());
                                 }
                             }
-                        } else {
-                            // Đây là response cho request gần nhất
-                            responseQueue.offer(response);
                         }
 
                     } catch (Exception e) {

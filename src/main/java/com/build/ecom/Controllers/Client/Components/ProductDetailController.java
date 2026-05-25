@@ -88,10 +88,12 @@ public class ProductDetailController implements Initializable {
 
     private void renderHeader() {
         productNameLabel.setText(auction.getProductName());
-        loadProductImage(auction.getImagePath());
         priceLabel.setText(VND.format((long) auction.getCurrentPrice()) + " đ");
         currentBidCount = auction.getBidCount();
         bidCountLabel.setText(currentBidCount + " lượt đặt");
+        
+        emojiLabel.setText(auction.getCategoryEmoji());
+        loadProductImage(auction.getImagePath());
         
         String status = auction.getStatus() != null ? auction.getStatus().toUpperCase() : "";
         if ("ACTIVE".equals(status)) {

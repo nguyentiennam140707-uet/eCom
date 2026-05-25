@@ -12,7 +12,8 @@ public class Response {
     private boolean success;
     private String message;
     private Object data;
-    private String action; // dùng cho broadcast (ví dụ: "BID_UPDATE", "AUCTION_END")
+    private String action;       // dùng cho broadcast (ví dụ: "BID_UPDATE", "AUCTION_END")
+    private String requestId;    // Correlation ID — khớp với Request.requestId để multiplexing
 
     public Response() {}
 
@@ -52,6 +53,9 @@ public class Response {
 
     public String getAction() { return action; }
     public void setAction(String action) { this.action = action; }
+
+    public String getRequestId() { return requestId; }
+    public void setRequestId(String requestId) { this.requestId = requestId; }
 
     @Override
     public String toString() {
