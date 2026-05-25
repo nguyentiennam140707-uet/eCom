@@ -3,6 +3,7 @@ package com.build.ecom.Controllers.Client.Components;
 import com.build.ecom.Models.Bidder.Bid;
 import com.build.ecom.Models.Seller.Auction;
 import com.build.ecom.Services.ServiceProvider;
+import com.build.ecom.Services.SessionService;
 import com.build.ecom.client.network.SocketClient;
 import com.build.ecom.common.constant.ServerConstants;
 import com.build.ecom.common.dto.Request;
@@ -43,6 +44,11 @@ public class ProductDetailController implements Initializable {
     @FXML private LineChart<String, Number> bidHistoryChart;
     @FXML private CategoryAxis xAxis;
     @FXML private NumberAxis yAxis;
+
+    @FXML private javafx.scene.control.TextField txtAutoMaxBid;
+    @FXML private javafx.scene.control.TextField txtAutoIncrement;
+    @FXML private javafx.scene.control.Button btnAutoBid;
+    @FXML private Label lblAutoBidMessage;
 
     private Auction auction;
     private XYChart.Series<String, Number> bidSeries;
@@ -210,6 +216,84 @@ public class ProductDetailController implements Initializable {
         };
 
         SocketClient.getInstance().addBroadcastListener(broadcastListener);
+    }
+
+    @FXML
+    private void onRegisterAutoBid() {
+        if (!SessionService.isLoggedIn()) {
+            lblAutoBidMessage.setText("❌ Bạn chưa đăng nhập");
+            lblAutoBidMessage.setStyle("-fx-text-fill:#e74c3c;");
+            return;
+        }
+
+        String maxBidText = txtAutoMaxBid.getText().trim();
+        String incrementText = txtAutoIncrement.getText().trim();
+
+        if (maxBidText.isEmpty()) {
+            lblAutoBidMessage.setText("❌ Vui lòng nhập giá tối đa");
+            lblAutoBidMessage.setStyle("-fx-text-fill:#e74c3c;");
+            return;
+        }
+
+        double maxBid;
+        try {
+            maxBid = Double.parseDouble(maxBidText.replaceAll("[^\\d.]", ""));
+        } catch (NumberFormatException e) {
+            lblAutoBidMessage.setText("❌ Giá tối đa không hợp lệ");
+            lblAutoBidMessage.setStyle("-fx-text-fill:#e74c3c;");
+            return;
+        }
+
+        double increment;
+        try {
+            increment = incrementText.isEmpty() ? 1000
+                    : Double.parseDouble(incrementText.replaceAll("[^\\d.]", ""));
+        } catch (NumberFormatException e) {
+            lblAutoBidMessage.setText("❌ Bước nhảy không hợp lệ");
+            lblAutoBidMessage.setStyle("-fx-text-fill:#e74c3c;");
+            return;
+        }
+
+        if (maxBid <= auction.getCurrentPrice()) {
+            lblAutoBidMessage.setText("❌ Giá tối đa phải cao hơn " + VND.format((long) auction.getCurrentPrice()) + "đ");
+            lblAutoBidMessage.setStyle("-fx-text-fill:#e74c3c;");
+            return;
+        }
+
+        btnAutoBid.setDisable(true);
+        lblAutoBidMessage.setText("⏳ Đang đăng ký...");
+        lblAutoBidMessage.setStyle("-fx-text-fill:#f39c12;");
+
+        Thread registerThread = new Thread(() -> {
+            try {
+                boolean success = ServiceProvider.getBidService().registerAutoBid(
+                        auction.getId(),
+                        SessionService.getCurrentUser().getId(),
+                        maxBid,
+                        increment
+                );
+                Platform.runLater(() -> {
+                    if (success) {
+                        lblAutoBidMessage.setText("✅ Đã kích hoạt! Tối đa: " + VND.format((long) maxBid) + "đ");
+                        lblAutoBidMessage.setStyle("-fx-text-fill:#2ecc71; -fx-font-weight:bold;");
+                        txtAutoMaxBid.clear();
+                        txtAutoIncrement.clear();
+                    } else {
+                        lblAutoBidMessage.setText("❌ Đăng ký thất bại");
+                        lblAutoBidMessage.setStyle("-fx-text-fill:#e74c3c;");
+                    }
+                    btnAutoBid.setDisable(false);
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    lblAutoBidMessage.setText("❌ Lỗi: " + e.getMessage());
+                    lblAutoBidMessage.setStyle("-fx-text-fill:#e74c3c;");
+                    btnAutoBid.setDisable(false);
+                });
+            }
+        }, "AutoBid-Registrar");
+        registerThread.setDaemon(true);
+        registerThread.start();
     }
 
     /** Called when the popup is closed to avoid memory leaks */

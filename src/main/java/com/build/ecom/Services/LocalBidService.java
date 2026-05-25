@@ -135,4 +135,9 @@ public class LocalBidService implements IBidService {
         }
         return list;
     }
+
+    @Override
+    public boolean registerAutoBid(int auctionId, int bidderId, double maxBid, double increment) throws SQLException {
+        throw new SQLException("Auto-bidding is only supported in Socket (Online) mode");
+    }
 }

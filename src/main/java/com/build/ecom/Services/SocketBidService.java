@@ -54,4 +54,19 @@ public class SocketBidService implements IBidService {
         }
         throw new SQLException(response.getMessage());
     }
+
+    @Override
+    public boolean registerAutoBid(int auctionId, int bidderId, double maxBid, double increment) throws SQLException {
+        Map<String, Object> data = new HashMap<>();
+        data.put("auctionId", auctionId);
+        data.put("bidderId", bidderId);
+        data.put("maxBid", maxBid);
+        data.put("increment", increment);
+        
+        Response response = socketClient.sendRequest(new Request(ServerConstants.ACTION_REGISTER_AUTO_BID, data));
+        if (response.isSuccess()) {
+            return true;
+        }
+        throw new SQLException(response.getMessage());
+    }
 }

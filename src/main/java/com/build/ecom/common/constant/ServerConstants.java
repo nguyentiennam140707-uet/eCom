@@ -33,6 +33,9 @@ public final class ServerConstants {
 
     public static final String ACTION_GET_STATS = "GET_STATS";
 
+    // ── Auto-Bidding ──
+    public static final String ACTION_REGISTER_AUTO_BID = "REGISTER_AUTO_BID";
+
     // ── Auction viewer subscribe/unsubscribe ──
     public static final String ACTION_VIEW_AUCTION  = "VIEW_AUCTION";
     public static final String ACTION_LEAVE_AUCTION = "LEAVE_AUCTION";

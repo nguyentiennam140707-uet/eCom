@@ -8,4 +8,5 @@ public interface IBidService {
     boolean placeBid(int auctionId, int bidderId, double amount) throws SQLException;
     List<Bid> getBidsByBidder(int bidderId) throws SQLException;
     List<Bid> getBidsForAuction(int auctionId) throws SQLException;
+    boolean registerAutoBid(int auctionId, int bidderId, double maxBid, double increment) throws SQLException;
 }

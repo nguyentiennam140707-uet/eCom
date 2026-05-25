@@ -13,7 +13,7 @@
       fx:controller="com.build.ecom.Controllers.Client.Components.ProductDetailController"
       spacing="16"
       style="-fx-background-color: #FFFFFF; -fx-padding: 24; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 20, 0, 0, 4);"
-      prefWidth="650" prefHeight="450">
+      prefWidth="650" prefHeight="520">
 
     <!-- ── Header ── -->
     <HBox alignment="CENTER_LEFT" spacing="12">
@@ -58,5 +58,15 @@
             </yAxis>
         </LineChart>
     </VBox>
+
+    <!-- ── Auto-Bid Section ── -->
+    <HBox spacing="12" alignment="CENTER_LEFT" style="-fx-background-color: #F8FAFC; -fx-padding: 12; -fx-background-radius: 8; -fx-border-color: #E2E8F0; -fx-border-radius: 8;">
+        <Label text="🤖 Auto-Bid (Đặt giá tự động):" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 13px;" />
+        <TextField fx:id="txtAutoMaxBid" promptText="Giá tối đa (₫)" style="-fx-pref-width: 120; -fx-font-size: 12px;" />
+        <TextField fx:id="txtAutoIncrement" promptText="Bước nhảy (₫)" style="-fx-pref-width: 100; -fx-font-size: 12px;" />
+        <Button fx:id="btnAutoBid" text="Kích hoạt" onAction="#onRegisterAutoBid"
+                style="-fx-background-color: #0EA5E9; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 6 12 6 12; -fx-cursor: hand;" />
+        <Label fx:id="lblAutoBidMessage" text="" style="-fx-font-size: 11px; -fx-text-fill: #64748B;" wrapText="true" maxWidth="200" />
+    </HBox>
 
 </VBox>

@@ -26,6 +26,7 @@ public class BidHandler {
 
     // Lock per auction để tránh lost update (concurrent bidding an toàn)
     private final Map<Integer, ReentrantLock> auctionLocks = new ConcurrentHashMap<>();
+    private final AutoBidHandler autoBidHandler = new AutoBidHandler();
 
     private ReentrantLock getLockForAuction(int auctionId) {
         return auctionLocks.computeIfAbsent(auctionId, k -> new ReentrantLock());
@@ -140,6 +141,9 @@ public class BidHandler {
                 updateAuction.setDouble(1, amount);
                 updateAuction.setInt(2, auctionId);
                 updateAuction.executeUpdate();
+
+                // 7.5. Xử lý auto-bids (TRƯỚC khi commit để dùng chung transaction)
+                autoBidHandler.processAutoBids(conn, auctionId, amount, bidderId);
 
                 conn.commit(); // Commit transaction
 

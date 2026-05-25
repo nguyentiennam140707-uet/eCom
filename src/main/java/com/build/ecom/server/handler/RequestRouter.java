@@ -16,6 +16,7 @@ public class RequestRouter {
     private final ProductHandler productHandler = new ProductHandler();
     private final BidHandler bidHandler = new BidHandler();
     private final AuctionHandler auctionHandler = new AuctionHandler();
+    private final AutoBidHandler autoBidHandler = new AutoBidHandler();
 
     /**
      * Xử lý request và trả về response.
@@ -54,6 +55,9 @@ public class RequestRouter {
                 case ServerConstants.ACTION_PLACE_BID       -> bidHandler.placeBid(request, session);
                 case ServerConstants.ACTION_GET_BIDS_BIDDER -> bidHandler.getBidsByBidder(request);
                 case ServerConstants.ACTION_GET_BIDS_AUCTION -> bidHandler.getBidsForAuction(request);
+
+                // ── Auto-Bidding ──
+                case ServerConstants.ACTION_REGISTER_AUTO_BID -> autoBidHandler.registerAutoBid(request);
 
                 // ── Stats ──
                 case ServerConstants.ACTION_GET_STATS -> auctionHandler.getStats(request);
