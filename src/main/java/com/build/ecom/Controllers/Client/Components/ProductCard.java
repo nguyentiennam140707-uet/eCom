@@ -20,8 +20,13 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.input.MouseEvent;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.StackPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.fxml.FXMLLoader;
@@ -63,6 +68,9 @@ public class ProductCard implements Initializable {
 
     /** Kept as a field so we can unsubscribe when the card is destroyed. */
     private Consumer<Response> broadcastListener;
+
+    /** Callback khi auction đã bán (để BrowseProduct loại bỏ card) */
+    private Runnable onAuctionSold;
 
     // ── Lifecycle ────────────────────────────────────────────────────────────
 
@@ -122,6 +130,17 @@ public class ProductCard implements Initializable {
                             auction.setEndTime(newEndTime);
                         }
                     }
+                });
+            } else if (ServerConstants.BROADCAST_AUCTION_END.equals(response.getAction())) {
+                // Auction kết thúc (SOLD hoặc ENDED)
+                Map<String, Object> endData = (Map<String, Object>) response.getData();
+                if (endData == null) return;
+                int endedAuctionId = ((Number) endData.get("auctionId")).intValue();
+                if (endedAuctionId != auction.getId()) return;
+
+                Platform.runLater(() -> {
+                    hideCard();
+                    if (onAuctionSold != null) onAuctionSold.run();
                 });
             }
         };
@@ -247,6 +266,28 @@ public class ProductCard implements Initializable {
         timerLabel.setText("⏰ " + text);
     }
 
+    /** Set callback khi auction đã bán */
+    public void setOnAuctionSold(Runnable callback) {
+        this.onAuctionSold = callback;
+    }
+
+    /** Ẩn card (khi auction đã bán/kết thúc) */
+    public void hideCard() {
+        stopCountdown();
+        if (productNameLabel != null && productNameLabel.getParent() != null) {
+            Node cardNode = productNameLabel.getParent();
+            while (cardNode.getParent() != null && !(cardNode.getParent() instanceof FlowPane)) {
+                cardNode = cardNode.getParent();
+            }
+            if (cardNode.getParent() instanceof FlowPane flowPane) {
+                flowPane.getChildren().remove(cardNode);
+            } else {
+                cardNode.setVisible(false);
+                cardNode.setManaged(false);
+            }
+        }
+    }
+
     /** Dọn timeline và realtime listeners khi card bị gỡ khỏi scene graph */
     public void stopCountdown() {
         if (countdown != null) countdown.stop();
@@ -349,11 +390,9 @@ public class ProductCard implements Initializable {
                         }
                         showAlert(Alert.AlertType.INFORMATION, "Mua thành công!",
                                 "Chúc mừng! Bạn đã mua \u201c" + auction.getProductName() + "\u201d với giá " + formatVnd(price) + ".");
-                        bidBtn.setDisable(true);
-                        buyNowBtn.setDisable(true);
-                        if (countdown != null) countdown.stop();
-                        timerLabel.setText("Đã bán");
-                        applyStatusBadge("SOLD");
+                        // Ẩn card khỏi danh sách đấu giá
+                        hideCard();
+                        if (onAuctionSold != null) onAuctionSold.run();
                     });
                 } catch (Exception ex) {
                     Platform.runLater(() -> showAlert(Alert.AlertType.ERROR, "Lỗi mua ngay", ex.getMessage()));
@@ -368,24 +407,53 @@ public class ProductCard implements Initializable {
     private void handleViewDetail(MouseEvent event) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/Fxml/Client/ProductDetail.fxml"));
-            Parent root = loader.load();
-            
+            Parent detailView = loader.load();
+
             ProductDetailController controller = loader.getController();
             controller.setAuction(this.auction);
-            
-            Stage stage = new Stage();
-            stage.initModality(Modality.APPLICATION_MODAL);
-            stage.setTitle("Chi tiết phiên đấu giá - " + auction.getProductName());
-            stage.setScene(new Scene(root));
-            
-            // Clean up listener when window closes
-            stage.setOnHidden(e -> controller.cleanup());
-            
-            stage.showAndWait();
+
+            // Tìm StackPane bidderContent từ scene graph để chuyển trang
+            Node source = (Node) event.getSource();
+            StackPane bidderContent = findBidderContent(source);
+            if (bidderContent != null) {
+                // Lưu nội dung hiện tại để quay lại
+                ObservableList<Node> previousContent = FXCollections.observableArrayList(bidderContent.getChildren());
+
+                // Load trang chi tiết vào bidderContent
+                bidderContent.getChildren().setAll(detailView);
+
+                // Gán callback quay lại
+                controller.setOnBack(() -> {
+                    controller.cleanup();
+                    bidderContent.getChildren().setAll(previousContent);
+                });
+            } else {
+                // Fallback: mở popup nếu không tìm thấy bidderContent
+                Stage stage = new Stage();
+                stage.initModality(Modality.APPLICATION_MODAL);
+                stage.setTitle("Chi tiết phiên đấu giá - " + auction.getProductName());
+                stage.setScene(new Scene(detailView));
+                stage.setOnHidden(e -> controller.cleanup());
+                stage.showAndWait();
+            }
         } catch (Exception e) {
             e.printStackTrace();
             showAlert(Alert.AlertType.ERROR, "Lỗi tải trang", "Không thể mở chi tiết sản phẩm: " + e.getMessage());
         }
+    }
+
+    /**
+     * Tìm StackPane bidderContent trong cây scene (đi lên từ node hiện tại).
+     */
+    private StackPane findBidderContent(Node node) {
+        javafx.scene.Parent parent = node.getParent();
+        while (parent != null) {
+            if (parent instanceof StackPane stackPane && "bidderContent".equals(stackPane.getId())) {
+                return stackPane;
+            }
+            parent = parent.getParent();
+        }
+        return null;
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────

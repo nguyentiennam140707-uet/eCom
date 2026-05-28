@@ -77,7 +77,9 @@ public class DatabaseService {
                     id          INTEGER PRIMARY KEY AUTOINCREMENT,
                     auction_id  INTEGER REFERENCES auctions(id),
                     bidder_id   INTEGER REFERENCES users(id),
+                    bidder_name TEXT,
                     amount      REAL NOT NULL,
+                    is_winning  INTEGER DEFAULT 0,
                     bid_time    TEXT DEFAULT (datetime('now','localtime'))
                 )
             """);
@@ -95,6 +97,40 @@ public class DatabaseService {
                     note            TEXT,
                     status          TEXT DEFAULT 'PENDING',
                     created_at      TEXT DEFAULT (datetime('now','localtime'))
+                )
+            """);
+
+            // Auto-bids table
+            st.execute("""
+                CREATE TABLE IF NOT EXISTS auto_bids (
+                    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                    auction_id      INTEGER REFERENCES auctions(id),
+                    bidder_id       INTEGER REFERENCES users(id),
+                    max_bid         REAL NOT NULL,
+                    increment       REAL NOT NULL DEFAULT 1,
+                    registered_at   TEXT DEFAULT (datetime('now','localtime'))
+                )
+            """);
+
+            // Wallets table
+            st.execute("""
+                CREATE TABLE IF NOT EXISTS wallets (
+                    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id     INTEGER UNIQUE REFERENCES users(id),
+                    balance     REAL NOT NULL DEFAULT 0,
+                    created_at  TEXT DEFAULT (datetime('now','localtime'))
+                )
+            """);
+
+            // Wallet transactions table
+            st.execute("""
+                CREATE TABLE IF NOT EXISTS wallet_transactions (
+                    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id     INTEGER REFERENCES users(id),
+                    type        TEXT NOT NULL,
+                    amount      REAL NOT NULL,
+                    description TEXT,
+                    created_at  TEXT DEFAULT (datetime('now','localtime'))
                 )
             """);
 

@@ -14,7 +14,7 @@ public class BidderController implements Initializable {
 
     @FXML private StackPane bidderContent;
     @FXML private Button btnShowBrowse, btnShowActiveBids, btnShowBidHistory,
-            btnShowWatchlist, btnShowPurchases;
+            btnShowWatchlist, btnShowPurchases, btnShowWallet;
 
     @Override
     public void initialize(URL url, ResourceBundle rb) {
@@ -47,8 +47,14 @@ public class BidderController implements Initializable {
 
     @FXML
     public void showPurchases() {
-        loadContent("/Fxml/Client/Bidder/BidHistoryController.fxml");
+        loadContent("/Fxml/Client/Bidder/PurchasesView.fxml");
         setActive(btnShowPurchases);
+    }
+
+    @FXML
+    public void showWallet() {
+        loadContent("/Fxml/Client/Bidder/WalletBidderView.fxml");
+        setActive(btnShowWallet);
     }
 
     private void loadContent(String fxmlPath) {
@@ -62,7 +68,7 @@ public class BidderController implements Initializable {
 
     private void setActive(Button active) {
         for (Button b : new Button[]{btnShowBrowse, btnShowActiveBids,
-                btnShowBidHistory, btnShowWatchlist, btnShowPurchases}) {
+                btnShowBidHistory, btnShowWatchlist, btnShowPurchases, btnShowWallet}) {
             if (b == null) continue;
             b.getStyleClass().remove("sidebar-btn-active");
         }

@@ -17,6 +17,7 @@ public class RequestRouter {
     private final BidHandler bidHandler = new BidHandler();
     private final AuctionHandler auctionHandler = new AuctionHandler();
     private final AutoBidHandler autoBidHandler = new AutoBidHandler();
+    private final WalletHandler walletHandler = new WalletHandler();
 
     /**
      * Xử lý request và trả về response.
@@ -58,6 +59,12 @@ public class RequestRouter {
 
                 // ── Auto-Bidding ──
                 case ServerConstants.ACTION_REGISTER_AUTO_BID -> autoBidHandler.registerAutoBid(request);
+
+                // ── Wallet ──
+                case ServerConstants.ACTION_GET_WALLET         -> walletHandler.getWallet(request);
+                case ServerConstants.ACTION_DEPOSIT            -> walletHandler.deposit(request);
+                case ServerConstants.ACTION_GET_WALLET_HISTORY -> walletHandler.getWalletHistory(request);
+                case ServerConstants.ACTION_GET_SELLER_REVENUE -> walletHandler.getSellerRevenue(request);
 
                 // ── Stats ──
                 case ServerConstants.ACTION_GET_STATS -> auctionHandler.getStats(request);

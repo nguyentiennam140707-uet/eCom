@@ -123,11 +123,44 @@ public class DatabaseManager {
                 )
             """);
 
+            // Wallets table
+            st.execute("""
+                CREATE TABLE IF NOT EXISTS wallets (
+                    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id     INTEGER UNIQUE REFERENCES users(id),
+                    balance     REAL NOT NULL DEFAULT 0,
+                    created_at  TEXT DEFAULT (datetime('now','localtime'))
+                )
+            """);
+
+            // Wallet transactions table
+            st.execute("""
+                CREATE TABLE IF NOT EXISTS wallet_transactions (
+                    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id     INTEGER REFERENCES users(id),
+                    type        TEXT NOT NULL,
+                    amount      REAL NOT NULL,
+                    description TEXT,
+                    created_at  TEXT DEFAULT (datetime('now','localtime'))
+                )
+            """);
+
             // Insert default admin if not exists
             st.execute("""
                 INSERT OR IGNORE INTO users (name, email, password, role, status)
                 VALUES ('Administrator', 'admin@ecom.vn', 'admin123', 'ADMIN', 'ACTIVE')
             """);
+
+            // Migration: thêm cột thiếu cho database cũ
+            try {
+                st.execute("ALTER TABLE bids ADD COLUMN bidder_name TEXT");
+            } catch (SQLException ignored) { /* column already exists */ }
+            try {
+                st.execute("ALTER TABLE bids ADD COLUMN is_winning INTEGER DEFAULT 0");
+            } catch (SQLException ignored) { /* column already exists */ }
+            try {
+                st.execute("ALTER TABLE auctions ADD COLUMN bid_count INTEGER DEFAULT 0");
+            } catch (SQLException ignored) { /* column already exists */ }
 
             System.out.println("[DB] All tables initialized successfully.");
 

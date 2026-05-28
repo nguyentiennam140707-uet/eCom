@@ -1,0 +1,24 @@
+@echo off
+set JAVA_HOME=C:\Program Files\Java\jdk-25.0.2
+cd /d D:\GitHub\eCom
+
+echo ========================================
+echo    eCom - Auction Client
+echo ========================================
+echo.
+
+echo Building project...
+call mvnw.cmd clean compile -q
+if %ERRORLEVEL% neq 0 (
+    echo BUILD FAILED!
+    pause
+    exit /b 1
+)
+echo Build successful!
+echo.
+echo Starting Client...
+echo.
+
+call mvnw.cmd javafx:run -q
+
+pause

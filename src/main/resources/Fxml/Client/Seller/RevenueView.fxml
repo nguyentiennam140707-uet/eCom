@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.geometry.*?>
+
+<!-- Revenue & Wallet view for Seller -->
+<VBox spacing="20" style="-fx-padding:0 0 10 0;" xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.build.ecom.Controllers.Client.Seller.RevenueController">
+
+    <Label text="💰 Doanh thu & Ví tiền" style="-fx-font-size:20px; -fx-font-weight:bold; -fx-text-fill:#3E4F24;"/>
+
+    <!-- Wallet Card -->
+    <HBox spacing="16" alignment="CENTER_LEFT" style="-fx-background-color:#fff; -fx-padding:20; -fx-background-radius:10; -fx-border-color:rgba(81,102,49,0.1); -fx-border-radius:10;">
+        <VBox spacing="4" HBox.hgrow="ALWAYS">
+            <Label text="💵 Số dư ví" style="-fx-font-size:14px; -fx-text-fill:#888;"/>
+            <Label fx:id="walletBalance" text="0đ" style="-fx-font-size:28px; -fx-font-weight:bold; -fx-text-fill:#3E4F24;"/>
+        </VBox>
+        <VBox spacing="8" alignment="CENTER_RIGHT">
+            <TextField fx:id="depositAmount" promptText="Nhập số tiền..." style="-fx-pref-width:180;"/>
+            <Button fx:id="btnDeposit" text="➕ Nạp tiền" onAction="#handleDeposit" styleClass="btn-primary" style="-fx-cursor:hand;"/>
+        </VBox>
+    </HBox>
+
+    <!-- Revenue Stats -->
+    <HBox spacing="16">
+        <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
+            <Label text="✅ Đã bán" styleClass="stat-title"/>
+            <Label fx:id="soldCount" text="0" styleClass="stat-number"/>
+        </VBox>
+        <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
+            <Label text="💰 Tổng doanh thu" styleClass="stat-title"/>
+            <Label fx:id="totalRevenue" text="0đ" styleClass="stat-number"/>
+        </VBox>
+    </HBox>
+
+    <!-- Sold Items Table -->
+    <VBox styleClass="card" VBox.vgrow="ALWAYS" spacing="12">
+        <Label text="📦 Sản phẩm đã bán" style="-fx-font-size:16px; -fx-font-weight:bold; -fx-text-fill:#3E4F24;"/>
+        <TableView fx:id="soldTable" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colAuctionId" text="ID" prefWidth="60"/>
+                <TableColumn fx:id="colProductName" text="Sản phẩm" prefWidth="240"/>
+                <TableColumn fx:id="colWinnerName" text="Người mua" prefWidth="160"/>
+                <TableColumn fx:id="colFinalPrice" text="Giá bán" prefWidth="140"/>
+                <TableColumn fx:id="colEndTime" text="Thời gian" prefWidth="180"/>
+            </columns>
+        </TableView>
+    </VBox>
+
+    <!-- Transaction History -->
+    <VBox styleClass="card" spacing="12">
+        <Label text="📜 Lịch sử giao dịch ví" style="-fx-font-size:16px; -fx-font-weight:bold; -fx-text-fill:#3E4F24;"/>
+        <TableView fx:id="historyTable" VBox.vgrow="ALWAYS" prefHeight="200">
+            <columns>
+                <TableColumn fx:id="colHistType" text="Loại" prefWidth="120"/>
+                <TableColumn fx:id="colHistAmount" text="Số tiền" prefWidth="140"/>
+                <TableColumn fx:id="colHistDesc" text="Mô tả" prefWidth="300"/>
+                <TableColumn fx:id="colHistTime" text="Thời gian" prefWidth="180"/>
+            </columns>
+        </TableView>
+    </VBox>
+
+</VBox>

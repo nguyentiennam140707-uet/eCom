@@ -160,6 +160,10 @@ public class BrowseProduct implements Initializable {
                 Node card = loader.load();
 
                 ProductCard controller = loader.getController();
+                controller.setOnAuctionSold(() -> {
+                    activeCards.remove(controller);
+                    updateTotalLabel();
+                });
                 controller.setAuction(auction);
                 activeCards.add(controller);
 
@@ -177,6 +181,13 @@ public class BrowseProduct implements Initializable {
         statusLabel.setText(msg);
         statusLabel.setVisible(true);
         statusLabel.setManaged(true);
+    }
+
+    private void updateTotalLabel() {
+        long visibleCount = productGrid.getChildren().stream()
+                .filter(Node::isVisible)
+                .count();
+        totalLabel.setText(visibleCount + " sản phẩm");
     }
 
     private void stopAllCountdowns() {

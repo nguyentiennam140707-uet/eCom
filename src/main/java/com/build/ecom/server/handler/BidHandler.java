@@ -107,6 +107,32 @@ public class BidHandler {
                     throw new InvalidBidException("Bid amount " + amount + " is below minimum " + minBid);
                 }
 
+                // 3.5. Kiểm tra ví tiền
+                double walletBalance = getWalletBalance(conn, bidderId);
+                if (walletBalance < amount) {
+                    conn.rollback();
+                    throw new InvalidBidException("Số dư ví không đủ. Cần " + amount + "đ nhưng chỉ có " + walletBalance + "đ");
+                }
+
+                // Hoàn tiền cho bidder đang winning (nếu có)
+                double refundAmount = currentPrice; // giá hiện tại = số tiền bidder trước đang giữ
+                if (refundAmount > 0) {
+                    try (PreparedStatement getWinner = conn.prepareStatement(
+                            "SELECT DISTINCT bidder_id FROM bids WHERE auction_id=? AND is_winning=1 AND bidder_id!=?")) {
+                        getWinner.setInt(1, auctionId);
+                        getWinner.setInt(2, bidderId);
+                        ResultSet winnerRs = getWinner.executeQuery();
+                        if (winnerRs.next()) {
+                            int prevWinnerId = winnerRs.getInt("bidder_id");
+                            refundToWallet(conn, prevWinnerId, refundAmount,
+                                    "Hoàn tiền do bị outbid trong phiên đấu giá #" + auctionId);
+                        }
+                    }
+                }
+
+                // Trừ tiền từ ví của bidder hiện tại
+                deductFromWallet(conn, bidderId, amount, "Đặt giá " + amount + "đ cho phiên đấu giá #" + auctionId);
+
                 // 4. Insert bid
                 String bidderNameToUse = bidderName != null ? bidderName : "Bidder";
                 PreparedStatement insertBid = conn.prepareStatement(
@@ -145,9 +171,50 @@ public class BidHandler {
                 // 7.5. Xử lý auto-bids (TRƯỚC khi commit để dùng chung transaction)
                 autoBidHandler.processAutoBids(conn, auctionId, amount, bidderId);
 
+                // 7.6. Kiểm tra Buy Now: nếu amount >= buy_now_price và buy_now_price > 0
+                double buyNowPrice = 0;
+                try (PreparedStatement getBuyNow = conn.prepareStatement(
+                        "SELECT buy_now_price FROM auctions WHERE id=?")) {
+                    getBuyNow.setInt(1, auctionId);
+                    ResultSet buyNowRs = getBuyNow.executeQuery();
+                    if (buyNowRs.next()) {
+                        buyNowPrice = buyNowRs.getDouble("buy_now_price");
+                    }
+                }
+
+                boolean isBuyNow = buyNowPrice > 0 && amount >= buyNowPrice;
+
+                if (isBuyNow) {
+                    // Mua ngay: cập nhật status='SOLD', winner_id
+                    try (PreparedStatement soldUpdate = conn.prepareStatement(
+                            "UPDATE auctions SET status='SOLD', winner_id=? WHERE id=?")) {
+                        soldUpdate.setInt(1, bidderId);
+                        soldUpdate.setInt(2, auctionId);
+                        soldUpdate.executeUpdate();
+                    }
+
+                    // Tạo order
+                    try (PreparedStatement createOrder = conn.prepareStatement(
+                            "INSERT INTO orders (auction_id, buyer_id, seller_id, final_price, status) VALUES (?,?,?,?,?)")) {
+                        int sellerId = 0;
+                        try (PreparedStatement getSeller = conn.prepareStatement(
+                                "SELECT seller_id FROM auctions WHERE id=?")) {
+                            getSeller.setInt(1, auctionId);
+                            ResultSet sellerRs = getSeller.executeQuery();
+                            if (sellerRs.next()) sellerId = sellerRs.getInt("seller_id");
+                        }
+                        createOrder.setInt(1, auctionId);
+                        createOrder.setInt(2, bidderId);
+                        createOrder.setInt(3, sellerId);
+                        createOrder.setDouble(4, amount);
+                        createOrder.setString(5, "PENDING");
+                        createOrder.executeUpdate();
+                    }
+                }
+
                 conn.commit(); // Commit transaction
 
-                // 8. Broadcast BID_UPDATE cho tất cả client đang xem auction này
+                // 8. Broadcast
                 Map<String, Object> bidData = new HashMap<>();
                 bidData.put("auctionId", auctionId);
                 bidData.put("bidderId", bidderId);
@@ -157,9 +224,21 @@ public class BidHandler {
                 bidData.put("extended", extended);
                 bidData.put("newEndTime", newEndTime.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
 
-                Response broadcastResponse = new Response(true, "New bid placed", bidData);
-                broadcastResponse.setAction(ServerConstants.BROADCAST_BID_UPDATE);
-                ClientConnectionManager.getInstance().broadcastToAuctionViewers(auctionId, broadcastResponse);
+                if (isBuyNow) {
+                    // Broadcast auction ended (SOLD)
+                    Map<String, Object> endData = new HashMap<>(bidData);
+                    endData.put("status", "SOLD");
+                    endData.put("winnerId", bidderId);
+                    endData.put("winnerName", bidderNameToUse);
+                    Response endResponse = new Response(true, "Auction sold via Buy Now", endData);
+                    endResponse.setAction(ServerConstants.BROADCAST_AUCTION_END);
+                    ClientConnectionManager.getInstance().broadcastToAll(endResponse);
+                } else {
+                    // Broadcast bid update bình thường
+                    Response broadcastResponse = new Response(true, "New bid placed", bidData);
+                    broadcastResponse.setAction(ServerConstants.BROADCAST_BID_UPDATE);
+                    ClientConnectionManager.getInstance().broadcastToAuctionViewers(auctionId, broadcastResponse);
+                }
 
                 return Response.ok("Bid placed successfully", bidData);
 
@@ -231,6 +310,49 @@ public class BidHandler {
         } catch (SQLException e) {
             return Response.error("Database error: " + e.getMessage());
         }
+    }
+
+    // ── Wallet helpers ──
+    private double getWalletBalance(Connection conn, int userId) throws SQLException {
+        PreparedStatement ps = conn.prepareStatement("SELECT balance FROM wallets WHERE user_id=?");
+        ps.setInt(1, userId);
+        ResultSet rs = ps.executeQuery();
+        if (rs.next()) return rs.getDouble("balance");
+        // Tạo ví mới nếu chưa có
+        PreparedStatement insert = conn.prepareStatement("INSERT INTO wallets (user_id, balance) VALUES (?, 0)");
+        insert.setInt(1, userId);
+        insert.executeUpdate();
+        return 0;
+    }
+
+    private void deductFromWallet(Connection conn, int userId, double amount, String desc) throws SQLException {
+        PreparedStatement ps = conn.prepareStatement("UPDATE wallets SET balance = balance - ? WHERE user_id=?");
+        ps.setDouble(1, amount);
+        ps.setInt(2, userId);
+        ps.executeUpdate();
+
+        PreparedStatement log = conn.prepareStatement(
+                "INSERT INTO wallet_transactions (user_id, type, amount, description) VALUES (?,?,?,?)");
+        log.setInt(1, userId);
+        log.setString(2, "BID_DEDUCT");
+        log.setDouble(3, amount);
+        log.setString(4, desc);
+        log.executeUpdate();
+    }
+
+    private void refundToWallet(Connection conn, int userId, double amount, String desc) throws SQLException {
+        PreparedStatement ps = conn.prepareStatement("UPDATE wallets SET balance = balance + ? WHERE user_id=?");
+        ps.setDouble(1, amount);
+        ps.setInt(2, userId);
+        ps.executeUpdate();
+
+        PreparedStatement log = conn.prepareStatement(
+                "INSERT INTO wallet_transactions (user_id, type, amount, description) VALUES (?,?,?,?)");
+        log.setInt(1, userId);
+        log.setString(2, "REFUND");
+        log.setDouble(3, amount);
+        log.setString(4, desc);
+        log.executeUpdate();
     }
 
     // ── Helper ──

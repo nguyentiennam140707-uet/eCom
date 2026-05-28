@@ -19,7 +19,11 @@ import javafx.scene.chart.LineChart;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
 import javafx.scene.control.Tooltip;
+import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.VBox;
@@ -50,6 +54,14 @@ public class ProductDetailController implements Initializable {
     @FXML private CategoryAxis xAxis;
     @FXML private NumberAxis yAxis;
 
+    // ── Bid History Table ──
+    @FXML private TableView<Bid> bidHistoryTable;
+    @FXML private TableColumn<Bid, Integer> colIndex;
+    @FXML private TableColumn<Bid, String> colBidder;
+    @FXML private TableColumn<Bid, Double> colAmount;
+    @FXML private TableColumn<Bid, LocalDateTime> colTime;
+    @FXML private TableColumn<Bid, Boolean> colStatus;
+
     @FXML private javafx.scene.control.TextField txtAutoMaxBid;
     @FXML private javafx.scene.control.TextField txtAutoIncrement;
     @FXML private javafx.scene.control.Button btnAutoBid;
@@ -59,6 +71,19 @@ public class ProductDetailController implements Initializable {
     private XYChart.Series<String, Number> bidSeries;
     private Consumer<Response> broadcastListener;
     private int currentBidCount;
+    private Runnable onBackCallback;
+
+    /** Gán callback khi người dùng nhấn nút quay lại */
+    public void setOnBack(Runnable callback) {
+        this.onBackCallback = callback;
+    }
+
+    @FXML
+    private void handleBack() {
+        if (onBackCallback != null) {
+            onBackCallback.run();
+        }
+    }
 
     private final NumberFormat VND = NumberFormat.getInstance(new Locale("vi", "VN"));
     private final DateTimeFormatter timeFmt = DateTimeFormatter.ofPattern("HH:mm:ss");
@@ -75,6 +100,98 @@ public class ProductDetailController implements Initializable {
             @Override
             public String toString(Number object) {
                 return VND.format(object.longValue());
+            }
+        });
+
+        // Setup bid history table columns
+        setupTableColumns();
+    }
+
+    private void setupTableColumns() {
+        // Column # (row number)
+        colIndex.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(Integer item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty) {
+                    setText(null);
+                } else {
+                    setText(String.valueOf(getIndex() + 1));
+                }
+            }
+        });
+
+        // Column: Người đặt
+        colBidder.setCellValueFactory(new PropertyValueFactory<>("bidderName"));
+        colBidder.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                } else {
+                    setText(item);
+                    Bid bid = getTableView().getItems().get(getIndex());
+                    if (bid.isWinning()) {
+                        setStyle("-fx-font-weight: bold; -fx-text-fill: #2ecc71;");
+                    } else {
+                        setStyle("-fx-text-fill: #555;");
+                    }
+                }
+            }
+        });
+
+        // Column: Số tiền
+        colAmount.setCellValueFactory(new PropertyValueFactory<>("amount"));
+        colAmount.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(Double item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                } else {
+                    setText(VND.format(item.longValue()) + " ₫");
+                    Bid bid = getTableView().getItems().get(getIndex());
+                    if (bid.isWinning()) {
+                        setStyle("-fx-font-weight: bold; -fx-text-fill: #516631;");
+                    } else {
+                        setStyle("-fx-text-fill: #555;");
+                    }
+                }
+            }
+        });
+
+        // Column: Thời gian
+        colTime.setCellValueFactory(new PropertyValueFactory<>("bidTime"));
+        colTime.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(LocalDateTime item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                } else {
+                    setText(item.format(DateTimeFormatter.ofPattern("HH:mm:ss dd/MM")));
+                    setStyle("-fx-text-fill: #666;");
+                }
+            }
+        });
+
+        // Column: Trạng thái
+        colStatus.setCellValueFactory(new PropertyValueFactory<>("winning"));
+        colStatus.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(Boolean item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setGraphic(null);
+                } else if (item) {
+                    setText("🏆 Thắng");
+                    setStyle("-fx-font-weight: bold; -fx-text-fill: #2ecc71;");
+                } else {
+                    setText("—");
+                    setStyle("-fx-text-fill: #aaa;");
+                }
             }
         });
     }
@@ -122,6 +239,7 @@ public class ProductDetailController implements Initializable {
 
                 Platform.runLater(() -> {
                     populateChart(bids);
+                    populateBidTable(bids);
                     loadingLabel.setVisible(false);
                     loadingLabel.setManaged(false);
                     bidHistoryChart.setVisible(true);
@@ -135,6 +253,18 @@ public class ProductDetailController implements Initializable {
         });
         loader.setDaemon(true);
         loader.start();
+    }
+
+    private void populateBidTable(List<Bid> bids) {
+        bidHistoryTable.getItems().clear();
+        // Hiển thị từ mới nhất đến cũ nhất (đảo ngược lại)
+        List<Bid> reversed = new java.util.ArrayList<>(bids);
+        Collections.reverse(reversed);
+        bidHistoryTable.getItems().addAll(reversed);
+        // Cuộn đến dòng mới nhất
+        if (!reversed.isEmpty()) {
+            bidHistoryTable.scrollTo(0);
+        }
     }
 
     private void populateChart(List<Bid> bids) {
@@ -219,6 +349,18 @@ public class ProductDetailController implements Initializable {
                     currentBidCount++;
                     bidCountLabel.setText(currentBidCount + " lượt đặt");
                     addBidNode(bidderName, amount, bidTime);
+
+                    // Cập nhật bảng lịch sử: đánh bại tất cả bid cũ, thêm bid mới vào đầu
+                    bidHistoryTable.getItems().forEach(b -> b.setWinning(false));
+                    Bid newBid = new Bid();
+                    newBid.setAuctionId(auctionId);
+                    newBid.setBidderName(bidderName);
+                    newBid.setAmount(amount);
+                    newBid.setBidTime(bidTime);
+                    newBid.setWinning(true);
+                    bidHistoryTable.getItems().add(0, newBid);
+                    // Refresh table để cập nhật style
+                    bidHistoryTable.refresh();
                 });
             }
         };

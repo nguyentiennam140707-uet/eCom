@@ -75,100 +75,114 @@ public class AutoBidHandler {
     /**
      * Xử lý auto-bids khi có bid mới.
      * Được gọi từ BidHandler.placeBid() sau khi bid thành công.
+     * Sử dụng vòng lặp while(true) thay vì đệ quy để tránh StackOverflowError.
      */
-    public void processAutoBids(Connection conn, int auctionId, double currentPrice, int currentBidderId) throws SQLException {
-        // Lấy tất cả auto-bids cho auction này, trừ bidder vừa bid
-        try (PreparedStatement ps = conn.prepareStatement(
-                "SELECT bidder_id, max_bid, increment FROM auto_bids " +
-                "WHERE auction_id=? AND bidder_id!=? AND max_bid > ? " +
-                "ORDER BY max_bid DESC, registered_at ASC")) {
-            ps.setInt(1, auctionId);
-            ps.setInt(2, currentBidderId);
-            ps.setDouble(3, currentPrice);
+    public void processAutoBids(Connection conn, int auctionId, double initialPrice, int initialBidderId) throws SQLException {
+        double lastPrice = initialPrice;
+        int lastBidderId = initialBidderId;
 
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) return; // Không có auto-bid nào đủ
+        while (true) {
+            // 1. Quét tìm auto-bid có max_bid > lastPrice và bidder_id != lastBidderId
+            int autoBidderId = -1;
+            double maxBid = 0;
+            double increment = 0;
 
-                int autoBidderId = rs.getInt("bidder_id");
-                double maxBid = rs.getDouble("max_bid");
-                double increment = rs.getDouble("increment");
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "SELECT bidder_id, max_bid, increment FROM auto_bids " +
+                    "WHERE auction_id=? AND bidder_id!=? AND max_bid > ? " +
+                    "ORDER BY max_bid DESC, registered_at ASC")) {
+                ps.setInt(1, auctionId);
+                ps.setInt(2, lastBidderId);
+                ps.setDouble(3, lastPrice);
 
-                // Tính giá auto-bid: currentPrice + increment, không vượt maxBid
-                double autoBidAmount = Math.min(currentPrice + increment, maxBid);
+                try (ResultSet rs = ps.executeQuery()) {
+                    // 2. Nếu không tìm thấy robot nào thỏa mãn -> break
+                    if (!rs.next()) break;
 
-                if (autoBidAmount <= currentPrice) return; // Không đủ
-
-                // Lấy tên bidder
-                String bidderName = "AutoBidder";
-                try (PreparedStatement getName = conn.prepareStatement("SELECT name FROM users WHERE id=?")) {
-                    getName.setInt(1, autoBidderId);
-                    try (ResultSet nameRs = getName.executeQuery()) {
-                        if (nameRs.next()) bidderName = nameRs.getString("name");
-                    }
+                    autoBidderId = rs.getInt("bidder_id");
+                    maxBid = rs.getDouble("max_bid");
+                    increment = rs.getDouble("increment");
                 }
-
-                // Insert auto-bid
-                try (PreparedStatement insertBid = conn.prepareStatement(
-                        "INSERT INTO bids (auction_id, bidder_id, bidder_name, amount) VALUES (?,?,?,?)")) {
-                    insertBid.setInt(1, auctionId);
-                    insertBid.setInt(2, autoBidderId);
-                    insertBid.setString(3, bidderName + " [Auto]");
-                    insertBid.setDouble(4, autoBidAmount);
-                    insertBid.executeUpdate();
-                }
-
-                // Cập nhật winning
-                try (PreparedStatement updatePrev = conn.prepareStatement(
-                        "UPDATE bids SET is_winning = 0 WHERE auction_id = ? AND is_winning = 1")) {
-                    updatePrev.setInt(1, auctionId);
-                    updatePrev.executeUpdate();
-                }
-
-                try (PreparedStatement updateNew = conn.prepareStatement(
-                        "UPDATE bids SET is_winning = 1 WHERE auction_id = ? AND bidder_id = ? AND amount = ?")) {
-                    updateNew.setInt(1, auctionId);
-                    updateNew.setInt(2, autoBidderId);
-                    updateNew.setDouble(3, autoBidAmount);
-                    updateNew.executeUpdate();
-                }
-
-                // Cập nhật auction
-                try (PreparedStatement updateAuction = conn.prepareStatement(
-                        "UPDATE auctions SET current_price=?, bid_count = bid_count + 1 WHERE id=?")) {
-                    updateAuction.setDouble(1, autoBidAmount);
-                    updateAuction.setInt(2, auctionId);
-                    updateAuction.executeUpdate();
-                }
-
-                // Xóa auto-bid nếu đã đạt max
-                if (autoBidAmount >= maxBid) {
-                    try (PreparedStatement deleteAuto = conn.prepareStatement(
-                            "DELETE FROM auto_bids WHERE auction_id=? AND bidder_id=?")) {
-                        deleteAuto.setInt(1, auctionId);
-                        deleteAuto.setInt(2, autoBidderId);
-                        deleteAuto.executeUpdate();
-                    }
-                }
-
-                // Broadcast auto-bid
-                Map<String, Object> bidData = new HashMap<>();
-                bidData.put("auctionId", auctionId);
-                bidData.put("bidderId", autoBidderId);
-                bidData.put("bidderName", bidderName + " [Auto]");
-                bidData.put("amount", autoBidAmount);
-                bidData.put("bidTime", java.time.LocalDateTime.now().toString());
-                bidData.put("isAutoBid", true);
-
-                Response broadcastResponse = new Response(true, "New bid placed", bidData);
-                broadcastResponse.setAction(ServerConstants.BROADCAST_BID_UPDATE);
-                ClientConnectionManager.getInstance().broadcastToAuctionViewers(auctionId, broadcastResponse);
-
-                System.out.println("[AUTO-BID] Auction #" + auctionId + ": " + bidderName
-                        + " auto-bid " + autoBidAmount + " (max=" + maxBid + ")");
-
-                // Đệ quy: kiểm tra nếu có bidder khác auto-bid cao hơn
-                processAutoBids(conn, auctionId, autoBidAmount, autoBidderId);
             }
+
+            // 3. Tính toán giá bid tiếp theo
+            double autoBidAmount = Math.min(lastPrice + increment, maxBid);
+            if (autoBidAmount <= lastPrice) break;
+
+            // Lấy tên bidder
+            String bidderName = "AutoBidder";
+            try (PreparedStatement getName = conn.prepareStatement("SELECT name FROM users WHERE id=?")) {
+                getName.setInt(1, autoBidderId);
+                try (ResultSet nameRs = getName.executeQuery()) {
+                    if (nameRs.next()) bidderName = nameRs.getString("name");
+                }
+            }
+
+            // 4. Insert auto-bid vào bảng bids
+            try (PreparedStatement insertBid = conn.prepareStatement(
+                    "INSERT INTO bids (auction_id, bidder_id, bidder_name, amount) VALUES (?,?,?,?)")) {
+                insertBid.setInt(1, auctionId);
+                insertBid.setInt(2, autoBidderId);
+                insertBid.setString(3, bidderName + " [Auto]");
+                insertBid.setDouble(4, autoBidAmount);
+                insertBid.executeUpdate();
+            }
+
+            // Cập nhật is_winning
+            try (PreparedStatement updatePrev = conn.prepareStatement(
+                    "UPDATE bids SET is_winning = 0 WHERE auction_id = ? AND is_winning = 1")) {
+                updatePrev.setInt(1, auctionId);
+                updatePrev.executeUpdate();
+            }
+
+            try (PreparedStatement updateNew = conn.prepareStatement(
+                    "UPDATE bids SET is_winning = 1 WHERE auction_id = ? AND bidder_id = ? AND amount = ?")) {
+                updateNew.setInt(1, auctionId);
+                updateNew.setInt(2, autoBidderId);
+                updateNew.setDouble(3, autoBidAmount);
+                updateNew.executeUpdate();
+            }
+
+            // 5. Cập nhật bảng auctions
+            try (PreparedStatement updateAuction = conn.prepareStatement(
+                    "UPDATE auctions SET current_price=?, bid_count = bid_count + 1 WHERE id=?")) {
+                updateAuction.setDouble(1, autoBidAmount);
+                updateAuction.setInt(2, auctionId);
+                updateAuction.executeUpdate();
+            }
+
+            // 6. Xóa auto-bid nếu đã đạt max
+            if (autoBidAmount >= maxBid) {
+                try (PreparedStatement deleteAuto = conn.prepareStatement(
+                        "DELETE FROM auto_bids WHERE auction_id=? AND bidder_id=?")) {
+                    deleteAuto.setInt(1, auctionId);
+                    deleteAuto.setInt(2, autoBidderId);
+                    deleteAuto.executeUpdate();
+                }
+            }
+
+            // 7. Broadcast cập nhật giá thời gian thực
+            Map<String, Object> bidData = new HashMap<>();
+            bidData.put("auctionId", auctionId);
+            bidData.put("bidderId", autoBidderId);
+            bidData.put("bidderName", bidderName + " [Auto]");
+            bidData.put("amount", autoBidAmount);
+            bidData.put("bidTime", java.time.LocalDateTime.now().toString());
+            bidData.put("isAutoBid", true);
+
+            Response broadcastResponse = new Response(true, "New bid placed", bidData);
+            broadcastResponse.setAction(ServerConstants.BROADCAST_BID_UPDATE);
+            ClientConnectionManager.getInstance().broadcastToAuctionViewers(auctionId, broadcastResponse);
+
+            System.out.println("[AUTO-BID] Auction #" + auctionId + ": " + bidderName
+                    + " auto-bid " + autoBidAmount + " (max=" + maxBid + ")");
+
+            // 8. Cập nhật cho lượt lặp tiếp theo
+            lastPrice = autoBidAmount;
+            lastBidderId = autoBidderId;
+
+            // Delay 1 giây giữa mỗi lần auto bid để client kịp hiển thị
+            try { Thread.sleep(1000); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
         }
     }
 }

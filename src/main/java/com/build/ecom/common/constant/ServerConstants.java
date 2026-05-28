@@ -36,6 +36,12 @@ public final class ServerConstants {
     // ── Auto-Bidding ──
     public static final String ACTION_REGISTER_AUTO_BID = "REGISTER_AUTO_BID";
 
+    // ── Wallet ──
+    public static final String ACTION_GET_WALLET         = "GET_WALLET";
+    public static final String ACTION_DEPOSIT            = "DEPOSIT";
+    public static final String ACTION_GET_WALLET_HISTORY = "GET_WALLET_HISTORY";
+    public static final String ACTION_GET_SELLER_REVENUE = "GET_SELLER_REVENUE";
+
     // ── Auction viewer subscribe/unsubscribe ──
     public static final String ACTION_VIEW_AUCTION  = "VIEW_AUCTION";
     public static final String ACTION_LEAVE_AUCTION = "LEAVE_AUCTION";

@@ -7,9 +7,14 @@
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.cell.PropertyValueFactory?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.geometry.Insets?>
 
 <VBox xmlns="http://javafx.com/javafx"
       xmlns:fx="http://javafx.com/fxml/1"
@@ -18,7 +23,13 @@
       style="-fx-background-color: #FFFFFF; -fx-padding: 24;
              -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.1), 24, 0, 0, 6);
              -fx-background-radius: 28; -fx-border-radius: 28; -fx-border-color: rgba(81,102,49,0.06); -fx-border-width: 1;"
-      prefWidth="650" prefHeight="520">
+      prefWidth="700" prefHeight="680">
+
+    <!-- ── Back Button ── -->
+    <HBox alignment="CENTER_LEFT" spacing="8">
+        <Button text="← Quay lại" onAction="#handleBack"
+                style="-fx-background-color: transparent; -fx-text-fill: #516631; -fx-font-size: 13px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 4 8 4 8;" />
+    </HBox>
 
     <!-- ── Header ── -->
     <HBox alignment="CENTER_LEFT" spacing="12">
@@ -48,7 +59,7 @@
 
     <Region style="-fx-background-color: #EEEEEE; -fx-pref-height: 1;" />
 
-    <!-- ── Content Section (Image & Chart) ── -->
+    <!-- ── Content Section (Image, Chart & Bid History) ── -->
     <HBox spacing="20" VBox.vgrow="ALWAYS">
         <!-- Left: Image display card -->
         <VBox alignment="TOP_CENTER" spacing="12" prefWidth="180" minWidth="180" maxWidth="180">
@@ -70,12 +81,12 @@
             </VBox>
         </VBox>
 
-        <!-- Right: Chart Section -->
+        <!-- Right: Chart + Bid History -->
         <VBox fx:id="chartContainer" HBox.hgrow="ALWAYS" alignment="CENTER" spacing="8">
             <Label fx:id="loadingLabel" text="⏳ Đang tải biểu đồ lịch sử giá..." 
                    style="-fx-font-size: 14px; -fx-text-fill: #888888;" visible="false" managed="false"/>
                    
-            <LineChart fx:id="bidHistoryChart" VBox.vgrow="ALWAYS" animated="true" 
+            <LineChart fx:id="bidHistoryChart" prefHeight="200" animated="true" 
                        style="-fx-background-color: transparent;">
                 <xAxis>
                     <CategoryAxis fx:id="xAxis" label="Thời gian đặt giá" animated="false" />
@@ -84,6 +95,22 @@
                     <NumberAxis fx:id="yAxis" label="Mức giá (VNĐ)" animated="false" autoRanging="true" forceZeroInRange="false" />
                 </yAxis>
             </LineChart>
+
+            <!-- ── Bid History Table ── -->
+            <Label text="📋 Lịch sử đặt giá" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #334155;" />
+            <TableView fx:id="bidHistoryTable" prefHeight="180" VBox.vgrow="ALWAYS"
+                       style="-fx-background-color: #FAFAFA; -fx-border-color: #E2E8F0; -fx-border-radius: 6; -fx-background-radius: 6;">
+                <columns>
+                    <TableColumn fx:id="colIndex" text="#" prefWidth="35" sortable="false" />
+                    <TableColumn fx:id="colBidder" text="Người đặt" prefWidth="130" />
+                    <TableColumn fx:id="colAmount" text="Số tiền" prefWidth="110" />
+                    <TableColumn fx:id="colTime" text="Thời gian" prefWidth="120" />
+                    <TableColumn fx:id="colStatus" text="Trạng thái" prefWidth="90" />
+                </columns>
+                <placeholder>
+                    <Label text="Chưa có lượt đặt giá nào" style="-fx-text-fill: #999; -fx-font-size: 13px;" />
+                </placeholder>
+            </TableView>
         </VBox>
     </HBox>
 

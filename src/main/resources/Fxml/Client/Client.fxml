@@ -31,6 +31,7 @@
             <Separator orientation="VERTICAL" prefHeight="30" />
 
             <!-- User info -->
+            <Label fx:id="walletLabel" style="-fx-font-size:13px; -fx-font-weight:bold; -fx-text-fill:#3E4F24;" text="💵 0đ" />
             <Label fx:id="userNameLabel" styleClass="muted-label" text="Tài khoản" style="-fx-text-fill: #5D6154; -fx-font-weight: 500;" />
             <Button onAction="#handleLogout" style="-fx-font-size:12px; -fx-padding:6 14;" styleClass="btn-outline" text="Đăng xuất" />
         </HBox>
@@ -46,7 +47,6 @@
     <!-- STATUS BAR -->
     <bottom>
         <HBox alignment="CENTER_LEFT" spacing="16" style="-fx-background-color:#FFFFFF; -fx-padding: 8 24; -fx-border-color: rgba(81,102,49,0.06); -fx-border-width: 1 0 0 0;">
-            <Label styleClass="muted-label" text="© 2024 eCom Auction • Thiết kế Soft-Minimal" />
             <Region HBox.hgrow="ALWAYS" />
             <Label fx:id="statusLabel" styleClass="muted-label" text="Sẵn sàng" />
         </HBox>
