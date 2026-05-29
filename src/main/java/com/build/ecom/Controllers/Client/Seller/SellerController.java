@@ -88,7 +88,7 @@ public class SellerController implements Initializable {
     @FXML public void showCreateAuction()   { loadContent("/Fxml/Client/Seller/CreateAuctionController.fxml"); setActive(btnCreateAuction); }
     @FXML public void showMyListings()      { loadContent("/Fxml/Client/Seller/MyListingsController.fxml"); setActive(btnMyListings); }
     @FXML public void showOrderManagement() { loadContent("/Fxml/Client/Seller/OrderManagementController.fxml"); setActive(btnOrders); }
-    @FXML public void showRevenue()         { loadContent("/Fxml/Client/Seller/MyListingsController.fxml"); setActive(btnRevenue); }
+    @FXML public void showRevenue()         { loadContent("/Fxml/Client/Seller/RevenueController.fxml"); setActive(btnRevenue); }
 
     private void setActive(Button btn) {
         btnDashboard.getStyleClass().remove("sidebar-btn-active");

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.geometry.*?>
+
+<!-- Revenue and Statistics Screen -->
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.build.ecom.Controllers.Client.Seller.RevenueController"
+      stylesheets="@../../../Styles/style.css"
+      spacing="16"
+      style="-fx-background-color:#FAFBF7; -fx-padding:0;">
+
+    <HBox alignment="CENTER_LEFT" spacing="16">
+        <Label text="💰 Thống kê doanh thu" styleClass="section-title"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <TextField fx:id="revenueSearchField" promptText="🔍 Tìm kiếm sản phẩm đã bán..."
+                   styleClass="search-box" prefWidth="250"/>
+    </HBox>
+
+    <!-- Stats Cards Row -->
+    <HBox spacing="16">
+        <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
+            <Label text="💰 Tổng doanh thu" styleClass="stat-title"/>
+            <Label fx:id="statTotalRevenue" text="0đ" styleClass="stat-number" style="-fx-text-fill: #516631;"/>
+        </VBox>
+        <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
+            <Label text="✅ Sản phẩm đã bán" styleClass="stat-title"/>
+            <Label fx:id="statSoldCount" text="0" styleClass="stat-number"/>
+        </VBox>
+        <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
+            <Label text="📊 Giá bán trung bình" styleClass="stat-title"/>
+            <Label fx:id="statAveragePrice" text="0đ" styleClass="stat-number"/>
+        </VBox>
+        <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
+            <Label text="🏆 Kỷ lục đấu giá" styleClass="stat-title"/>
+            <Label fx:id="statMaxPrice" text="0đ" styleClass="stat-number" style="-fx-text-fill: #A73B21;"/>
+        </VBox>
+    </HBox>
+
+    <!-- Sold Table -->
+    <VBox styleClass="card" VBox.vgrow="ALWAYS" spacing="12">
+        <Label text="Lịch sử giao dịch thành công" styleClass="section-label"/>
+        <TableView fx:id="revenueTable" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colRevId" text="Mã phiên" prefWidth="90"/>
+                <TableColumn fx:id="colRevName" text="Sản phẩm đã bán" prefWidth="260"/>
+                <TableColumn fx:id="colRevWinner" text="Người mua" prefWidth="180"/>
+                <TableColumn fx:id="colRevStartPrice" text="Giá khởi điểm" prefWidth="130"/>
+                <TableColumn fx:id="colRevPrice" text="Giá bán chung cuộc" prefWidth="150"/>
+                <TableColumn fx:id="colRevDate" text="Ngày kết thúc" prefWidth="160"/>
+            </columns>
+        </TableView>
+    </VBox>
+
+</VBox>
