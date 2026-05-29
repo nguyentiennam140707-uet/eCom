@@ -26,18 +26,31 @@
     <!-- Revenue Stats -->
     <HBox spacing="16">
         <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
+            <Label text="💰 Tổng doanh thu" styleClass="stat-title"/>
+            <Label fx:id="totalRevenue" text="0đ" styleClass="stat-number" style="-fx-text-fill: #516631;"/>
+        </VBox>
+        <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
             <Label text="✅ Đã bán" styleClass="stat-title"/>
             <Label fx:id="soldCount" text="0" styleClass="stat-number"/>
         </VBox>
         <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
-            <Label text="💰 Tổng doanh thu" styleClass="stat-title"/>
-            <Label fx:id="totalRevenue" text="0đ" styleClass="stat-number"/>
+            <Label text="📊 Giá bán trung bình" styleClass="stat-title"/>
+            <Label fx:id="averagePrice" text="0đ" styleClass="stat-number"/>
+        </VBox>
+        <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
+            <Label text="🏆 Kỷ lục đấu giá" styleClass="stat-title"/>
+            <Label fx:id="maxPrice" text="0đ" styleClass="stat-number" style="-fx-text-fill: #A73B21;"/>
         </VBox>
     </HBox>
 
     <!-- Sold Items Table -->
     <VBox styleClass="card" VBox.vgrow="ALWAYS" spacing="12">
-        <Label text="📦 Sản phẩm đã bán" style="-fx-font-size:16px; -fx-font-weight:bold; -fx-text-fill:#3E4F24;"/>
+        <HBox alignment="CENTER_LEFT" spacing="16">
+            <Label text="📦 Sản phẩm đã bán" style="-fx-font-size:16px; -fx-font-weight:bold; -fx-text-fill:#3E4F24;"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <TextField fx:id="revenueSearchField" promptText="🔍 Tìm kiếm sản phẩm..."
+                       styleClass="search-box" prefWidth="250"/>
+        </HBox>
         <TableView fx:id="soldTable" VBox.vgrow="ALWAYS">
             <columns>
                 <TableColumn fx:id="colAuctionId" text="ID" prefWidth="60"/>

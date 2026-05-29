@@ -16,9 +16,11 @@ import java.util.*;
 
 public class RevenueController implements Initializable {
 
-    @FXML private Label walletBalance, soldCount, totalRevenue;
+    @FXML private Label walletBalance, soldCount, totalRevenue, averagePrice, maxPrice;
     @FXML private TextField depositAmount;
     @FXML private Button btnDeposit;
+
+    @FXML private TextField revenueSearchField;
 
     @FXML private TableView<Map<String, Object>> soldTable;
     @FXML private TableColumn<Map<String, Object>, String> colAuctionId, colProductName,
@@ -29,12 +31,17 @@ public class RevenueController implements Initializable {
             colHistDesc, colHistTime;
 
     private final NumberFormat fmt = NumberFormat.getInstance(new Locale("vi", "VN"));
+    private List<Map<String, Object>> allSoldItems = new ArrayList<>();
 
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         setupSoldTable();
         setupHistoryTable();
         loadData();
+
+        if (revenueSearchField != null) {
+            revenueSearchField.textProperty().addListener((obs, oldVal, newVal) -> filterTable(newVal));
+        }
     }
 
     private void setupSoldTable() {
@@ -78,16 +85,31 @@ public class RevenueController implements Initializable {
                 double balance = WalletService.getBalance(userId);
                 Map<String, Object> revenue = WalletService.getSellerRevenue(userId);
                 List<Map<String, Object>> soldItems = (List<Map<String, Object>>) revenue.getOrDefault("soldItems", List.of());
+                allSoldItems = soldItems;
+                
                 Object totalRev = revenue.getOrDefault("totalRevenue", 0);
                 double totalRevVal = totalRev instanceof Number ? ((Number) totalRev).doubleValue() : 0;
                 Object soldCnt = revenue.getOrDefault("soldCount", 0);
                 int soldCntVal = soldCnt instanceof Number ? ((Number) soldCnt).intValue() : 0;
+                
+                double averagePriceVal = soldCntVal > 0 ? totalRevVal / soldCntVal : 0;
+                double maxPriceVal = 0;
+                for (Map<String, Object> item : soldItems) {
+                    Object v = item.get("finalPrice");
+                    double price = v instanceof Number ? ((Number) v).doubleValue() : 0;
+                    if (price > maxPriceVal) {
+                        maxPriceVal = price;
+                    }
+                }
+                
                 List<Map<String, Object>> history = WalletService.getHistory(userId);
 
                 Platform.runLater(() -> {
                     walletBalance.setText(fmt.format((long) balance) + "đ");
                     soldCount.setText(String.valueOf(soldCntVal));
                     totalRevenue.setText(fmt.format((long) totalRevVal) + "đ");
+                    averagePrice.setText(fmt.format((long) averagePriceVal) + "đ");
+                    maxPrice.setText(fmt.format((long) maxPriceVal) + "đ");
                     soldTable.setItems(FXCollections.observableArrayList(soldItems));
                     historyTable.setItems(FXCollections.observableArrayList(history));
                 });
@@ -95,6 +117,23 @@ public class RevenueController implements Initializable {
                 e.printStackTrace();
             }
         }).start();
+    }
+
+    private void filterTable(String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            soldTable.setItems(FXCollections.observableArrayList(allSoldItems));
+            return;
+        }
+
+        String lower = keyword.toLowerCase();
+        List<Map<String, Object>> filtered = allSoldItems.stream()
+                .filter(item -> {
+                    String pName = String.valueOf(item.getOrDefault("productName", ""));
+                    return pName.toLowerCase().contains(lower);
+                })
+                .toList();
+
+        soldTable.setItems(FXCollections.observableArrayList(filtered));
     }
 
     @FXML
