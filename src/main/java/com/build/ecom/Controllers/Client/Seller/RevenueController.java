@@ -102,14 +102,17 @@ public class RevenueController implements Initializable {
                     }
                 }
                 
+                final double finalAvgPrice = averagePriceVal;
+                final double finalMaxPrice = maxPriceVal;
+                
                 List<Map<String, Object>> history = WalletService.getHistory(userId);
 
                 Platform.runLater(() -> {
                     walletBalance.setText(fmt.format((long) balance) + "đ");
                     soldCount.setText(String.valueOf(soldCntVal));
                     totalRevenue.setText(fmt.format((long) totalRevVal) + "đ");
-                    averagePrice.setText(fmt.format((long) averagePriceVal) + "đ");
-                    maxPrice.setText(fmt.format((long) maxPriceVal) + "đ");
+                    averagePrice.setText(fmt.format((long) finalAvgPrice) + "đ");
+                    maxPrice.setText(fmt.format((long) finalMaxPrice) + "đ");
                     soldTable.setItems(FXCollections.observableArrayList(soldItems));
                     historyTable.setItems(FXCollections.observableArrayList(history));
                 });
