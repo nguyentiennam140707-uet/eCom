@@ -38,6 +38,7 @@ public class CreateAuctionController implements Initializable {
                 "Đã qua sử dụng - Trung bình", "Cần sửa chữa"
         );
         durationCombo.getItems().addAll(
+                "1 giờ", "2 giờ", "6 giờ", "12 giờ",
                 "1 ngày", "3 ngày", "5 ngày", "7 ngày", "10 ngày", "14 ngày"
         );
         // Default start = today
@@ -98,15 +99,27 @@ public class CreateAuctionController implements Initializable {
             }
         } else if (durationCombo.getValue() != null) {
             startDT = LocalDateTime.now();
-            int days = switch (durationCombo.getValue()) {
-                case "1 ngày"  -> 1;
-                case "3 ngày"  -> 3;
-                case "5 ngày"  -> 5;
-                case "7 ngày"  -> 7;
-                case "10 ngày" -> 10;
-                default        -> 14;
-            };
-            endDT = startDT.plusDays(days);
+            String duration = durationCombo.getValue();
+            if (duration.contains("giờ")) {
+                int hours = switch (duration) {
+                    case "1 giờ"  -> 1;
+                    case "2 giờ"  -> 2;
+                    case "6 giờ"  -> 6;
+                    case "12 giờ" -> 12;
+                    default       -> 1;
+                };
+                endDT = startDT.plusHours(hours);
+            } else {
+                int days = switch (duration) {
+                    case "1 ngày"  -> 1;
+                    case "3 ngày"  -> 3;
+                    case "5 ngày"  -> 5;
+                    case "7 ngày"  -> 7;
+                    case "10 ngày" -> 10;
+                    default        -> 14;
+                };
+                endDT = startDT.plusDays(days);
+            }
         } else {
             createError.setText("⚠ Vui lòng chọn ngày kết thúc hoặc thời lượng."); return;
         }
