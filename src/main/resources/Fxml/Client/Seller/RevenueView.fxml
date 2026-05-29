@@ -9,7 +9,7 @@
       xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.build.ecom.Controllers.Client.Seller.RevenueController">
 
-    <Label text="💰 Doanh thu & Ví tiền" style="-fx-font-size:20px; -fx-font-weight:bold; -fx-text-fill:#3E4F24;"/>
+    <Label text="💰 Doanh thu &amp; Ví tiền" style="-fx-font-size:20px; -fx-font-weight:bold; -fx-text-fill:#3E4F24;"/>
 
     <!-- Wallet Card -->
     <HBox spacing="16" alignment="CENTER_LEFT" style="-fx-background-color:#fff; -fx-padding:20; -fx-background-radius:10; -fx-border-color:rgba(81,102,49,0.1); -fx-border-radius:10;">
