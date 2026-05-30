@@ -66,7 +66,7 @@ public class AdminController implements Initializable {
     // ---- Reports Elements ----
     @FXML private TableView<Auction> reportsTable;
     @FXML private TableColumn<Auction, String> colRepId, colRepProduct, colRepSeller, colRepCurrentPrice, colRepStatus;
-    @FXML private Label repTotalRevenue, repSoldCount, repAvgPrice;
+    @FXML private Label repTotalRevenue, repCommission, repSoldCount, repAvgPrice;
 
     // ---- Settings Elements ----
     @FXML private TextField setAppNameField;
@@ -438,9 +438,7 @@ public class AdminController implements Initializable {
                                     || (p.getSellerName() != null && p.getSellerName().toLowerCase().contains(low)))
                             .toList();
                 }
-                final List<Product> finalList = list;
-                javafx.application.Platform.runLater(() -> productsTable.setItems(FXCollections.observableArrayList(finalList)));
-            } catch (Exception e) {
+                     } catch (Exception e) {
                 e.printStackTrace();
             }
         }).start();
@@ -462,12 +460,16 @@ public class AdminController implements Initializable {
                         .filter(a -> "SOLD".equals(a.getStatus()))
                         .toList();
                 
-                double totalRev = ServiceProvider.getProductService().getTotalRevenue();
+                double totalVolume = soldAuctions.stream()
+                        .mapToDouble(Auction::getCurrentPrice)
+                        .sum();
+                double commission = totalVolume * 0.10; // 10% commission fee
                 int soldCount = soldAuctions.size();
-                double avgPrice = soldCount > 0 ? (totalRev / soldCount) : 0.0;
+                double avgPrice = soldCount > 0 ? (totalVolume / soldCount) : 0.0;
 
                 javafx.application.Platform.runLater(() -> {
-                    repTotalRevenue.setText(currencyFmt.format((long) totalRev) + "đ");
+                    repTotalRevenue.setText(currencyFmt.format((long) totalVolume) + "đ");
+                    repCommission.setText(currencyFmt.format((long) commission) + "đ");
                     repSoldCount.setText(String.valueOf(soldCount));
                     repAvgPrice.setText(currencyFmt.format((long) avgPrice) + "đ");
                     reportsTable.setItems(FXCollections.observableArrayList(soldAuctions));

@@ -177,7 +177,7 @@ public class LocalProductService implements IProductService {
     public double getTotalRevenue() throws SQLException {
         try (Connection conn = DatabaseService.getConnection();
              Statement st = conn.createStatement();
-             ResultSet rs = st.executeQuery("SELECT COALESCE(SUM(final_price),0) FROM orders WHERE status='DELIVERED'")) {
+             ResultSet rs = st.executeQuery("SELECT COALESCE(SUM(current_price),0) FROM auctions WHERE status='SOLD'")) {
             return rs.getDouble(1);
         }
     }
