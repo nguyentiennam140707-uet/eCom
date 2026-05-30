@@ -229,8 +229,8 @@
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>0.0.8</version>
                 <configuration>
-                    <!-- Dùng Launcher để tránh lỗi "JavaFX runtime components are missing" -->
-                    <mainClass>com.build.ecom.Launcher</mainClass>
+                    <!-- Dùng ClientApp để tự động chạy chế độ Socket (Client-Server) khi dùng javafx:run -->
+                    <mainClass>com.build.ecom.client.ClientApp</mainClass>
                 </configuration>
             </plugin>
             <plugin>

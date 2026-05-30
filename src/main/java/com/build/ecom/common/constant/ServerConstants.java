@@ -9,7 +9,7 @@ public final class ServerConstants {
 
     // ── Network ──
     public static final int SERVER_PORT = 9999;
-    public static final String SERVER_HOST = "localhost";
+    public static final String SERVER_HOST = "192.168.61.3";
 
     // ── Action names (Client → Server) ──
     public static final String ACTION_LOGIN       = "LOGIN";
