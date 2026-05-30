@@ -49,7 +49,7 @@ public class LocalUserService implements IUserService {
     @Override
     public List<User> getAllUsers() throws SQLException {
         List<User> users = new ArrayList<>();
-        String sql = "SELECT * FROM users ORDER BY created_at DESC";
+        String sql = "SELECT * FROM users WHERE status != 'DELETED' ORDER BY created_at DESC";
         try (Connection conn = DatabaseService.getConnection();
              Statement st = conn.createStatement();
              ResultSet rs = st.executeQuery(sql)) {
@@ -73,7 +73,7 @@ public class LocalUserService implements IUserService {
 
     @Override
     public boolean deleteUser(int userId) throws SQLException {
-        String sql = "DELETE FROM users WHERE id=?";
+        String sql = "UPDATE users SET status='DELETED' WHERE id=?";
         try (Connection conn = DatabaseService.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, userId);

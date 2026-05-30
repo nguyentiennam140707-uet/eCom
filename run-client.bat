@@ -1,6 +1,6 @@
 @echo off
 set JAVA_HOME=C:\Program Files\Java\jdk-25.0.2
-cd /d D:\GitHub\eCom
+cd /d "%~dp0"
 
 echo ========================================
 echo    eCom - Auction Client

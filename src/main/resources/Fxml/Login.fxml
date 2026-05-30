@@ -74,31 +74,33 @@
             </VBox>
 
             <!-- Register Form (hidden by default) -->
-            <VBox fx:id="registerForm" managed="false" spacing="14" visible="false" prefWidth="320">
-               <VBox spacing="6">
-                  <Label styleClass="section-label" text="Họ và tên" />
-                  <TextField fx:id="regName" promptText="Nguyễn Văn A" />
+            <ScrollPane fx:id="registerForm" managed="false" visible="false" prefWidth="320" maxHeight="300" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" style="-fx-background-color: transparent; -fx-background: transparent;">
+               <VBox spacing="14" prefWidth="300" style="-fx-background-color: transparent;">
+                  <VBox spacing="6">
+                     <Label styleClass="section-label" text="Họ và tên" />
+                     <TextField fx:id="regName" promptText="Nguyễn Văn A" />
+                  </VBox>
+
+                  <VBox spacing="6">
+                     <Label styleClass="section-label" text="Email" />
+                     <TextField fx:id="regEmail" promptText="example@email.com" />
+                  </VBox>
+
+                  <VBox spacing="6">
+                     <Label styleClass="section-label" text="Mật khẩu" />
+                     <PasswordField fx:id="regPassword" promptText="Ít nhất 8 ký tự" />
+                  </VBox>
+
+                  <VBox spacing="6">
+                     <Label styleClass="section-label" text="Vai trò" />
+                     <ComboBox fx:id="regRoleCombo" maxWidth="Infinity" promptText="Chọn vai trò" />
+                  </VBox>
+
+                  <Label fx:id="regError" style="-fx-text-fill: #A73B21;" styleClass="muted-label" text="" wrapText="true" />
+
+                  <Button maxWidth="Infinity" onAction="#handleRegister" prefHeight="44" styleClass="btn-primary" text="Tạo tài khoản" />
                </VBox>
-
-               <VBox spacing="6">
-                  <Label styleClass="section-label" text="Email" />
-                  <TextField fx:id="regEmail" promptText="example@email.com" />
-               </VBox>
-
-               <VBox spacing="6">
-                  <Label styleClass="section-label" text="Mật khẩu" />
-                  <PasswordField fx:id="regPassword" promptText="Ít nhất 6 ký tự" />
-               </VBox>
-
-               <VBox spacing="6">
-                  <Label styleClass="section-label" text="Vai trò" />
-                  <ComboBox fx:id="regRoleCombo" maxWidth="Infinity" promptText="Chọn vai trò" />
-               </VBox>
-
-               <Label fx:id="regError" style="-fx-text-fill: #A73B21;" styleClass="muted-label" text="" wrapText="true" />
-
-               <Button maxWidth="Infinity" onAction="#handleRegister" prefHeight="44" styleClass="btn-primary" text="Tạo tài khoản" />
-            </VBox>
+            </ScrollPane>
 
          </VBox>
       </VBox>

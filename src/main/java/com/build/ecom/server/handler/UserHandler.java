@@ -94,7 +94,7 @@ public class UserHandler {
      * GET_USERS: lấy danh sách tất cả users (Admin).
      */
     public Response getAllUsers(Request request) {
-        String sql = "SELECT * FROM users ORDER BY created_at DESC";
+        String sql = "SELECT * FROM users WHERE status != 'DELETED' ORDER BY created_at DESC";
         try (Connection conn = DatabaseManager.getConnection();
              Statement st = conn.createStatement();
              ResultSet rs = st.executeQuery(sql)) {
@@ -139,7 +139,7 @@ public class UserHandler {
         Map<String, Object> data = request.getData();
         int userId = ((Number) data.get("userId")).intValue();
 
-        String sql = "DELETE FROM users WHERE id=?";
+        String sql = "UPDATE users SET status='DELETED' WHERE id=?";
         try (Connection conn = DatabaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 

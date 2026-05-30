@@ -7,7 +7,7 @@ import java.util.Map;
  * DTO gửi từ Client → Server qua Socket.
  * Mỗi request chứa: action (tên hành động), và data (dữ liệu kèm theo dạng Map).
  */
-@JsonInclude(JsonInclude.Include.NON_NULL)
+@com.build.ecom.common.dto.JsonInclude(JsonInclude.Include.NON_NULL)
 public class Request {
     private String action;
     private String requestId;

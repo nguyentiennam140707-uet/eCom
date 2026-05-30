@@ -22,7 +22,7 @@ public class LoginController implements Initializable {
     @FXML private Label loginError;
 
     // --- Register Form ---
-    @FXML private VBox registerForm;
+    @FXML private ScrollPane registerForm;
     @FXML private TextField regName;
     @FXML private TextField regEmail;
     @FXML private PasswordField regPassword;
@@ -74,6 +74,14 @@ public class LoginController implements Initializable {
             loginError.setText("⚠ Vui lòng điền đầy đủ thông tin.");
             return;
         }
+        if (!isValidEmail(email)) {
+            loginError.setText("⚠ Email không đúng định dạng.");
+            return;
+        }
+        if (password.length() < 8) {
+            loginError.setText("⚠ Mật khẩu phải có ít nhất 8 ký tự.");
+            return;
+        }
 
         loginError.setText("Đang đăng nhập...");
 
@@ -121,8 +129,12 @@ public class LoginController implements Initializable {
             regError.setText("⚠ Vui lòng điền đầy đủ thông tin.");
             return;
         }
-        if (password.length() < 6) {
-            regError.setText("⚠ Mật khẩu phải ít nhất 6 ký tự.");
+        if (!isValidEmail(email)) {
+            regError.setText("⚠ Email không đúng định dạng.");
+            return;
+        }
+        if (password.length() < 8) {
+            regError.setText("⚠ Mật khẩu phải ít nhất 8 ký tự.");
             return;
         }
 
@@ -155,6 +167,10 @@ public class LoginController implements Initializable {
                 });
             }
         }).start();
+    }
+    private boolean isValidEmail(String email) {
+        String emailRegex = "^[a-zA-Z0-9_+&*-]+(?:\\.[a-zA-Z0-9_+&*-]+)*@(?:[a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,7}$";
+        return email.matches(emailRegex);
     }
 }
 
