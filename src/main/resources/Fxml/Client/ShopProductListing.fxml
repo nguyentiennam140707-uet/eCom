@@ -82,11 +82,11 @@
         <ScrollPane fitToWidth="true" styleClass="scroll-pane" VBox.vgrow="ALWAYS">
             <TilePane fx:id="productGrid" hgap="20" vgap="20" prefColumns="3" style="-fx-padding: 4;">
                 <!-- Dummy Products for UI demonstration. In a real app, controller will populate this. -->
-                <fx:include source="Components/ShopProductCard.fxml" />
-                <fx:include source="Components/ShopProductCard.fxml" />
-                <fx:include source="Components/ShopProductCard.fxml" />
-                <fx:include source="Components/ShopProductCard.fxml" />
-                <fx:include source="Components/ShopProductCard.fxml" />
+                <fx:include source="ShopProductCard.fxml" />
+                <fx:include source="ShopProductCard.fxml" />
+                <fx:include source="ShopProductCard.fxml" />
+                <fx:include source="ShopProductCard.fxml" />
+                <fx:include source="ShopProductCard.fxml" />
             </TilePane>
         </ScrollPane>
         
