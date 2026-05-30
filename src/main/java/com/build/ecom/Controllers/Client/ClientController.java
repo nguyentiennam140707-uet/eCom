@@ -8,6 +8,7 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.StackPane;
@@ -24,6 +25,7 @@ public class ClientController implements Initializable {
     @FXML private Label statusLabel;
     @FXML private Label walletLabel;
     @FXML private TextField searchField;
+    @FXML private Button btnHome, btnBidder, btnSeller;
 
     private static ClientController instance;
     private final NumberFormat fmt = NumberFormat.getInstance(new Locale("vi", "VN"));
@@ -63,18 +65,21 @@ public class ClientController implements Initializable {
     public void goHome() {
         loadView("/Fxml/Client/BrowseProducts.fxml");
         statusLabel.setText("Trang chủ");
+        setActiveNav(btnHome);
     }
 
     @FXML
     public void showBidder() {
         loadView("/Fxml/Client/Bidder/BidderView.fxml");
         statusLabel.setText("Bidder Dashboard");
+        setActiveNav(btnBidder);
     }
 
     @FXML
     public void showSeller() {
         loadView("/Fxml/Client/Seller/SellerView.fxml");
         statusLabel.setText("Seller Dashboard");
+        setActiveNav(btnSeller);
     }
 
     @FXML
@@ -84,6 +89,7 @@ public class ClientController implements Initializable {
             // Load browse and pass query (extend BrowseProductsController)
             loadView("/Fxml/Client/BrowseProducts.fxml");
             statusLabel.setText("Tìm kiếm: " + query);
+            setActiveNav(btnHome);
         }
     }
 
@@ -93,7 +99,16 @@ public class ClientController implements Initializable {
         try { ViewFactory.getInstance().showLogin(); } catch (Exception e) { e.printStackTrace(); }
     }
 
-    // ---- Helper ----
+    // ---- Helpers ----
+
+    private void setActiveNav(Button active) {
+        for (Button b : new Button[]{btnHome, btnBidder, btnSeller}) {
+            if (b == null) continue;
+            b.getStyleClass().remove("btn-link-active");
+        }
+        if (active != null) active.getStyleClass().add("btn-link-active");
+    }
+
     private void loadView(String fxmlPath) {
         try {
             URL resource = getClass().getResource(fxmlPath);
