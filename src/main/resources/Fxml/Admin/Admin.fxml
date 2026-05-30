@@ -63,7 +63,8 @@
 
     <!-- MAIN CONTENT (swapped dynamically) -->
     <center>
-        <StackPane fx:id="contentArea" style="-fx-padding:24; -fx-background-color:#FAFBF7;">
+        <ScrollPane fitToHeight="true" fitToWidth="true" hbarPolicy="AS_NEEDED" vbarPolicy="AS_NEEDED" styleClass="scroll-pane" style="-fx-background-color: #FAFBF7;">
+            <StackPane fx:id="contentArea" style="-fx-padding:24; -fx-background-color:#FAFBF7;">
 
             <!-- Dashboard Content (default) -->
             <VBox fx:id="dashboardContent" spacing="20">
@@ -269,7 +270,8 @@
                 </VBox>
             </VBox>
 
-        </StackPane>
+            </StackPane>
+        </ScrollPane>
     </center>
 
 </BorderPane>
