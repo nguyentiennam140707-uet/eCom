@@ -134,6 +134,11 @@
     -fx-text-fill: #3E4F24;
 }
 
+.btn-link-active {
+    -fx-font-weight: bold;
+    -fx-text-fill: #3E4F24;
+}
+
 /* --- Text Inputs --- */
 .text-field, .password-field, .text-area, .combo-box, .date-picker {
     -fx-background-color: #FFFFFF;
