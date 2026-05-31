@@ -238,6 +238,11 @@ public class LocalProductService implements IProductService {
         a.setBuyNowPrice(rs.getDouble("buy_now_price"));
         a.setStatus(rs.getString("status"));
         try { a.setImagePath(rs.getString("image_path")); } catch (Exception ignored) {}
+        // Winner ID
+        try {
+            int wid = rs.getInt("winner_id");
+            a.setWinnerId(rs.wasNull() ? null : wid);
+        } catch (Exception ignored) {}
         // Bid count — safe fallback if column missing
         try { a.setBidCount(rs.getInt("bid_count")); } catch (Exception ignored) {}
         String startStr = rs.getString("start_time");

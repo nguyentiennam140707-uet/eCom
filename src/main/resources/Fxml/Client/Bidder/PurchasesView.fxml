@@ -19,6 +19,10 @@
                 <TableColumn fx:id="colStatus" text="Trạng thái" prefWidth="140"/>
                 <TableColumn fx:id="colTime" text="Thời gian" prefWidth="180"/>
             </columns>
+            <placeholder>
+                <Label text="🛒 Bạn chưa mua gì cả.\nHãy tham gia đấu giá để sở hữu sản phẩm yêu thích!"
+                       style="-fx-text-fill:#8A958C; -fx-font-size:14px; -fx-padding:20;" wrapText="true"/>
+            </placeholder>
         </TableView>
     </VBox>
 

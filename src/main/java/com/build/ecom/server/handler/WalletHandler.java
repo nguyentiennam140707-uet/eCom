@@ -92,7 +92,7 @@ public class WalletHandler {
                     "FROM auctions a " +
                     "JOIN products p ON a.product_id = p.id " +
                     "LEFT JOIN users u ON a.winner_id = u.id " +
-                    "WHERE a.seller_id = ? AND a.status = 'SOLD' " +
+                    "WHERE a.seller_id = ? AND (a.status = 'SOLD' OR (a.status = 'FINISHED' AND a.winner_id IS NOT NULL)) " +
                     "ORDER BY a.end_time DESC");
             ps.setInt(1, sellerId);
             ResultSet rs = ps.executeQuery();

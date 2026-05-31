@@ -48,7 +48,7 @@
     <!-- CONTENT AREA (dynamically loaded) -->
     <center>
         <ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" style="-fx-background-color:transparent; -fx-background:transparent;">
-            <StackPane fx:id="mainContent" style="-fx-background-color:#FDFDF9;">
+            <StackPane fx:id="mainContent" style="-fx-background-color: transparent; -fx-background-image: url('../../Images/bg-gradient.jpg'); -fx-background-size: cover; -fx-background-repeat: no-repeat; -fx-background-position: center;">
                 <!-- Content is loaded here programmatically -->
             </StackPane>
         </ScrollPane>

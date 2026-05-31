@@ -33,6 +33,10 @@
                 <TableColumn fx:id="colHistDesc" text="Mô tả" prefWidth="300"/>
                 <TableColumn fx:id="colHistTime" text="Thời gian" prefWidth="180"/>
             </columns>
+            <placeholder>
+                <Label text="💵 Chưa có giao dịch nào.\nNạp tiền để bắt đầu đấu giá!"
+                       style="-fx-text-fill:#8A958C; -fx-font-size:14px; -fx-padding:20;" wrapText="true"/>
+            </placeholder>
         </TableView>
     </VBox>
 

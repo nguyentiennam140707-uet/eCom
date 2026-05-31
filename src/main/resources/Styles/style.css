@@ -273,7 +273,7 @@
 
 /* Content area next to sidebar */
 .content-border {
-    -fx-background-color: #FDFDF9;
+    -fx-background-color: transparent;
 }
 
 /* --- Navbar/Topbar --- */
@@ -624,7 +624,11 @@
 
 /* --- Content Area --- */
 .content-area {
-    -fx-background-color: #FDFDF9;
+    -fx-background-color: transparent;
+    -fx-background-image: url("../Images/bg-gradient.jpg");
+    -fx-background-size: cover;
+    -fx-background-repeat: no-repeat;
+    -fx-background-position: center;
     -fx-padding: 28;
 }
 
@@ -707,10 +711,6 @@
     -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.04), 12, 0, 0, 3);
 }
 
-.detail-chart {
-    -fx-background-color: transparent;
-    -fx-create-symbols: false;
-}
 
 /* Table refinements */
 .detail-table {
@@ -790,4 +790,407 @@
 .detail-autobid-msg {
     -fx-font-size: 11px;
     -fx-text-fill: #8A958C;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   BID HISTORY CHART — Premium styling
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.detail-chart {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E2E8DA;
+    -fx-border-width: 1;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-padding: 16 20 12 16;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.04), 8, 0, 0, 2);
+}
+
+.detail-chart .chart-plot-background {
+    -fx-background-color: #FAFCF6;
+}
+
+.detail-chart .chart-series-line {
+    -fx-stroke: #5A9216;
+    -fx-stroke-width: 2.5;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+.detail-chart .chart-series-line-fill {
+    -fx-fill: rgba(90, 146, 22, 0.08);
+}
+
+/* Dấu chấm trên line */
+.detail-chart .chart-line-symbol {
+    -fx-background-color: #5A9216, #FFFFFF;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 8, 6;
+    -fx-padding: 6;
+}
+
+.detail-chart .axis {
+    -fx-tick-label-fill: #6B7D6F;
+    -fx-font-size: 11px;
+    -fx-font-family: "Inter", "Segoe UI", sans-serif;
+}
+
+.detail-chart .axis-label {
+    -fx-text-fill: #3F4E44;
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+    -fx-font-family: "Space Grotesk", "Inter", "Segoe UI", sans-serif;
+}
+
+.detail-chart .axis-tick-mark {
+    -fx-stroke: #D4DDD5;
+}
+
+.detail-chart .chart-vertical-grid-lines {
+    -fx-stroke: #E8EDE9;
+    -fx-stroke-dash-array: 4 4;
+}
+
+.detail-chart .chart-horizontal-grid-lines {
+    -fx-stroke: #E8EDE9;
+    -fx-stroke-dash-array: 4 4;
+}
+
+.detail-chart .chart-alternative-row-fill {
+    -fx-fill: transparent;
+}
+
+.detail-chart .chart-alternative-column-fill {
+    -fx-fill: transparent;
+}
+
+/* Legend */
+.detail-chart .chart-legend {
+    -fx-background-color: transparent;
+}
+
+.detail-chart .chart-legend-item {
+    -fx-text-fill: #5C6B5E;
+    -fx-font-size: 11px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   AUCTION DETAIL — Premium Green Theme
+   Color Palette:
+     Primary:    #516631 / #2E7D32
+     Accent:     #4CAF50 / #7CB342
+     Background: #FAFBF7 / #F1F8E9
+     Text:       #2D3328 / #5D6154
+     Status:     bg #E8F5E9, text #1B5E20
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Root Container ── */
+.auction-detail-root {
+    -fx-background-color: #FAFBF7;
+    -fx-padding: 16 24 24 24;
+}
+
+/* ── Image Card (Left Column) ── */
+.auction-image-card {
+    -fx-background-color: #FCFDFB;
+    -fx-background-radius: 16;
+    -fx-padding: 20;
+    -fx-border-color: #E1E4D4;
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.12), 15, 0, 0, 4);
+}
+
+.auction-image-box {
+    -fx-background-color: #F1F8E9;
+    -fx-background-radius: 12;
+    -fx-border-color: #D5E2C8;
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+}
+
+.auction-product-name-left {
+    -fx-font-family: "Space Grotesk", "Inter", "Segoe UI", sans-serif;
+    -fx-font-size: 16px;
+    -fx-font-weight: 700;
+    -fx-text-fill: #2D3328;
+    -fx-line-spacing: -0.3px;
+    -fx-padding: 8 0 0 0;
+}
+
+/* ── Auto-Bid Control Panel (Left Column) ── */
+.auction-autobid-panel {
+    -fx-background-color: linear-gradient(to bottom, #F1F8E9, #E8F5E9);
+    -fx-background-radius: 16;
+    -fx-padding: 20;
+    -fx-border-color: #C8DFB8;
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.12), 15, 0, 0, 4);
+}
+
+.auction-autobid-header {
+    -fx-font-family: "Space Grotesk", "Inter", "Segoe UI", sans-serif;
+    -fx-font-size: 15px;
+    -fx-font-weight: 700;
+    -fx-text-fill: #1B5E20;
+    -fx-letter-spacing: 0.5px;
+}
+
+.auction-autobid-desc {
+    -fx-font-size: 12px;
+    -fx-text-fill: #3E6318;
+    -fx-line-spacing: 1px;
+}
+
+.auction-field-label {
+    -fx-font-family: "Inter", "Segoe UI", sans-serif;
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+    -fx-text-fill: #3E4F24;
+}
+
+.auction-input {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 8;
+    -fx-border-color: #C8DFB8;
+    -fx-border-radius: 8;
+    -fx-border-width: 1.5;
+    -fx-padding: 10 14;
+    -fx-font-size: 14px;
+    -fx-prompt-text-fill: #8FA87A;
+    -fx-text-fill: #2D3328;
+}
+
+.auction-input:focused {
+    -fx-border-color: #516631;
+    -fx-border-width: 2;
+    -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.2), 8, 0, 0, 2);
+}
+
+.auction-autobid-btn {
+    -fx-background-color: linear-gradient(to bottom, #5B7337, #516631);
+    -fx-text-fill: #FFFFFF;
+    -fx-font-family: "Inter", "Segoe UI", sans-serif;
+    -fx-font-size: 14px;
+    -fx-font-weight: 700;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-cursor: hand;
+    -fx-padding: 10 20;
+    -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.3), 8, 0, 0, 3);
+}
+
+.auction-autobid-btn:hover {
+    -fx-background-color: linear-gradient(to bottom, #67823E, #5B7337);
+    -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.45), 14, 0, 0, 5);
+}
+
+.auction-autobid-btn:pressed {
+    -fx-background-color: linear-gradient(to bottom, #4A5C2C, #3E5026);
+}
+
+.auction-autobid-msg {
+    -fx-font-size: 11px;
+    -fx-text-fill: #2E7D32;
+    -fx-font-style: italic;
+}
+
+/* ── Price & Status Header (Right Column) ── */
+.auction-price-header {
+    -fx-background-color: #FCFDFB;
+    -fx-background-radius: 16;
+    -fx-padding: 20 24;
+    -fx-border-color: #E1E4D4;
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.12), 15, 0, 0, 4);
+}
+
+.auction-status-live {
+    -fx-font-family: "Inter", "Segoe UI", sans-serif;
+    -fx-font-size: 13px;
+    -fx-font-weight: 700;
+    -fx-text-fill: #1B5E20;
+    -fx-background-color: #E8F5E9;
+    -fx-background-radius: 20;
+    -fx-padding: 6 16;
+    -fx-effect: dropshadow(gaussian, rgba(46,125,50,0.15), 6, 0, 0, 2);
+}
+
+.auction-bid-count-badge {
+    -fx-font-family: "Inter", "Segoe UI", sans-serif;
+    -fx-font-size: 13px;
+    -fx-font-weight: 600;
+    -fx-text-fill: #3E4F24;
+    -fx-background-color: #EBF3E3;
+    -fx-background-radius: 20;
+    -fx-padding: 6 14;
+}
+
+.auction-price-subtitle {
+    -fx-font-family: "Inter", "Segoe UI", sans-serif;
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+    -fx-text-fill: #5D6154;
+    -fx-letter-spacing: 1px;
+}
+
+.auction-price-hero {
+    -fx-font-family: "Space Grotesk", "Inter", "Segoe UI", sans-serif;
+    -fx-font-size: 36px;
+    -fx-font-weight: 800;
+    -fx-text-fill: #2E7D32;
+    -fx-line-spacing: -1px;
+    -fx-effect: dropshadow(gaussian, rgba(46,125,50,0.15), 6, 0, 0, 2);
+}
+
+/* ── Chart Card (Right Column) ── */
+.auction-chart-card {
+    -fx-background-color: #FCFDFB;
+    -fx-background-radius: 16;
+    -fx-padding: 20;
+    -fx-border-color: #E1E4D4;
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.12), 15, 0, 0, 4);
+}
+
+.auction-section-header {
+    -fx-font-family: "Space Grotesk", "Inter", "Segoe UI", sans-serif;
+    -fx-font-size: 15px;
+    -fx-font-weight: 700;
+    -fx-text-fill: #2D3328;
+}
+
+.auction-chart {
+    -fx-background-color: transparent;
+    -fx-create-symbols: false;
+}
+
+.auction-chart .chart-plot-background {
+    -fx-background-color: #F9FBF6;
+    -fx-background-radius: 8;
+}
+
+.auction-chart .chart-series-line {
+    -fx-stroke: #4CAF50;
+    -fx-stroke-width: 2.5;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+.auction-chart .chart-line-symbol {
+    -fx-background-color: #2E7D32, #FFFFFF;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 8, 6;
+    -fx-padding: 5;
+}
+
+.auction-chart .chart-vertical-grid-lines {
+    -fx-stroke: #E1E4D4;
+    -fx-stroke-dash-array: 4 4;
+}
+
+.auction-chart .chart-horizontal-grid-lines {
+    -fx-stroke: #E1E4D4;
+    -fx-stroke-dash-array: 4 4;
+}
+
+.auction-chart .chart-alternative-row-fill {
+    -fx-fill: transparent;
+}
+
+.auction-chart .chart-alternative-column-fill {
+    -fx-fill: transparent;
+}
+
+.auction-chart .chart-legend {
+    -fx-background-color: transparent;
+}
+
+.auction-chart .axis {
+    -fx-tick-label-fill: #5D6154;
+    -fx-font-size: 11px;
+    -fx-font-family: "Inter", "Segoe UI", sans-serif;
+}
+
+.auction-chart .axis-label {
+    -fx-text-fill: #3E4F24;
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+}
+
+/* ── Bid History Table (Right Column) ── */
+.auction-table-card {
+    -fx-background-color: #FCFDFB;
+    -fx-background-radius: 16;
+    -fx-padding: 20;
+    -fx-border-color: #E1E4D4;
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.12), 15, 0, 0, 4);
+}
+
+.auction-bid-table {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-table-cell-border-color: transparent;
+    -fx-padding: 0;
+}
+
+.auction-bid-table .filler {
+    -fx-background-color: transparent;
+}
+
+.auction-bid-table .column-header-background {
+    -fx-background-color: #EBF3E3;
+    -fx-background-radius: 8 8 0 0;
+}
+
+.auction-bid-table .column-header-background .filler {
+    -fx-background-color: #EBF3E3;
+}
+
+.auction-bid-table .column-header {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 10 8;
+}
+
+.auction-bid-table .column-header .label {
+    -fx-font-family: "Inter", "Segoe UI", sans-serif;
+    -fx-font-size: 12px;
+    -fx-font-weight: 700;
+    -fx-text-fill: #3E4F24;
+    -fx-letter-spacing: 0.3px;
+}
+
+.auction-bid-table .table-row-cell {
+    -fx-background-color: transparent;
+    -fx-border-color: #EBF3E3;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 4 0;
+}
+
+.auction-bid-table .table-row-cell:odd {
+    -fx-background-color: #F9FBF6;
+}
+
+.auction-bid-table .table-row-cell:selected {
+    -fx-background-color: #E8F5E9;
+}
+
+.auction-bid-table .table-row-cell:selected .text {
+    -fx-fill: #1B5E20;
+}
+
+.auction-bid-table .table-cell {
+    -fx-padding: 10 8;
+    -fx-font-size: 13px;
+    -fx-text-fill: #2D3328;
+}
+
+.auction-bid-table .table-row-cell .text {
+    -fx-fill: #2D3328;
 }

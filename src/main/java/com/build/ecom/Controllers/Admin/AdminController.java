@@ -66,7 +66,7 @@ public class AdminController implements Initializable {
     // ---- Reports Elements ----
     @FXML private TableView<Auction> reportsTable;
     @FXML private TableColumn<Auction, String> colRepId, colRepProduct, colRepSeller, colRepCurrentPrice, colRepStatus;
-    @FXML private Label repTotalRevenue, repCommission, repSoldCount, repAvgPrice;
+    @FXML private Label repTotalRevenue, repSoldCount, repAvgPrice;
 
     // ---- Settings Elements ----
     @FXML private TextField setAppNameField;
@@ -400,6 +400,7 @@ public class AdminController implements Initializable {
             case "ACTIVE"    -> "🟢 Đang diễn ra";
             case "ENDED"     -> "⚫ Kết thúc";
             case "SOLD"      -> "✅ Đã bán";
+            case "FINISHED"  -> "✅ Đã bán";
             case "CANCELLED" -> "❌ Đã hủy";
             default -> s;
         };
@@ -438,7 +439,9 @@ public class AdminController implements Initializable {
                                     || (p.getSellerName() != null && p.getSellerName().toLowerCase().contains(low)))
                             .toList();
                 }
-                     } catch (Exception e) {
+                final List<Product> finalList = list;
+                javafx.application.Platform.runLater(() -> productsTable.setItems(FXCollections.observableArrayList(finalList)));
+            } catch (Exception e) {
                 e.printStackTrace();
             }
         }).start();
@@ -455,9 +458,9 @@ public class AdminController implements Initializable {
             try {
                 List<Auction> list = ServiceProvider.getProductService().getAllAuctions();
                 
-                // Calculate SOLD metrics
+                // Calculate SOLD metrics (bao gồm FINISHED có winner)
                 List<Auction> soldAuctions = list.stream()
-                        .filter(a -> "SOLD".equals(a.getStatus()))
+                        .filter(a -> "SOLD".equals(a.getStatus()) || ("FINISHED".equals(a.getStatus()) && a.getWinnerId() != null))
                         .toList();
                 
                 double totalVolume = soldAuctions.stream()
@@ -469,7 +472,6 @@ public class AdminController implements Initializable {
 
                 javafx.application.Platform.runLater(() -> {
                     repTotalRevenue.setText(currencyFmt.format((long) totalVolume) + "đ");
-                    repCommission.setText(currencyFmt.format((long) commission) + "đ");
                     repSoldCount.setText(String.valueOf(soldCount));
                     repAvgPrice.setText(currencyFmt.format((long) avgPrice) + "đ");
                     reportsTable.setItems(FXCollections.observableArrayList(soldAuctions));

@@ -68,7 +68,26 @@ public class SocketUserService implements IUserService {
     public List<User> getAllUsers() throws SQLException {
         Response response = socketClient.sendRequest(new Request(ServerConstants.ACTION_GET_USERS, null));
         if (response.isSuccess()) {
-            return mapper.convertValue(response.getData(), new TypeReference<List<User>>() {});
+            // Deserialize thủ công vì User là abstract class, Jackson không thể instantiate trực tiếp
+            List<Map<String, Object>> rawList = mapper.convertValue(response.getData(), new TypeReference<List<Map<String, Object>>>() {});
+            List<User> users = new java.util.ArrayList<>();
+            for (Map<String, Object> userMap : rawList) {
+                Role r = Role.fromString((String) userMap.get("role"));
+                int id = ((Number) userMap.get("id")).intValue();
+                String name = (String) userMap.get("name");
+                String emailVal = (String) userMap.get("email");
+                Status status = Status.fromString((String) userMap.get("status"));
+                String createdAt = (String) userMap.getOrDefault("createdAt", "");
+
+                User u = switch (r) {
+                    case ADMIN  -> new Admin(id, name, emailVal, status);
+                    case SELLER -> new Seller(id, name, emailVal, status);
+                    default     -> new Bidder(id, name, emailVal, status);
+                };
+                u.setCreatedAt(createdAt);
+                users.add(u);
+            }
+            return users;
         }
         throw new SQLException(response.getMessage());
     }

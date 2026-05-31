@@ -12,8 +12,10 @@ import com.build.ecom.server.exception.AuctionNotFoundException;
 import com.build.ecom.server.exception.InvalidBidException;
 
 import java.sql.*;
+import java.text.NumberFormat;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -27,6 +29,7 @@ public class BidHandler {
     // Lock per auction để tránh lost update (concurrent bidding an toàn)
     private final Map<Integer, ReentrantLock> auctionLocks = new ConcurrentHashMap<>();
     private final AutoBidHandler autoBidHandler = new AutoBidHandler();
+    private final NumberFormat fmt = NumberFormat.getInstance(new Locale("vi", "VN"));
 
     private ReentrantLock getLockForAuction(int auctionId) {
         return auctionLocks.computeIfAbsent(auctionId, k -> new ReentrantLock());
@@ -198,6 +201,14 @@ public class BidHandler {
 
                 boolean isBuyNow = buyNowPrice > 0 && amount >= buyNowPrice;
 
+                int sellerId = 0;
+                try (PreparedStatement getSeller = conn.prepareStatement(
+                        "SELECT seller_id FROM auctions WHERE id=?")) {
+                    getSeller.setInt(1, auctionId);
+                    ResultSet sellerRs = getSeller.executeQuery();
+                    if (sellerRs.next()) sellerId = sellerRs.getInt("seller_id");
+                }
+
                 if (isBuyNow) {
                     // Mua ngay: cập nhật status='SOLD', winner_id
                     try (PreparedStatement soldUpdate = conn.prepareStatement(
@@ -207,16 +218,17 @@ public class BidHandler {
                         soldUpdate.executeUpdate();
                     }
 
+                    // Cộng tiền vào ví seller (trừ 10% phí sàn)
+                    double commission = amount * 0.10;
+                    double sellerAmount = amount - commission;
+                    if (sellerId > 0) {
+                        addToWallet(conn, sellerId, sellerAmount,
+                                "Nhận tiền bán đấu giá #" + auctionId + " (trừ phí sàn " + fmt.format((long) commission) + "đ)");
+                    }
+
                     // Tạo order
                     try (PreparedStatement createOrder = conn.prepareStatement(
                             "INSERT INTO orders (auction_id, buyer_id, seller_id, final_price, status) VALUES (?,?,?,?,?)")) {
-                        int sellerId = 0;
-                        try (PreparedStatement getSeller = conn.prepareStatement(
-                                "SELECT seller_id FROM auctions WHERE id=?")) {
-                            getSeller.setInt(1, auctionId);
-                            ResultSet sellerRs = getSeller.executeQuery();
-                            if (sellerRs.next()) sellerId = sellerRs.getInt("seller_id");
-                        }
                         createOrder.setInt(1, auctionId);
                         createOrder.setInt(2, bidderId);
                         createOrder.setInt(3, sellerId);
@@ -364,6 +376,31 @@ public class BidHandler {
                 "INSERT INTO wallet_transactions (user_id, type, amount, description) VALUES (?,?,?,?)");
         log.setInt(1, userId);
         log.setString(2, "REFUND");
+        log.setDouble(3, amount);
+        log.setString(4, desc);
+        log.executeUpdate();
+    }
+
+    private void addToWallet(Connection conn, int userId, double amount, String desc) throws SQLException {
+        // Tạo ví nếu chưa có
+        PreparedStatement check = conn.prepareStatement("SELECT balance FROM wallets WHERE user_id=?");
+        check.setInt(1, userId);
+        ResultSet rs = check.executeQuery();
+        if (!rs.next()) {
+            PreparedStatement create = conn.prepareStatement("INSERT INTO wallets (user_id, balance) VALUES (?, 0)");
+            create.setInt(1, userId);
+            create.executeUpdate();
+        }
+
+        PreparedStatement ps = conn.prepareStatement("UPDATE wallets SET balance = balance + ? WHERE user_id=?");
+        ps.setDouble(1, amount);
+        ps.setInt(2, userId);
+        ps.executeUpdate();
+
+        PreparedStatement log = conn.prepareStatement(
+                "INSERT INTO wallet_transactions (user_id, type, amount, description) VALUES (?,?,?,?)");
+        log.setInt(1, userId);
+        log.setString(2, "SALE_INCOME");
         log.setDouble(3, amount);
         log.setString(4, desc);
         log.executeUpdate();

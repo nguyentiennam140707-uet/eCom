@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.geometry.*?>
+
+<!-- Active Bids - Các phiên đang đặt giá (bids đang winning) -->
+<VBox spacing="20" xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.build.ecom.Controllers.Client.Bidder.ActiveBidsController">
+
+    <Label text="⚡ Các phiên đang đặt giá" style="-fx-font-size:20px; -fx-font-weight:bold; -fx-text-fill:#27302A;"/>
+
+    <VBox styleClass="card" VBox.vgrow="ALWAYS" spacing="12">
+        <HBox alignment="CENTER_LEFT" spacing="16">
+            <Label text="Bạn đang dẫn đầu trong các phiên đấu giá:" styleClass="section-label"/>
+        </HBox>
+        <TableView fx:id="activeBidsTable" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colAuctionId" text="ID" prefWidth="60"/>
+                <TableColumn fx:id="colProductName" text="Sản phẩm" prefWidth="240"/>
+                <TableColumn fx:id="colCurrentPrice" text="Giá hiện tại" prefWidth="140"/>
+                <TableColumn fx:id="colStatus" text="Trạng thái" prefWidth="120"/>
+                <TableColumn fx:id="colEndTime" text="Kết thúc" prefWidth="160"/>
+            </columns>
+            <placeholder>
+                <Label text="⚡ Bạn chưa đặt giá trong phiên nào.\nHãy tìm sản phẩm yêu thích và bắt đầu đấu giá!"
+                       style="-fx-text-fill:#8A958C; -fx-font-size:14px; -fx-padding:20;" wrapText="true" />
+            </placeholder>
+        </TableView>
+    </VBox>
+
+</VBox>

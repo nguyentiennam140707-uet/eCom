@@ -11,7 +11,7 @@
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.build.ecom.Controllers.Client.Seller.SellerController"
             stylesheets="@../../../Styles/style.css"
-            style="-fx-background-color:#FAFBF7;">
+            style="-fx-background-color:transparent;">
 
     <!-- Sidebar -->
     <left>
@@ -45,7 +45,7 @@
     <!-- Content -->
     <center>
         <ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" style="-fx-background-color:transparent; -fx-background:transparent;">
-            <StackPane fx:id="sellerContent" style="-fx-padding:28; -fx-background-color:#FDFDF9;">
+            <StackPane fx:id="sellerContent" style="-fx-padding:28; -fx-background-color: transparent; -fx-background-image: url('../../../Images/bg-gradient.jpg'); -fx-background-size: cover; -fx-background-repeat: no-repeat; -fx-background-position: center;">
                 <!-- Seller Dashboard inline -->
                 <VBox fx:id="dashboardContent" spacing="24">
                     <Label text="📊 Tổng quan bán hàng" styleClass="section-title"/>

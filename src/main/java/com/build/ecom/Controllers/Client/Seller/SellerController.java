@@ -57,7 +57,8 @@ public class SellerController implements Initializable {
                 int sellerId = SessionService.getCurrentUser().getId();
                 List<Auction> all  = ServiceProvider.getProductService().getAuctionsBySellerAndStatus(sellerId, "ALL");
                 List<Auction> active = all.stream().filter(a -> "ACTIVE".equals(a.getStatus())).toList();
-                List<Auction> sold   = all.stream().filter(a -> "SOLD".equals(a.getStatus())).toList();
+                // Bao gồm cả SOLD và FINISHED có winner (đã bán thành công)
+                List<Auction> sold   = all.stream().filter(a -> "SOLD".equals(a.getStatus()) || ("FINISHED".equals(a.getStatus()) && a.getWinnerId() != null)).toList();
                 double revenue = sold.stream().mapToDouble(Auction::getCurrentPrice).sum();
 
                 javafx.application.Platform.runLater(() -> {
@@ -113,6 +114,7 @@ public class SellerController implements Initializable {
             case "ACTIVE"    -> "🟢 Đang diễn ra";
             case "ENDED"     -> "⚫ Kết thúc";
             case "SOLD"      -> "✅ Đã bán";
+            case "FINISHED"  -> "✅ Đã bán";
             case "CANCELLED" -> "❌ Đã hủy";
             default -> s;
         };

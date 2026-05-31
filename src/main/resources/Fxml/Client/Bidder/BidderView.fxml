@@ -7,7 +7,7 @@
 <?import javafx.geometry.Insets?>
 
 <!-- Bidder main view with sidebar navigation -->
-<BorderPane style="-fx-background-color:#FAFBF7;" stylesheets="@../../../Styles/style.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.build.ecom.Controllers.Client.Bidder.BidderController">
+<BorderPane style="-fx-background-color:transparent;" stylesheets="@../../../Styles/style.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.build.ecom.Controllers.Client.Bidder.BidderController">
 
     <!-- Sidebar -->
     <left>
@@ -31,7 +31,7 @@
     <!-- Content -->
     <center>
         <ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" style="-fx-background-color:transparent; -fx-background:transparent;">
-            <StackPane fx:id="bidderContent" style="-fx-padding:28; -fx-background-color:#FDFDF9;">
+            <StackPane fx:id="bidderContent" style="-fx-padding:28; -fx-background-color: transparent; -fx-background-image: url('../../../Images/bg-gradient.jpg'); -fx-background-size: cover; -fx-background-repeat: no-repeat; -fx-background-position: center;">
             </StackPane>
         </ScrollPane>
     </center>

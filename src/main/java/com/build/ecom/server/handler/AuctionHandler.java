@@ -202,7 +202,7 @@ public class AuctionHandler {
             stats.put("auctionCount", rs3.next() ? rs3.getInt(1) : 0);
 
             ResultSet rs4 = st.executeQuery(
-                    "SELECT COALESCE(SUM(current_price),0) FROM auctions WHERE status='SOLD'");
+                    "SELECT COALESCE(SUM(current_price),0) FROM auctions WHERE status='SOLD' OR (status='FINISHED' AND winner_id IS NOT NULL)");
             stats.put("totalRevenue", rs4.next() ? rs4.getDouble(1) : 0);
 
             return Response.ok("Stats retrieved", stats);

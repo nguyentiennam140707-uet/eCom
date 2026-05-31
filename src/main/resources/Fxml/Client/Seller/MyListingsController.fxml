@@ -10,25 +10,13 @@
       fx:controller="com.build.ecom.Controllers.Client.Seller.MyListingsController"
       stylesheets="@../../../Styles/style.css"
       spacing="16"
-      style="-fx-background-color:#FAFBF7; -fx-padding:0;">
+      style="-fx-background-color:transparent; -fx-padding:0;">
 
     <HBox alignment="CENTER_LEFT" spacing="16">
         <Label text="📦 Danh sách sản phẩm rao bán" styleClass="section-title"/>
         <Region HBox.hgrow="ALWAYS"/>
         <Button text="➕ Tạo mới" styleClass="btn-primary"
                 onAction="#showCreateAuction"/>
-    </HBox>
-
-    <!-- Filter Tabs -->
-    <HBox styleClass="tab-selector-box" spacing="0" prefWidth="400">
-        <Button text="Tất cả" styleClass="tab-selector-btn, tab-selector-btn-active"
-                onAction="#filterAll" prefWidth="100"/>
-        <Button text="Đang hoạt động" styleClass="tab-selector-btn"
-                onAction="#filterActive" prefWidth="130"/>
-        <Button text="Đã kết thúc" styleClass="tab-selector-btn"
-                onAction="#filterEnded" prefWidth="110"/>
-        <Button text="Đã bán" styleClass="tab-selector-btn"
-                onAction="#filterSold" prefWidth="80"/>
     </HBox>
 
     <VBox styleClass="card" VBox.vgrow="ALWAYS" spacing="0">
@@ -43,6 +31,10 @@
                 <TableColumn fx:id="colListStatus" text="Trạng thái" prefWidth="110"/>
                 <TableColumn fx:id="colListActions" text="Thao tác" prefWidth="140"/>
             </columns>
+            <placeholder>
+                <Label text="📦 Bạn chưa rao bán gì cả.\nHãy tạo phiên đấu giá đầu tiên!"
+                       style="-fx-text-fill:#8A958C; -fx-font-size:14px; -fx-padding:20;" wrapText="true"/>
+            </placeholder>
         </TableView>
     </VBox>
 

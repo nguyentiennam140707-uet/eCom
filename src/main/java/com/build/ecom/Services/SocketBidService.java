@@ -81,7 +81,7 @@ public class SocketBidService implements IBidService {
         data.put("bidderId", bidderId);
         Response response = socketClient.sendRequest(new Request(ServerConstants.ACTION_GET_BIDS_BIDDER, data));
         if (response.isSuccess()) {
-            return mapper.convertValue(response.getData(), new TypeReference<List<Bid>>() {});
+            return parseBidList(response.getData());
         }
         throw new SQLException(response.getMessage());
     }
@@ -92,9 +92,48 @@ public class SocketBidService implements IBidService {
         data.put("auctionId", auctionId);
         Response response = socketClient.sendRequest(new Request(ServerConstants.ACTION_GET_BIDS_AUCTION, data));
         if (response.isSuccess()) {
-            return mapper.convertValue(response.getData(), new TypeReference<List<Bid>>() {});
+            return parseBidList(response.getData());
         }
         throw new SQLException(response.getMessage());
+    }
+
+    /**
+     * Parse thủ công List<Map> -> List<Bid> để tránh lỗi Jackson deserialize
+     * cho các field như LocalDateTime bidTime, boolean isWinning.
+     */
+    private List<Bid> parseBidList(Object rawData) {
+        List<Map<String, Object>> rawList = mapper.convertValue(rawData, new TypeReference<List<Map<String, Object>>>() {});
+        List<Bid> bids = new java.util.ArrayList<>();
+        for (Map<String, Object> m : rawList) {
+            Bid bid = new Bid();
+            bid.setId(((Number) m.getOrDefault("id", 0)).intValue());
+            bid.setAuctionId(((Number) m.getOrDefault("auctionId", 0)).intValue());
+            bid.setBidderId(((Number) m.getOrDefault("bidderId", 0)).intValue());
+            bid.setBidderName((String) m.getOrDefault("bidderName", ""));
+            bid.setAmount(((Number) m.getOrDefault("amount", 0)).doubleValue());
+            bid.setProductName((String) m.getOrDefault("productName", ""));
+
+            // Parse bidTime từ String -> LocalDateTime
+            String bidTimeStr = (String) m.getOrDefault("bidTime", "");
+            if (bidTimeStr != null && !bidTimeStr.isEmpty()) {
+                try {
+                    bid.setBidTime(LocalDateTime.parse(bidTimeStr.replace(" ", "T")));
+                } catch (Exception e) {
+                    bid.setBidTime(LocalDateTime.now());
+                }
+            }
+
+            // Parse isWinning (server trả về key "isWinning" dạng Boolean)
+            Object winningObj = m.get("isWinning");
+            if (winningObj instanceof Boolean) {
+                bid.setWinning((Boolean) winningObj);
+            } else if (winningObj instanceof Number) {
+                bid.setWinning(((Number) winningObj).intValue() == 1);
+            }
+
+            bids.add(bid);
+        }
+        return bids;
     }
 
     @Override
