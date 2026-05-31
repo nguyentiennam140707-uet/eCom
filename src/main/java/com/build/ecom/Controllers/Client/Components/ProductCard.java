@@ -76,7 +76,7 @@ public class ProductCard implements Initializable {
 
     @Override
     public void initialize(URL url, ResourceBundle rb) {
-        // dữ liệu được inject qua setAuction() sau khi load FXML
+        // Chỗ này khởi tạo FXML thôi, tí data sẽ được bơm qua hàm setAuction() sau nha
     }
 
     /**
@@ -91,13 +91,13 @@ public class ProductCard implements Initializable {
     }
 
     /**
-     * Subscribe to broadcasts so this card's price label updates
-     * the moment any client places a bid on this auction.
+     * Đăng ký nghe ngóng realtime để khi có ông nào bid phát là 
+     * cập nhật giá mới lên giao diện của card ngay và luôn.
      */
     private void subscribeRealtimeUpdates() {
         if (!ServiceProvider.isSocketMode()) return;
 
-        // Register as a viewer for this auction to receive broadcasts
+        // Báo cho server biết là mình đang ngó nghiêng phiên này để hóng event
         Map<String, Object> reqData = new HashMap<>();
         reqData.put("auctionId", auction.getId());
         SocketClient.getInstance().sendRequestAsync(new Request(ServerConstants.ACTION_VIEW_AUCTION, reqData));
@@ -116,13 +116,13 @@ public class ProductCard implements Initializable {
                 double amount = ((Number) bidData.get("amount")).doubleValue();
                 
                 Platform.runLater(() -> {
-                    // Update model and labels on FX thread
+                    // Cập nhật lại model với nhãn trên FX thread cho đỡ lỗi luồng giao diện
                     auction.setCurrentPrice(amount);
                     auction.setBidCount(auction.getBidCount() + 1);
                     priceLabel.setText(formatVnd(amount));
                     bidCountLabel.setText(auction.getBidCount() + " bid");
 
-                    // Xử lý gia hạn Anti-sniping
+                    // Chống bắn tỉa (Anti-sniping) phút chót, tự động gia hạn thêm giờ
                     if (bidData.containsKey("extended") && (Boolean) bidData.get("extended")) {
                         String newEndTimeStr = (String) bidData.get("newEndTime");
                         if (newEndTimeStr != null) {
@@ -132,7 +132,7 @@ public class ProductCard implements Initializable {
                     }
                 });
             } else if (ServerConstants.BROADCAST_AUCTION_END.equals(response.getAction())) {
-                // Auction kết thúc (SOLD hoặc ENDED)
+                // Phiên đấu giá này xong rồi (bán xong hoặc hết giờ)
                 Map<String, Object> endData = (Map<String, Object>) response.getData();
                 if (endData == null) return;
                 int endedAuctionId = ((Number) endData.get("auctionId")).intValue();
@@ -151,30 +151,30 @@ public class ProductCard implements Initializable {
     // ── Render ───────────────────────────────────────────────────────────────
 
     private void render() {
-        // Emoji + status
+        // Vẽ icon emoji với trạng thái ra màn hình
         emojiLabel.setText(auction.getCategoryEmoji());
         loadProductImage(auction.getImagePath());
         applyStatusBadge(auction.getStatus());
 
-        // Tên sản phẩm
+        // Đổ tên sản phẩm
         productNameLabel.setText(auction.getProductName());
 
-        // Danh mục
+        // Đổ tên danh mục
         categoryLabel.setText(auction.getCategory() != null ? auction.getCategory() : "—");
 
-        // Tình trạng (condition lấy từ product – auction ko có, dùng placeholder)
+        // Tình trạng hàng hoá (auction ko có sẵn trường này nên tạm gán cứng nha)
         conditionLabel.setText("Đang đấu giá");
 
-        // Người bán
+        // Thông tin người bán
         sellerLabel.setText("👤 " + (auction.getSellerName() != null ? auction.getSellerName() : "—"));
 
-        // Giá hiện tại
+        // Giá hiện tại của con hàng
         priceLabel.setText(formatVnd(auction.getCurrentPrice()));
 
-        // Số lượt bid
+        // Tổng số lượt bid từ trước tới giờ
         bidCountLabel.setText(auction.getBidCount() + " bid");
 
-        // Giá mua ngay
+        // Giá hốt luôn không cần đấu (Buy Now)
         if (auction.getBuyNowPrice() > 0) {
             buyNowLabel.setText("⚡ Mua ngay: " + formatVnd(auction.getBuyNowPrice()));
             buyNowBtn.setVisible(true);
@@ -185,7 +185,7 @@ public class ProductCard implements Initializable {
             buyNowBtn.setManaged(false);
         }
 
-        // Disable nếu không còn ACTIVE
+        // Phiên mà ko còn ACTIVE nữa thì tắt hết nút bấm đi cho lành
         boolean active = auction.isActive();
         bidBtn.setDisable(!active);
         buyNowBtn.setDisable(!active);
@@ -231,7 +231,7 @@ public class ProductCard implements Initializable {
         countdown = new Timeline(new KeyFrame(Duration.seconds(1), e -> tickCountdown()));
         countdown.setCycleCount(Timeline.INDEFINITE);
         countdown.play();
-        tickCountdown(); // render ngay lần đầu
+        tickCountdown(); // Đập phát chạy thử luôn cho nóng
     }
 
     private void tickCountdown() {
@@ -257,7 +257,7 @@ public class ProductCard implements Initializable {
             text = String.format("%02d:%02d:%02d", h, m, s);
         }
 
-        // Đổi màu khi < 1 giờ
+        // Còn dưới 1 tiếng thì chuyển sang màu đỏ nhấp nháy cho người dùng cuống lên
         if (h == 0) {
             timerLabel.setStyle("-fx-font-size:12px;-fx-text-fill:#CC3300;-fx-font-weight:bold;");
         } else {
@@ -299,7 +299,7 @@ public class ProductCard implements Initializable {
         }
     }
 
-    // ── Actions ──────────────────────────────────────────────────────────────
+    // ── Xử lý hành động người dùng ──────────────────────────────────────────────────────────────
 
     @FXML
     private void handleBid() {
@@ -380,7 +380,7 @@ public class ProductCard implements Initializable {
                     Platform.runLater(() -> {
                         showAlert(Alert.AlertType.INFORMATION, "Mua thành công!",
                                 "Chúc mừng! Bạn đã mua \u201c" + auction.getProductName() + "\u201d với giá " + formatVnd(price) + ".");
-                        // Ẩn card khỏi danh sách đấu giá
+                        // Xoá con card này đi vì hàng đã bay
                         hideCard();
                         if (onAuctionSold != null) onAuctionSold.run();
                     });
@@ -402,23 +402,23 @@ public class ProductCard implements Initializable {
             ProductDetailController controller = loader.getController();
             controller.setAuction(this.auction);
 
-            // Tìm StackPane bidderContent từ scene graph để chuyển trang
+            // Lần mò cái StackPane 'bidderContent' từ cây giao diện để đè trang chi tiết lên
             Node source = (Node) event.getSource();
             StackPane bidderContent = findBidderContent(source);
             if (bidderContent != null) {
-                // Lưu nội dung hiện tại để quay lại
+                // Cất lại cái trang danh sách hiện tại để tí quay lại
                 ObservableList<Node> previousContent = FXCollections.observableArrayList(bidderContent.getChildren());
 
-                // Load trang chi tiết vào bidderContent
+                // Đè giao diện chi tiết sản phẩm lên màn hình
                 bidderContent.getChildren().setAll(detailView);
 
-                // Gán callback quay lại
+                // Cài nút quay lại
                 controller.setOnBack(() -> {
                     controller.cleanup();
                     bidderContent.getChildren().setAll(previousContent);
                 });
             } else {
-                // Fallback: mở popup nếu không tìm thấy bidderContent
+                // Ko tìm thấy thì chơi bài chữa cháy: mở hẳn một cái cửa sổ (Popup) mới toe
                 Stage stage = new Stage();
                 stage.initModality(Modality.APPLICATION_MODAL);
                 stage.setTitle("Chi tiết phiên đấu giá - " + auction.getProductName());

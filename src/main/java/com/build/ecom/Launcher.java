@@ -1,9 +1,9 @@
 package com.build.ecom;
 
 /**
- * Launcher class - entry point để tránh lỗi
+ * Class Launcher - cổng vào (entry point) để né cái lỗi vớ vẩn
  * "JavaFX runtime components are missing"
- * khi chạy từ IDE hoặc java -jar
+ * lúc ae chạy trực tiếp từ IDE hay file jar.
  */
 public class Launcher {
     public static void main(String[] args) {

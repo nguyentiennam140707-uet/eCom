@@ -20,13 +20,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * Xử lý các request liên quan đến Bid.
- * Áp dụng ReentrantLock per-auction để tránh race condition khi nhiều bidder cùng bid.
- * Broadcast realtime khi có bid mới.
+ * Bộ xử lý các request liên quan đến đặt giá (Bid).
+ * Chơi quả ReentrantLock theo từng phiên đấu giá (per-auction) để tránh đè data (race condition) lúc ae cùng lao vào bid giật giật.
+ * Có broadcast realtime luôn khi có bid mới tinh.
  */
 public class BidHandler {
 
-    // Lock per auction để tránh lost update (concurrent bidding an toàn)
+    // Lock riêng cho mỗi phiên đấu giá để né vụ đè dữ liệu (lost update), bidding song song bao an toàn
     private final Map<Integer, ReentrantLock> auctionLocks = new ConcurrentHashMap<>();
     private final AutoBidHandler autoBidHandler = new AutoBidHandler();
     private final NumberFormat fmt = NumberFormat.getInstance(new Locale("vi", "VN"));
@@ -36,9 +36,9 @@ public class BidHandler {
     }
 
     /**
-     * PLACE_BID: đặt giá cho auction.
-     * Thread-safe: sử dụng ReentrantLock per auction + DB transaction.
-     * Sau khi bid thành công, broadcast BID_UPDATE cho tất cả client đang xem auction.
+     * PLACE_BID: Đặt giá thầu cho một phiên.
+     * Đã làm thread-safe siêu an toàn bằng ReentrantLock per auction và chơi quả DB transaction.
+     * Xong xuôi thì hét lên (broadcast) BID_UPDATE cho cả lũ đang xem cùng biết.
      */
     public Response placeBid(Request request, ClientSession session) {
         Map<String, Object> data = request.getData();
@@ -50,14 +50,14 @@ public class BidHandler {
         ReentrantLock lock = getLockForAuction(auctionId);
         lock.lock();
         try (Connection conn = DatabaseManager.getConnection()) {
-            conn.setAutoCommit(false); // Bắt đầu transaction
+            conn.setAutoCommit(false); // Bắt đầu giao dịch (transaction)
 
             try {
-                // 1. Kiểm tra auction tồn tại và đang active
+                // 1. Check xem phiên đấu giá này có tồn tại và đang chạy ko cái đã
                 PreparedStatement ps = conn.prepareStatement(
                         "SELECT current_price, min_increment, end_time, status FROM auctions WHERE id=?"
                 );
-                // Note: SQLite không hỗ trợ FOR UPDATE. ReentrantLock per-auction đã đảm bảo an toàn.
+                // Lưu ý: Con hàng SQLite cùi bắp ko hỗ trợ SELECT FOR UPDATE. Dùng ReentrantLock gánh còng lưng rồi nha.
                 ps.setInt(1, auctionId);
                 ResultSet rs = ps.executeQuery();
 
@@ -71,7 +71,7 @@ public class BidHandler {
                 String status = rs.getString("status");
                 String endTimeStr = rs.getString("end_time");
 
-                // 2. Kiểm tra người bán không được bid sản phẩm của chính mình
+                // 2. Tự biên tự diễn tự mua hàng của mình à? Cút ngay ko cho tự thổi giá nhé!
                 PreparedStatement psSeller = conn.prepareStatement(
                         "SELECT seller_id FROM auctions WHERE id=?"
                 );
@@ -85,7 +85,7 @@ public class BidHandler {
                     }
                 }
 
-                // 3. Kiểm tra auction còn active
+                // 3. Check trạng thái xem có còn ACTIVE ko
                 if (!"ACTIVE".equals(status)) {
                     conn.rollback();
                     throw new AuctionClosedException("Auction #" + auctionId + " is not active (status: " + status + ")");
@@ -98,14 +98,14 @@ public class BidHandler {
                     return Response.error("Auction has ended");
                 }
 
-                // Logic Anti-sniping: nếu thời gian còn lại < 2 phút (120 giây)
+                // Quả logic Anti-sniping (chống bắn tỉa phút chót): nếu còn dưới 2 phút (120s) thì tự gia hạn thêm
                 boolean extended = false;
                 LocalDateTime newEndTime = endTime;
                 java.time.Duration duration = java.time.Duration.between(now, endTime);
                 if (duration.toSeconds() < 120) {
                     newEndTime = endTime.plusMinutes(3);
                     extended = true;
-                    // Cập nhật end_time mới vào cơ sở dữ liệu
+                    // Bơm giờ mới (end_time) vào DB luôn
                     String newEndTimeStr = newEndTime.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
                     try (PreparedStatement updateEndTime = conn.prepareStatement(
                             "UPDATE auctions SET end_time = ? WHERE id = ?"
@@ -117,21 +117,21 @@ public class BidHandler {
                     System.out.println("[Anti-Sniping] Gia hạn thêm 3 phút cho auction ID: " + auctionId);
                 }
 
-                // 3. Kiểm tra giá hợp lệ
+                // 3. Check xem giá bid mới có hợp lệ (lớn hơn giá hiện tại + bước giá tối thiểu) ko
                 double minBid = currentPrice + Math.max(minIncrement, 1);
                 if (amount < minBid) {
                     conn.rollback();
                     throw new InvalidBidException("Bid amount " + amount + " is below minimum " + minBid);
                 }
 
-                // 3.5. Kiểm tra ví tiền
+                // 3.5. Check xem ví còn tiền ko, nghèo thì ko cho đú nhé
                 double walletBalance = getWalletBalance(conn, bidderId);
                 if (walletBalance < amount) {
                     conn.rollback();
                     throw new InvalidBidException("Số dư ví không đủ. Cần " + amount + "đ nhưng chỉ có " + walletBalance + "đ");
                 }
 
-                // Hoàn tiền cho bidder đang winning (nếu có)
+                // Trả lại tiền cọc cho ông đang giữ top cũ (bị outbid tội nghiệp)
                 double refundAmount = currentPrice; // giá hiện tại = số tiền bidder trước đang giữ
                 if (refundAmount > 0) {
                     try (PreparedStatement getWinner = conn.prepareStatement(
@@ -147,10 +147,10 @@ public class BidHandler {
                     }
                 }
 
-                // Trừ tiền từ ví của bidder hiện tại
+                // Trừ tiền cọc của ông thần bid hiện tại cái đã
                 deductFromWallet(conn, bidderId, amount, "Đặt giá " + amount + "đ cho phiên đấu giá #" + auctionId);
 
-                // 4. Insert bid
+                // 4. Nhét bản ghi bid mới vào DB
                 String bidderNameToUse = bidderName != null ? bidderName : "Bidder";
                 PreparedStatement insertBid = conn.prepareStatement(
                         "INSERT INTO bids (auction_id, bidder_id, bidder_name, amount) VALUES (?,?,?,?)"
@@ -161,14 +161,14 @@ public class BidHandler {
                 insertBid.setDouble(4, amount);
                 insertBid.executeUpdate();
 
-                // 5. Cập nhật tất cả bid trước đó là không winning
+                // 5. Đánh dấu mấy quả bid trước đó là tạch (không winning nữa)
                 PreparedStatement updatePrevBids = conn.prepareStatement(
                         "UPDATE bids SET is_winning = 0 WHERE auction_id = ? AND is_winning = 1"
                 );
                 updatePrevBids.setInt(1, auctionId);
                 updatePrevBids.executeUpdate();
 
-                // 6. Đặt bid mới là winning
+                // 6. Set quả bid mới toanh này làm winning (top 1)
                 PreparedStatement updateNewBid = conn.prepareStatement(
                         "UPDATE bids SET is_winning = 1 WHERE auction_id = ? AND bidder_id = ? AND amount = ?"
                 );
@@ -177,7 +177,7 @@ public class BidHandler {
                 updateNewBid.setDouble(3, amount);
                 updateNewBid.executeUpdate();
 
-                // 7. Cập nhật auction: current_price, bid_count
+                // 7. Cập nhật lại thông tin phiên: đẩy giá hiện tại lên, tăng bộ đếm lượt bid
                 PreparedStatement updateAuction = conn.prepareStatement(
                         "UPDATE auctions SET current_price=?, bid_count = bid_count + 1 WHERE id=?"
                 );
@@ -185,10 +185,10 @@ public class BidHandler {
                 updateAuction.setInt(2, auctionId);
                 updateAuction.executeUpdate();
 
-                // 7.5. Xử lý auto-bids (TRƯỚC khi commit để dùng chung transaction)
+                // 7.5. Xử lý auto-bids (phải đấm TRƯỚC khi commit để ôm chung transaction cho an toàn)
                 autoBidHandler.processAutoBids(conn, auctionId, amount, bidderId);
 
-                // 7.6. Kiểm tra Buy Now: nếu amount >= buy_now_price và buy_now_price > 0
+                // 7.6. Check quả mua đứt (Buy Now): nếu bid bằng hoặc to hơn giá mua đứt
                 double buyNowPrice = 0;
                 try (PreparedStatement getBuyNow = conn.prepareStatement(
                         "SELECT buy_now_price FROM auctions WHERE id=?")) {
@@ -210,7 +210,7 @@ public class BidHandler {
                 }
 
                 if (isBuyNow) {
-                    // Mua ngay: cập nhật status='SOLD', winner_id
+                    // Chốt đơn mua đứt luôn: set trạng thái thành SOLD, gán winner_id
                     try (PreparedStatement soldUpdate = conn.prepareStatement(
                             "UPDATE auctions SET status='SOLD', winner_id=? WHERE id=?")) {
                         soldUpdate.setInt(1, bidderId);
@@ -218,7 +218,7 @@ public class BidHandler {
                         soldUpdate.executeUpdate();
                     }
 
-                    // Cộng tiền vào ví seller (trừ 10% phí sàn)
+                    // Bơm tiền cho người bán (đớp 10% phí sàn nhé ae)
                     double commission = amount * 0.10;
                     double sellerAmount = amount - commission;
                     if (sellerId > 0) {
@@ -226,7 +226,7 @@ public class BidHandler {
                                 "Nhận tiền bán đấu giá #" + auctionId + " (trừ phí sàn " + fmt.format((long) commission) + "đ)");
                     }
 
-                    // Tạo order
+                    // Lên đơn hàng (order) mới tinh
                     try (PreparedStatement createOrder = conn.prepareStatement(
                             "INSERT INTO orders (auction_id, buyer_id, seller_id, final_price, status) VALUES (?,?,?,?,?)")) {
                         createOrder.setInt(1, auctionId);
@@ -260,7 +260,7 @@ public class BidHandler {
                     endResponse.setAction(ServerConstants.BROADCAST_AUCTION_END);
                     ClientConnectionManager.getInstance().broadcastToAll(endResponse);
                 } else {
-                    // Broadcast bid update bình thường
+                    // Bắn tín hiệu update bid như bình thường cho ae xem cùng biết
                     Response broadcastResponse = new Response(true, "New bid placed", bidData);
                     broadcastResponse.setAction(ServerConstants.BROADCAST_BID_UPDATE);
                     ClientConnectionManager.getInstance().broadcastToAuctionViewers(auctionId, broadcastResponse);
