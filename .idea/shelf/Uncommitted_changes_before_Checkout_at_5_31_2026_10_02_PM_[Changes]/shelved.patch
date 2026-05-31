@@ -1,0 +1,142 @@
+Index: run.bat
+===================================================================
+diff --git a/run.bat b/run.bat
+deleted file mode 100644
+--- a/run.bat	(revision 7b0c72053e3daa1274e29ddf6e839a50b03de45d)
++++ /dev/null	(revision 7b0c72053e3daa1274e29ddf6e839a50b03de45d)
+@@ -1,21 +0,0 @@
+-@echo off
+-set JAVA_HOME=C:\Program Files\Java\jdk-25.0.2
+-cd /d "%~dp0"
+-
+-echo ========================================
+-echo    eCom - Auction System
+-echo ========================================
+-echo.
+-echo Starting application...
+-echo.
+-
+-java --add-opens javafx.graphics/com.sun.javafx.application=ALL-UNNAMED ^
+-     --add-opens javafx.controls/com.sun.javafx.scene.control=ALL-UNNAMED ^
+-     --add-opens javafx.fxml/com.sun.javafx.fxml=ALL-UNNAMED ^
+-     --add-exports javafx.graphics/com.sun.javafx.application=ALL-UNNAMED ^
+-     --add-exports javafx.controls/com.sun.javafx.scene.control=ALL-UNNAMED ^
+-     --add-exports javafx.fxml/com.sun.javafx.fxml=ALL-UNNAMED ^
+-     --add-exports javafx.base/com.sun.javafx.event=ALL-UNNAMED ^
+-     -jar eCom-1.0-SNAPSHOT-shaded.jar
+-
+-pause
+\ No newline at end of file
+Index: pom.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+><?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n<project xmlns=\"http://maven.apache.org/POM/4.0.0\"\r\n         xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n         xsi:schemaLocation=\"http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd\">\r\n    <modelVersion>4.0.0</modelVersion>\r\n\r\n    <groupId>com.build</groupId>\r\n    <artifactId>eCom</artifactId>\r\n    <version>1.0-SNAPSHOT</version>\r\n    <name>eCom - Online Auction System</name>\r\n\r\n    <!-- ═══════════════════════════════════════════════════ -->\r\n    <!-- PROPERTIES                                         -->\r\n    <!-- ═══════════════════════════════════════════════════ -->\r\n    <properties>\r\n        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>\r\n        <maven.compiler.source>21</maven.compiler.source>\r\n        <maven.compiler.target>21</maven.compiler.target>\r\n\r\n        <!-- Dependency versions -->\r\n        <javafx.version>21.0.6</javafx.version>\r\n        <jackson.version>2.17.0</jackson.version>\r\n        <sqlite.version>3.45.1.0</sqlite.version>\r\n        <junit.version>5.12.1</junit.version>\r\n        <controlsfx.version>11.2.1</controlsfx.version>\r\n    </properties>\r\n\r\n    <!-- ═══════════════════════════════════════════════════ -->\r\n    <!-- DEPENDENCY MANAGEMENT (shared across modules)      -->\r\n    <!-- ═══════════════════════════════════════════════════ -->\r\n    <dependencyManagement>\r\n        <dependencies>\r\n            <!-- ── Internal modules ── -->\r\n            <dependency>\r\n                <groupId>com.build</groupId>\r\n                <artifactId>eCom-common</artifactId>\r\n                <version>${project.version}</version>\r\n            </dependency>\r\n\r\n            <!-- ── Jackson JSON ── -->\r\n            <dependency>\r\n                <groupId>com.fasterxml.jackson.core</groupId>\r\n                <artifactId>jackson-databind</artifactId>\r\n                <version>${jackson.version}</version>\r\n            </dependency>\r\n            <dependency>\r\n                <groupId>com.fasterxml.jackson.datatype</groupId>\r\n                <artifactId>jackson-datatype-jsr310</artifactId>\r\n                <version>${jackson.version}</version>\r\n            </dependency>\r\n\r\n            <!-- ── JavaFX ── -->\r\n            <dependency>\r\n                <groupId>org.openjfx</groupId>\r\n                <artifactId>javafx-controls</artifactId>\r\n                <version>${javafx.version}</version>\r\n            </dependency>\r\n            <dependency>\r\n                <groupId>org.openjfx</groupId>\r\n                <artifactId>javafx-fxml</artifactId>\r\n                <version>${javafx.version}</version>\r\n            </dependency>\r\n            <dependency>\r\n                <groupId>org.openjfx</groupId>\r\n                <artifactId>javafx-web</artifactId>\r\n                <version>${javafx.version}</version>\r\n            </dependency>\r\n            <dependency>\r\n                <groupId>org.openjfx</groupId>\r\n                <artifactId>javafx-swing</artifactId>\r\n                <version>${javafx.version}</version>\r\n            </dependency>\r\n\r\n            <!-- ── ControlsFX & friends ── -->\r\n            <dependency>\r\n                <groupId>org.controlsfx</groupId>\r\n                <artifactId>controlsfx</artifactId>\r\n                <version>${controlsfx.version}</version>\r\n            </dependency>\r\n            <dependency>\r\n                <groupId>com.dlsc.formsfx</groupId>\r\n                <artifactId>formsfx-core</artifactId>\r\n                <version>11.6.0</version>\r\n                <exclusions>\r\n                    <exclusion>\r\n                        <groupId>org.openjfx</groupId>\r\n                        <artifactId>*</artifactId>\r\n                    </exclusion>\r\n                </exclusions>\r\n            </dependency>\r\n            <dependency>\r\n                <groupId>net.synedra</groupId>\r\n                <artifactId>validatorfx</artifactId>\r\n                <version>0.6.1</version>\r\n                <exclusions>\r\n                    <exclusion>\r\n                        <groupId>org.openjfx</groupId>\r\n                        <artifactId>*</artifactId>\r\n                    </exclusion>\r\n                </exclusions>\r\n            </dependency>\r\n            <dependency>\r\n                <groupId>org.kordamp.ikonli</groupId>\r\n                <artifactId>ikonli-javafx</artifactId>\r\n                <version>12.3.1</version>\r\n            </dependency>\r\n            <dependency>\r\n                <groupId>org.kordamp.ikonli</groupId>\r\n                <artifactId>ikonli-fontawesome5-pack</artifactId>\r\n                <version>12.3.1</version>\r\n            </dependency>\r\n            <dependency>\r\n                <groupId>eu.hansolo</groupId>\r\n                <artifactId>tilesfx</artifactId>\r\n                <version>21.0.9</version>\r\n                <exclusions>\r\n                    <exclusion>\r\n                        <groupId>org.openjfx</groupId>\r\n                        <artifactId>*</artifactId>\r\n                    </exclusion>\r\n                </exclusions>\r\n            </dependency>\r\n\r\n            <!-- ── SQLite JDBC ── -->\r\n            <dependency>\r\n                <groupId>org.xerial</groupId>\r\n                <artifactId>sqlite-jdbc</artifactId>\r\n                <version>${sqlite.version}</version>\r\n            </dependency>\r\n\r\n            <!-- ── Testing ── -->\r\n            <dependency>\r\n                <groupId>org.junit.jupiter</groupId>\r\n                <artifactId>junit-jupiter-api</artifactId>\r\n                <version>${junit.version}</version>\r\n                <scope>test</scope>\r\n            </dependency>\r\n            <dependency>\r\n                <groupId>org.junit.jupiter</groupId>\r\n                <artifactId>junit-jupiter-engine</artifactId>\r\n                <version>${junit.version}</version>\r\n                <scope>test</scope>\r\n            </dependency>\r\n        </dependencies>\r\n    </dependencyManagement>\r\n\r\n    <dependencies>\r\n        <!-- ── Jackson JSON ── -->\r\n        <dependency>\r\n            <groupId>com.fasterxml.jackson.core</groupId>\r\n            <artifactId>jackson-databind</artifactId>\r\n        </dependency>\r\n        <dependency>\r\n            <groupId>com.fasterxml.jackson.datatype</groupId>\r\n            <artifactId>jackson-datatype-jsr310</artifactId>\r\n        </dependency>\r\n\r\n        <!-- ── JavaFX ── -->\r\n        <dependency>\r\n            <groupId>org.openjfx</groupId>\r\n            <artifactId>javafx-controls</artifactId>\r\n        </dependency>\r\n        <dependency>\r\n            <groupId>org.openjfx</groupId>\r\n            <artifactId>javafx-fxml</artifactId>\r\n        </dependency>\r\n        <dependency>\r\n            <groupId>org.openjfx</groupId>\r\n            <artifactId>javafx-web</artifactId>\r\n        </dependency>\r\n        <dependency>\r\n            <groupId>org.openjfx</groupId>\r\n            <artifactId>javafx-swing</artifactId>\r\n        </dependency>\r\n\r\n        <!-- ── ControlsFX ── -->\r\n        <dependency>\r\n            <groupId>org.controlsfx</groupId>\r\n            <artifactId>controlsfx</artifactId>\r\n        </dependency>\r\n\r\n        <!-- ── Ikonli Icons ── -->\r\n        <dependency>\r\n            <groupId>org.kordamp.ikonli</groupId>\r\n            <artifactId>ikonli-javafx</artifactId>\r\n        </dependency>\r\n        <dependency>\r\n            <groupId>org.kordamp.ikonli</groupId>\r\n            <artifactId>ikonli-fontawesome5-pack</artifactId>\r\n        </dependency>\r\n\r\n        <!-- ── SQLite JDBC ── -->\r\n        <dependency>\r\n            <groupId>org.xerial</groupId>\r\n            <artifactId>sqlite-jdbc</artifactId>\r\n        </dependency>\r\n\r\n        <!-- ── SLF4J (required by sqlite-jdbc) ── -->\r\n        <dependency>\r\n            <groupId>org.slf4j</groupId>\r\n            <artifactId>slf4j-api</artifactId>\r\n            <version>1.7.36</version>\r\n        </dependency>\r\n        <dependency>\r\n            <groupId>org.slf4j</groupId>\r\n            <artifactId>slf4j-simple</artifactId>\r\n            <version>1.7.36</version>\r\n        </dependency>\r\n\r\n        <!-- ── Testing ── -->\r\n        <dependency>\r\n            <groupId>org.junit.jupiter</groupId>\r\n            <artifactId>junit-jupiter-api</artifactId>\r\n            <scope>test</scope>\r\n        </dependency>\r\n        <dependency>\r\n            <groupId>org.junit.jupiter</groupId>\r\n            <artifactId>junit-jupiter-engine</artifactId>\r\n            <scope>test</scope>\r\n        </dependency>\r\n    </dependencies>\r\n\r\n    <!-- ═══════════════════════════════════════════════════ -->\r\n    <!-- BUILD CONFIG                                       -->\r\n    <!-- ═══════════════════════════════════════════════════ -->\r\n    <build>\r\n        <plugins>\r\n            <plugin>\r\n                <groupId>org.apache.maven.plugins</groupId>\r\n                <artifactId>maven-compiler-plugin</artifactId>\r\n                <version>3.13.0</version>\r\n                <configuration>\r\n                    <source>21</source>\r\n                    <target>21</target>\r\n                </configuration>\r\n            </plugin>\r\n            <plugin>\r\n                <groupId>org.apache.maven.plugins</groupId>\r\n                <artifactId>maven-surefire-plugin</artifactId>\r\n                <version>3.2.5</version>\r\n            </plugin>\r\n            <plugin>\r\n                <groupId>org.openjfx</groupId>\r\n                <artifactId>javafx-maven-plugin</artifactId>\r\n                <version>0.0.8</version>\r\n                <configuration>\r\n                    <mainClass>com.build.ecom.client.ClientApp</mainClass>\r\n                </configuration>\r\n            </plugin>\r\n            <plugin>\r\n                <groupId>org.codehaus.mojo</groupId>\r\n                <artifactId>exec-maven-plugin</artifactId>\r\n                <version>3.1.0</version>\r\n            </plugin>\r\n            <!-- maven-shade-plugin: Tạo fat JAR với tất cả dependencies -->\r\n            <plugin>\r\n                <groupId>org.apache.maven.plugins</groupId>\r\n                <artifactId>maven-shade-plugin</artifactId>\r\n                <version>3.6.0</version>\r\n                <executions>\r\n                    <execution>\r\n                        <phase>package</phase>\r\n                        <goals>\r\n                            <goal>shade</goal>\r\n                        </goals>\r\n                        <configuration>\r\n                            <shadedArtifactAttached>true</shadedArtifactAttached>\r\n                            <shadedClassifierName>shaded</shadedClassifierName>\r\n                            <createDependencyReducedPom>false</createDependencyReducedPom>\r\n                            <transformers>\r\n                                <transformer implementation=\"org.apache.maven.plugins.shade.resource.ManifestResourceTransformer\">\r\n                                    <mainClass>com.build.ecom.client.ClientApp</mainClass>\r\n                                    <manifestEntries>\r\n                                        <Multi-Release>true</Multi-Release>\r\n                                    </manifestEntries>\r\n                                </transformer>\r\n                                <transformer implementation=\"org.apache.maven.plugins.shade.resource.ServicesResourceTransformer\"/>\r\n                            </transformers>\r\n                            <filters>\r\n                                <filter>\r\n                                    <artifact>*:*</artifact>\r\n                                    <excludes>\r\n                                        <exclude>META-INF/*.SF</exclude>\r\n                                        <exclude>META-INF/*.DSA</exclude>\r\n                                        <exclude>META-INF/*.RSA</exclude>\r\n                                    </excludes>\r\n                                </filter>\r\n                            </filters>\r\n                        </configuration>\r\n                    </execution>\r\n                </executions>\r\n            </plugin>\r\n        </plugins>\r\n    </build>\r\n</project>
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/pom.xml b/pom.xml
+--- a/pom.xml	(revision 7b0c72053e3daa1274e29ddf6e839a50b03de45d)
++++ b/pom.xml	(date 1780239707890)
+@@ -244,6 +244,7 @@
+                 <artifactId>javafx-maven-plugin</artifactId>
+                 <version>0.0.8</version>
+                 <configuration>
++                    <!-- Dùng ClientApp để tự động chạy chế độ Socket (Client-Server) khi dùng javafx:run -->
+                     <mainClass>com.build.ecom.client.ClientApp</mainClass>
+                 </configuration>
+             </plugin>
+@@ -251,44 +252,6 @@
+                 <groupId>org.codehaus.mojo</groupId>
+                 <artifactId>exec-maven-plugin</artifactId>
+                 <version>3.1.0</version>
+-            </plugin>
+-            <!-- maven-shade-plugin: Tạo fat JAR với tất cả dependencies -->
+-            <plugin>
+-                <groupId>org.apache.maven.plugins</groupId>
+-                <artifactId>maven-shade-plugin</artifactId>
+-                <version>3.6.0</version>
+-                <executions>
+-                    <execution>
+-                        <phase>package</phase>
+-                        <goals>
+-                            <goal>shade</goal>
+-                        </goals>
+-                        <configuration>
+-                            <shadedArtifactAttached>true</shadedArtifactAttached>
+-                            <shadedClassifierName>shaded</shadedClassifierName>
+-                            <createDependencyReducedPom>false</createDependencyReducedPom>
+-                            <transformers>
+-                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+-                                    <mainClass>com.build.ecom.client.ClientApp</mainClass>
+-                                    <manifestEntries>
+-                                        <Multi-Release>true</Multi-Release>
+-                                    </manifestEntries>
+-                                </transformer>
+-                                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+-                            </transformers>
+-                            <filters>
+-                                <filter>
+-                                    <artifact>*:*</artifact>
+-                                    <excludes>
+-                                        <exclude>META-INF/*.SF</exclude>
+-                                        <exclude>META-INF/*.DSA</exclude>
+-                                        <exclude>META-INF/*.RSA</exclude>
+-                                    </excludes>
+-                                </filter>
+-                            </filters>
+-                        </configuration>
+-                    </execution>
+-                </executions>
+             </plugin>
+         </plugins>
+     </build>
+Index: run-client.bat
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>@echo off\r\nset JAVA_HOME=C:\\Program Files\\Java\\jdk-25.0.2\r\ncd /d \"%~dp0\"\r\n\r\necho ========================================\r\necho    eCom - Auction Client\r\necho ========================================\r\necho.\r\n\r\nif not exist \"eCom-1.0-SNAPSHOT-shaded.jar\" (\r\n    echo Fat JAR not found. Building...\r\n    call mvnw.cmd clean package -DskipTests -q\r\n    if %ERRORLEVEL% neq 0 (\r\n        echo BUILD FAILED!\r\n        pause\r\n        exit /b 1\r\n    )\r\n    echo Build successful!\r\n    echo.\r\n)\r\n\r\necho Starting Client...\r\necho.\r\n\r\njava --add-opens javafx.graphics/com.sun.javafx.application=ALL-UNNAMED ^\r\n     --add-opens javafx.controls/com.sun.javafx.scene.control=ALL-UNNAMED ^\r\n     --add-opens javafx.fxml/com.sun.javafx.fxml=ALL-UNNAMED ^\r\n     --add-exports javafx.graphics/com.sun.javafx.application=ALL-UNNAMED ^\r\n     --add-exports javafx.controls/com.sun.javafx.scene.control=ALL-UNNAMED ^\r\n     --add-exports javafx.fxml/com.sun.javafx.fxml=ALL-UNNAMED ^\r\n     --add-exports javafx.base/com.sun.javafx.event=ALL-UNNAMED ^\r\n     -jar eCom-1.0-SNAPSHOT-shaded.jar\r\n\r\npause
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/run-client.bat b/run-client.bat
+--- a/run-client.bat	(revision 7b0c72053e3daa1274e29ddf6e839a50b03de45d)
++++ b/run-client.bat	(date 1780239707921)
+@@ -7,28 +7,18 @@
+ echo ========================================
+ echo.
+ 
+-if not exist "eCom-1.0-SNAPSHOT-shaded.jar" (
+-    echo Fat JAR not found. Building...
+-    call mvnw.cmd clean package -DskipTests -q
+-    if %ERRORLEVEL% neq 0 (
+-        echo BUILD FAILED!
+-        pause
+-        exit /b 1
+-    )
+-    echo Build successful!
+-    echo.
+-)
+-
++echo Building project...
++call mvnw.cmd clean compile -q
++if %ERRORLEVEL% neq 0 (
++    echo BUILD FAILED!
++    pause
++    exit /b 1
++)
++echo Build successful!
++echo.
+ echo Starting Client...
+ echo.
+ 
+-java --add-opens javafx.graphics/com.sun.javafx.application=ALL-UNNAMED ^
+-     --add-opens javafx.controls/com.sun.javafx.scene.control=ALL-UNNAMED ^
+-     --add-opens javafx.fxml/com.sun.javafx.fxml=ALL-UNNAMED ^
+-     --add-exports javafx.graphics/com.sun.javafx.application=ALL-UNNAMED ^
+-     --add-exports javafx.controls/com.sun.javafx.scene.control=ALL-UNNAMED ^
+-     --add-exports javafx.fxml/com.sun.javafx.fxml=ALL-UNNAMED ^
+-     --add-exports javafx.base/com.sun.javafx.event=ALL-UNNAMED ^
+-     -jar eCom-1.0-SNAPSHOT-shaded.jar
++call mvnw.cmd javafx:run -q
+ 
+ pause
+\ No newline at end of file
