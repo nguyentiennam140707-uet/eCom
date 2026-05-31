@@ -64,6 +64,12 @@ class BidHandlerTest {
                 testBidderId = rs.getInt("id");
             }
 
+            // Khởi tạo ví cho test bidder
+            st.executeUpdate("""
+                INSERT OR REPLACE INTO wallets (user_id, balance)
+                VALUES (%d, 1000000.0)
+            """.formatted(testBidderId));
+
             // Tạo test seller
             st.executeUpdate("""
                 INSERT OR IGNORE INTO users (name, email, password, role, status)
@@ -418,6 +424,8 @@ class BidHandlerTest {
         try (Connection conn = DatabaseManager.getConnection();
              Statement st = conn.createStatement()) {
             st.executeUpdate("DELETE FROM bids WHERE bidder_id=" + testBidderId);
+            st.executeUpdate("DELETE FROM wallets WHERE user_id=" + testBidderId);
+            st.executeUpdate("DELETE FROM wallet_transactions WHERE user_id=" + testBidderId);
             st.executeUpdate("DELETE FROM auctions WHERE product_id IN (SELECT id FROM products WHERE seller_id IN (SELECT id FROM users WHERE email='testseller@test.com'))");
             st.executeUpdate("DELETE FROM products WHERE seller_id IN (SELECT id FROM users WHERE email='testseller@test.com')");
             st.executeUpdate("DELETE FROM users WHERE email IN ('testbidder@test.com', 'testseller@test.com')");
