@@ -68,7 +68,25 @@ public class SocketUserService implements IUserService {
     public List<User> getAllUsers() throws SQLException {
         Response response = socketClient.sendRequest(new Request(ServerConstants.ACTION_GET_USERS, null));
         if (response.isSuccess()) {
-            return mapper.convertValue(response.getData(), new TypeReference<List<User>>() {});
+            List<Map<String, Object>> list = mapper.convertValue(response.getData(), new TypeReference<List<Map<String, Object>>>() {});
+            List<User> users = new java.util.ArrayList<>();
+            for (Map<String, Object> userMap : list) {
+                Role r = Role.fromString((String) userMap.get("role"));
+                int id = ((Number) userMap.get("id")).intValue();
+                String name = (String) userMap.get("name");
+                String emailVal = (String) userMap.get("email");
+                Status status = Status.fromString((String) userMap.get("status"));
+                String createdAt = (String) userMap.get("createdAt");
+                
+                User u = switch (r) {
+                    case ADMIN  -> new Admin(id, name, emailVal, status);
+                    case SELLER -> new Seller(id, name, emailVal, status);
+                    default     -> new Bidder(id, name, emailVal, status);
+                };
+                if (createdAt != null) u.setCreatedAt(createdAt);
+                users.add(u);
+            }
+            return users;
         }
         throw new SQLException(response.getMessage());
     }
@@ -100,5 +118,20 @@ public class SocketUserService implements IUserService {
             return ((Number) stats.get("userCount")).intValue();
         }
         throw new SQLException(response.getMessage());
+    }
+
+    @Override
+    public Map<String, String> getSystemConfigs() throws SQLException {
+        Response response = socketClient.sendRequest(new Request("GET_SYSTEM_CONFIGS", null));
+        if (response.isSuccess()) {
+            return mapper.convertValue(response.getData(), new TypeReference<Map<String, String>>() {});
+        }
+        throw new SQLException(response.getMessage());
+    }
+
+    @Override
+    public boolean saveSystemConfigs(Map<String, String> configs) throws SQLException {
+        Response response = socketClient.sendRequest(new Request("SAVE_SYSTEM_CONFIGS", (Map) configs));
+        return response.isSuccess();
     }
 }

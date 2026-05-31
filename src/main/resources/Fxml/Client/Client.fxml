@@ -17,7 +17,7 @@
 
     <!-- TOP NAVIGATION BAR -->
     <top>
-        <HBox alignment="CENTER_LEFT" prefHeight="64" spacing="20" styleClass="topbar">
+        <HBox fx:id="topbar" alignment="CENTER_LEFT" prefHeight="64" spacing="20" styleClass="topbar">
             <!-- Logo -->
             <HBox alignment="CENTER_LEFT" spacing="8">
                 <ImageView fitHeight="32" fitWidth="32" preserveRatio="true" smooth="true">
@@ -32,16 +32,16 @@
             <Region HBox.hgrow="ALWAYS" />
 
             <!-- Nav buttons -->
-            <Button onAction="#goHome" styleClass="btn-link" text="Trang chủ" style="-fx-font-weight: 700; -fx-text-fill: #27302A;" />
-            <Button onAction="#showBidder" styleClass="btn-link" text="Đấu giá" style="-fx-text-fill: #5C6B5E;" />
-            <Button onAction="#showSeller" styleClass="btn-link" text="Bán hàng" style="-fx-text-fill: #5C6B5E;" />
+            <Button fx:id="btnHome" onAction="#goHome" styleClass="btn-link" text="Trang chủ" style="-fx-font-weight: 700; -fx-text-fill: #27302A;" />
+            <Button fx:id="btnBidder" onAction="#showBidder" styleClass="btn-link" text="Đấu giá" style="-fx-text-fill: #5C6B5E;" />
+            <Button fx:id="btnSeller" onAction="#showSeller" styleClass="btn-link" text="Bán hàng" style="-fx-text-fill: #5C6B5E;" />
 
             <Separator orientation="VERTICAL" prefHeight="30" />
 
             <!-- User info -->
             <Label fx:id="walletLabel" style="-fx-font-size:13px; -fx-font-weight:600; -fx-text-fill:#27302A;" text="💵 0đ" />
             <Label fx:id="userNameLabel" styleClass="muted-label" text="Tài khoản" style="-fx-text-fill: #5C6B5E; -fx-font-weight: 500;" />
-            <Button onAction="#handleLogout" style="-fx-font-size:12px; -fx-padding:6 14;" styleClass="btn-outline" text="Đăng xuất" />
+            <Button fx:id="btnLogout" onAction="#handleLogout" style="-fx-font-size:12px; -fx-padding:6 14;" styleClass="btn-outline" text="Đăng xuất" />
         </HBox>
     </top>
 

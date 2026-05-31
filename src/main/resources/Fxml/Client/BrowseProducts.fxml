@@ -33,7 +33,7 @@
     </HBox>
 
     <!-- ── Bộ lọc ── -->
-    <HBox spacing="12" alignment="CENTER_LEFT"
+    <FlowPane hgap="12" vgap="12" alignment="CENTER_LEFT"
           style="-fx-background-color: #FFFFFF; -fx-background-radius: 20;
                  -fx-padding: 12 16; -fx-border-color: rgba(81,102,49,0.08); -fx-border-width: 1; -fx-border-radius: 20;
                  -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.04), 10, 0, 0, 3);">
@@ -61,15 +61,13 @@
                          -fx-border-radius: 8; -fx-border-color: #CCCCCC;
                          -fx-border-width: 1.5;" />
 
-        <Region HBox.hgrow="ALWAYS" />
-
         <!-- Clear filter -->
         <Button text="✕ Xóa bộ lọc"
                 onAction="#handleClearFilter"
                 style="-fx-font-size: 12px; -fx-padding: 6 12;
                        -fx-background-color: transparent;
                        -fx-text-fill: #888888; -fx-cursor: hand;" />
-    </HBox>
+    </FlowPane>
 
     <!-- ── Lưới sản phẩm ── -->
     <ScrollPane fitToWidth="true"

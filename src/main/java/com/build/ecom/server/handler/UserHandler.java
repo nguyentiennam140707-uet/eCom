@@ -28,6 +28,10 @@ public class UserHandler {
             return Response.error("Missing email, password or role");
         }
 
+        if (!"ADMIN".equalsIgnoreCase(role) && isMaintenanceActive()) {
+            return Response.error("MAINTENANCE:" + getMaintenanceEndTime());
+        }
+
         String sql = "SELECT * FROM users WHERE email=? AND password=? AND role=? AND status='ACTIVE'";
         try (Connection conn = DatabaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -162,5 +166,85 @@ public class UserHandler {
                 "status", rs.getString("status"),
                 "createdAt", rs.getString("created_at") != null ? rs.getString("created_at") : ""
         );
+    }
+
+    public static boolean isMaintenanceActive() {
+        String sql = "SELECT value FROM system_config WHERE key_name = 'maintenance_enabled'";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ResultSet rs = ps.executeQuery();
+            if (rs.next() && "true".equalsIgnoreCase(rs.getString(1))) {
+                String timeSql = "SELECT value FROM system_config WHERE key_name = 'maintenance_end_time'";
+                try (PreparedStatement ps2 = conn.prepareStatement(timeSql)) {
+                    ResultSet rs2 = ps2.executeQuery();
+                    if (rs2.next()) {
+                        String endTimeStr = rs2.getString(1);
+                        if (endTimeStr != null && !endTimeStr.isBlank()) {
+                            try {
+                                java.time.LocalDateTime endTime = java.time.LocalDateTime.parse(
+                                    endTimeStr.replace(" ", "T")
+                                );
+                                return java.time.LocalDateTime.now().isBefore(endTime);
+                            } catch (Exception e) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+                return true;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
+    public static String getMaintenanceEndTime() {
+        String sql = "SELECT value FROM system_config WHERE key_name = 'maintenance_end_time'";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                return rs.getString(1);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return "";
+    }
+
+    public Response getSystemConfigs(Request request) {
+        String sql = "SELECT key_name, value FROM system_config";
+        try (Connection conn = DatabaseManager.getConnection();
+             Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            java.util.Map<String, String> configs = new java.util.HashMap<>();
+            while (rs.next()) {
+                configs.put(rs.getString("key_name"), rs.getString("value"));
+            }
+            return Response.ok("System configs retrieved", configs);
+        } catch (SQLException e) {
+            return Response.error("Database error: " + e.getMessage());
+        }
+    }
+
+    public Response saveSystemConfigs(Request request) {
+        Map<String, Object> data = request.getData();
+        if (data == null) {
+            return Response.error("Missing config data");
+        }
+        String sql = "INSERT OR REPLACE INTO system_config (key_name, value) VALUES (?, ?)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (Map.Entry<String, Object> entry : data.entrySet()) {
+                ps.setString(1, entry.getKey());
+                ps.setString(2, entry.getValue() != null ? entry.getValue().toString() : "");
+                ps.addBatch();
+            }
+            ps.executeBatch();
+            return Response.ok("System configs saved successfully");
+        } catch (SQLException e) {
+            return Response.error("Database error: " + e.getMessage());
+        }
     }
 }

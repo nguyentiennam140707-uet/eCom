@@ -12,4 +12,6 @@ public interface IUserService {
     boolean updateUserStatus(int userId, Status status) throws SQLException;
     boolean deleteUser(int userId) throws SQLException;
     int getUserCount() throws SQLException;
+    java.util.Map<String, String> getSystemConfigs() throws SQLException;
+    boolean saveSystemConfigs(java.util.Map<String, String> configs) throws SQLException;
 }

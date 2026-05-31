@@ -13,12 +13,12 @@
 
     <!-- LEFT SIDEBAR -->
     <left>
-        <VBox styleClass="sidebar" prefWidth="220">
+        <VBox fx:id="sidebar" styleClass="sidebar" prefWidth="220">
 
             <!-- Logo -->
             <VBox styleClass="sidebar-logo-box" alignment="CENTER">
-                <Label text="🏷️ eCom" styleClass="sidebar-logo"/>
-                <Label text="ADMIN PANEL" styleClass="muted-label"
+                <Label fx:id="sidebarLogo" text="🏷️ eCom" styleClass="sidebar-logo"/>
+                <Label fx:id="sidebarTagline" text="ADMIN PANEL" styleClass="muted-label"
                        style="-fx-font-size:10px; -fx-text-fill:#516631; -fx-font-weight: bold; -fx-letter-spacing: 1px;"/>
             </VBox>
 
@@ -44,7 +44,7 @@
                 <Button fx:id="btnSettings" text="⚙️  Cài đặt"
                         styleClass="sidebar-btn"
                         onAction="#showSettings" maxWidth="Infinity"/>
-                <Button text="🚪  Đăng xuất"
+                <Button fx:id="btnLogout" text="🚪  Đăng xuất"
                         styleClass="sidebar-btn"
                         onAction="#handleLogout" maxWidth="Infinity"
                         style="-fx-padding: 14 20 14 20;"/>
@@ -220,6 +220,10 @@
                         <Label text="Phiên thành công (SOLD)" styleClass="admin-stat-label"/>
                         <Label fx:id="repSoldCount" text="0" styleClass="admin-stat-num" style="-fx-text-fill: #F57F17;"/>
                     </VBox>
+                    <VBox styleClass="admin-stat-card" spacing="8" HBox.hgrow="ALWAYS" style="-fx-background-color: #FDF2F2;">
+                        <Label text="Hoa hồng thu được" styleClass="admin-stat-label"/>
+                        <Label fx:id="repCommission" text="0đ" styleClass="admin-stat-num" style="-fx-text-fill: #C62828;"/>
+                    </VBox>
                     <VBox styleClass="admin-stat-card" spacing="8" HBox.hgrow="ALWAYS" style="-fx-background-color: #EBF5FB;">
                         <Label text="Giá trị TB phiên bán" styleClass="admin-stat-label"/>
                         <Label fx:id="repAvgPrice" text="0đ" styleClass="admin-stat-num" style="-fx-text-fill: #0288D1;"/>
@@ -258,6 +262,11 @@
                     <HBox spacing="10" alignment="CENTER_LEFT">
                         <CheckBox fx:id="setMaintenanceCheck" text="Chế độ bảo trì hệ thống" styleClass="section-label" style="-fx-cursor: hand;"/>
                     </HBox>
+
+                    <VBox fx:id="maintenanceTimeBox" spacing="8" visible="false" managed="false">
+                        <Label text="Thời gian kết thúc bảo trì (yyyy-MM-dd HH:mm:ss)" styleClass="section-label"/>
+                        <TextField fx:id="setMaintenanceEndTimeField" promptText="2026-06-01 12:00:00" />
+                    </VBox>
 
                     <VBox spacing="8">
                         <Label text="Mức hoa hồng sàn (%)" styleClass="section-label"/>

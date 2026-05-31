@@ -103,7 +103,28 @@ public class SocketClient {
             writer.flush();
 
             // Chờ response với timeout 8 giây
-            return future.get(8, TimeUnit.SECONDS);
+            Response resp = future.get(8, TimeUnit.SECONDS);
+            if (!resp.isSuccess() && resp.getMessage() != null && resp.getMessage().startsWith("MAINTENANCE:")) {
+                String endTime = resp.getMessage().substring("MAINTENANCE:".length());
+                javafx.application.Platform.runLater(() -> {
+                    javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.INFORMATION);
+                    alert.setTitle("Hệ thống bảo trì");
+                    alert.setHeaderText("Hệ thống đang bảo trì");
+                    alert.setContentText("Hệ thống hiện đang được bảo trì để nâng cấp và cải thiện dịch vụ.\n" +
+                                       "Thời gian dự kiến hoàn tất: " + endTime + ".\n" +
+                                       "Vui lòng quay lại sau. Xin cảm ơn!");
+                    alert.getDialogPane().setStyle("-fx-font-family: 'Inter', 'Segoe UI', sans-serif;");
+                    alert.showAndWait();
+                    
+                    com.build.ecom.Services.SessionService.logout();
+                    try {
+                        com.build.ecom.Views.ViewFactory.getInstance().showLogin();
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                    }
+                });
+            }
+            return resp;
 
         } catch (TimeoutException e) {
             return Response.error("Kết nối mạng quá hạn (Timeout)");

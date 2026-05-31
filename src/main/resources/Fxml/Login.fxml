@@ -5,10 +5,10 @@
 <?import javafx.scene.image.*?>
 <?import javafx.geometry.Insets?>
 
-<HBox styleClass="login-split-container" stylesheets="@../Styles/style.css, @../Styles/login.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.build.ecom.Controllers.LoginController" prefHeight="760.0" prefWidth="1100.0">
+<HBox fx:id="rootContainer" styleClass="login-split-container" stylesheets="@../Styles/style.css, @../Styles/login.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.build.ecom.Controllers.LoginController" prefHeight="760.0" prefWidth="1100.0">
 
    <!-- LEFT PANEL: Illustration / Content -->
-   <VBox alignment="CENTER_LEFT" prefWidth="500.0" styleClass="login-left-panel" HBox.hgrow="ALWAYS" spacing="32">
+   <VBox fx:id="leftPanel" alignment="CENTER_LEFT" prefWidth="500.0" styleClass="login-left-panel" HBox.hgrow="ALWAYS" spacing="32">
       <padding>
          <Insets left="64.0" right="64.0" />
       </padding>

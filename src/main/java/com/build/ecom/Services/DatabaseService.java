@@ -134,6 +134,20 @@ public class DatabaseService {
                 )
             """);
 
+            // System config table
+            st.execute("""
+                CREATE TABLE IF NOT EXISTS system_config (
+                    key_name     TEXT PRIMARY KEY,
+                    value        TEXT
+                )
+            """);
+
+            st.execute("INSERT OR IGNORE INTO system_config (key_name, value) VALUES ('maintenance_enabled', 'false')");
+            st.execute("INSERT OR IGNORE INTO system_config (key_name, value) VALUES ('maintenance_end_time', '')");
+            st.execute("INSERT OR IGNORE INTO system_config (key_name, value) VALUES ('app_name', 'eCom Auction')");
+            st.execute("INSERT OR IGNORE INTO system_config (key_name, value) VALUES ('server_port', '9999')");
+            st.execute("INSERT OR IGNORE INTO system_config (key_name, value) VALUES ('commission_rate', '5%')");
+
             // Insert default admin if not exists
             st.execute("""
                 INSERT OR IGNORE INTO users (name, email, password, role, status)

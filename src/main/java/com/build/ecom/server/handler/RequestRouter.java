@@ -30,11 +30,24 @@ public class RequestRouter {
 
         System.out.println("[ROUTER] " + session.getClientId() + " → " + action);
 
+        // Check maintenance mode
+        if (UserHandler.isMaintenanceActive()) {
+            boolean isAdmin = "ADMIN".equals(session.getUserRole());
+            boolean isLoginAdmin = ServerConstants.ACTION_LOGIN.equals(action) && request.getData() != null && "ADMIN".equalsIgnoreCase((String) request.getData().get("role"));
+            boolean isMaintenanceAction = "SAVE_SYSTEM_CONFIGS".equals(action) || "GET_SYSTEM_CONFIGS".equals(action);
+            
+            if (!isAdmin && !isLoginAdmin && !isMaintenanceAction) {
+                return Response.error("MAINTENANCE:" + UserHandler.getMaintenanceEndTime());
+            }
+        }
+
         try {
             return switch (action) {
                 // ── Auth ──
                 case ServerConstants.ACTION_LOGIN    -> userHandler.login(request, session);
                 case ServerConstants.ACTION_REGISTER -> userHandler.register(request, session);
+                case "GET_SYSTEM_CONFIGS"            -> userHandler.getSystemConfigs(request);
+                case "SAVE_SYSTEM_CONFIGS"           -> userHandler.saveSystemConfigs(request);
 
                 // ── Users (Admin) ──
                 case ServerConstants.ACTION_GET_USERS    -> userHandler.getAllUsers(request);

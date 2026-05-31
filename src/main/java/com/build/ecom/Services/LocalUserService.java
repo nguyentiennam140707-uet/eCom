@@ -10,11 +10,16 @@ import com.build.ecom.Services.Interfaces.IUserService;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 
 public class LocalUserService implements IUserService {
 
     @Override
     public User login(String email, String password, String role) throws SQLException {
+        if (!"ADMIN".equalsIgnoreCase(role) && isMaintenanceActive()) {
+            throw new SQLException("MAINTENANCE:" + getMaintenanceEndTime());
+        }
         String sql = "SELECT * FROM users WHERE email=? AND password=? AND role=? AND status='ACTIVE'";
         try (Connection conn = DatabaseService.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -108,5 +113,79 @@ public class LocalUserService implements IUserService {
         u.setStatus(status);
         u.setCreatedAt(rs.getString("created_at"));
         return u;
+    }
+
+    @Override
+    public Map<String, String> getSystemConfigs() throws SQLException {
+        Map<String, String> configs = new HashMap<>();
+        String sql = "SELECT key_name, value FROM system_config";
+        try (Connection conn = DatabaseService.getConnection();
+             Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            while (rs.next()) {
+                configs.put(rs.getString("key_name"), rs.getString("value"));
+            }
+        }
+        return configs;
+    }
+
+    @Override
+    public boolean saveSystemConfigs(Map<String, String> configs) throws SQLException {
+        String sql = "INSERT OR REPLACE INTO system_config (key_name, value) VALUES (?, ?)";
+        try (Connection conn = DatabaseService.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (Map.Entry<String, String> entry : configs.entrySet()) {
+                ps.setString(1, entry.getKey());
+                ps.setString(2, entry.getValue());
+                ps.addBatch();
+            }
+            ps.executeBatch();
+            return true;
+        }
+    }
+
+    public static boolean isMaintenanceActive() {
+        String sql = "SELECT value FROM system_config WHERE key_name = 'maintenance_enabled'";
+        try (Connection conn = DatabaseService.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ResultSet rs = ps.executeQuery();
+            if (rs.next() && "true".equalsIgnoreCase(rs.getString(1))) {
+                String timeSql = "SELECT value FROM system_config WHERE key_name = 'maintenance_end_time'";
+                try (PreparedStatement ps2 = conn.prepareStatement(timeSql)) {
+                    ResultSet rs2 = ps2.executeQuery();
+                    if (rs2.next()) {
+                        String endTimeStr = rs2.getString(1);
+                        if (endTimeStr != null && !endTimeStr.isBlank()) {
+                            try {
+                                java.time.LocalDateTime endTime = java.time.LocalDateTime.parse(
+                                    endTimeStr.replace(" ", "T")
+                                );
+                                return java.time.LocalDateTime.now().isBefore(endTime);
+                            } catch (Exception e) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+                return true;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
+    public static String getMaintenanceEndTime() {
+        String sql = "SELECT value FROM system_config WHERE key_name = 'maintenance_end_time'";
+        try (Connection conn = DatabaseService.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                return rs.getString(1);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return "";
     }
 }

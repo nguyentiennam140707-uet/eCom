@@ -8,6 +8,7 @@ import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.scene.control.*;
 import javafx.scene.layout.VBox;
+import javafx.scene.layout.HBox;
 
 import java.net.URL;
 import java.util.ResourceBundle;
@@ -33,6 +34,9 @@ public class LoginController implements Initializable {
     @FXML private Button btnTabLogin;
     @FXML private Button btnTabRegister;
 
+    @FXML private HBox rootContainer;
+    @FXML private VBox leftPanel;
+
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         roleCombo.getItems().addAll("User", "Admin");
@@ -40,6 +44,19 @@ public class LoginController implements Initializable {
 
         regRoleCombo.getItems().addAll("User");
         regRoleCombo.getSelectionModel().selectFirst();
+
+        if (rootContainer != null && leftPanel != null) {
+            rootContainer.widthProperty().addListener((obs, oldVal, newVal) -> {
+                double w = newVal.doubleValue();
+                if (w < 750) {
+                    leftPanel.setVisible(false);
+                    leftPanel.setManaged(false);
+                } else {
+                    leftPanel.setVisible(true);
+                    leftPanel.setManaged(true);
+                }
+            });
+        }
     }
 
     // ---- Tab switching ----
@@ -110,7 +127,23 @@ public class LoginController implements Initializable {
                 });
             } catch (Exception e) {
                 javafx.application.Platform.runLater(() -> {
-                    loginError.setText("❌ Lỗi đăng nhập: " + e.getMessage());
+                    String msg = e.getMessage();
+                    if (msg != null && msg.contains("MAINTENANCE:")) {
+                        String endTime = msg.substring(msg.indexOf("MAINTENANCE:") + "MAINTENANCE:".length());
+                        loginError.setText("❌ Hệ thống hiện đang được bảo trì.\n" +
+                                           "Hoàn tất: " + endTime);
+                        
+                        javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.INFORMATION);
+                        alert.setTitle("Hệ thống bảo trì");
+                        alert.setHeaderText("Hệ thống đang bảo trì");
+                        alert.setContentText("Hệ thống hiện đang được bảo trì để nâng cấp và cải thiện dịch vụ.\n" +
+                                           "Thời gian dự kiến hoàn tất: " + endTime + ".\n" +
+                                           "Vui lòng quay lại sau. Xin cảm ơn!");
+                        alert.getDialogPane().setStyle("-fx-font-family: 'Inter', 'Segoe UI', sans-serif;");
+                        alert.show();
+                    } else {
+                        loginError.setText("❌ Lỗi đăng nhập: " + e.getMessage());
+                    }
                     e.printStackTrace();
                 });
             }

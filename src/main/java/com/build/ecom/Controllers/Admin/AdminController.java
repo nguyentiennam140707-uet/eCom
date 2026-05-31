@@ -73,6 +73,14 @@ public class AdminController implements Initializable {
     @FXML private TextField setServerPortField;
     @FXML private CheckBox setMaintenanceCheck;
     @FXML private ComboBox<String> setCommissionCombo;
+    @FXML private VBox maintenanceTimeBox;
+    @FXML private TextField setMaintenanceEndTimeField;
+
+    // ---- Sidebar elements ----
+    @FXML private VBox sidebar;
+    @FXML private Label sidebarLogo;
+    @FXML private Label sidebarTagline;
+    @FXML private Button btnLogout;
 
     private final NumberFormat currencyFmt = NumberFormat.getInstance(new Locale("vi", "VN"));
 
@@ -98,6 +106,53 @@ public class AdminController implements Initializable {
         // Initialize settings combo
         setCommissionCombo.getItems().addAll("2%", "5%", "10%", "15%");
         setCommissionCombo.getSelectionModel().select("5%");
+
+        if (maintenanceTimeBox != null && setMaintenanceCheck != null) {
+            maintenanceTimeBox.visibleProperty().bind(setMaintenanceCheck.selectedProperty());
+            maintenanceTimeBox.managedProperty().bind(setMaintenanceCheck.selectedProperty());
+        }
+
+        if (sidebar != null) {
+            sidebar.sceneProperty().addListener((obsScene, oldScene, newScene) -> {
+                if (newScene != null) {
+                    newScene.widthProperty().addListener((obsWidth, oldWidth, newWidth) -> {
+                        double width = newWidth.doubleValue();
+                        boolean narrow = width < 850;
+                        if (narrow) {
+                            sidebar.setPrefWidth(70);
+                            sidebar.setMinWidth(70);
+                            sidebarLogo.setText("🏷️");
+                            if (sidebarTagline != null) {
+                                sidebarTagline.setVisible(false);
+                                sidebarTagline.setManaged(false);
+                            }
+                            btnDashboard.setText("📊");
+                            btnUsers.setText("👥");
+                            btnAuctions.setText("🔨");
+                            btnProducts.setText("📦");
+                            btnReports.setText("📈");
+                            btnSettings.setText("⚙️");
+                            if (btnLogout != null) btnLogout.setText("🚪");
+                        } else {
+                            sidebar.setPrefWidth(220);
+                            sidebar.setMinWidth(220);
+                            sidebarLogo.setText("🏷️ eCom");
+                            if (sidebarTagline != null) {
+                                sidebarTagline.setVisible(true);
+                                sidebarTagline.setManaged(true);
+                            }
+                            btnDashboard.setText("📊  Dashboard");
+                            btnUsers.setText("👥  Quản lý người dùng");
+                            btnAuctions.setText("🔨  Quản lý đấu giá");
+                            btnProducts.setText("📦  Quản lý sản phẩm");
+                            btnReports.setText("📈  Báo cáo & thống kê");
+                            btnSettings.setText("⚙️  Cài đặt");
+                            if (btnLogout != null) btnLogout.setText("🚪  Đăng xuất");
+                        }
+                    });
+                }
+            });
+        }
 
         // Load dashboard by default
         showDashboard();
@@ -166,6 +221,31 @@ public class AdminController implements Initializable {
         pageTitle.setText("Cài đặt");
         hideAllPanels();
         settingsContent.setVisible(true);   settingsContent.setManaged(true);
+
+        new Thread(() -> {
+            try {
+                java.util.Map<String, String> configs = ServiceProvider.getUserService().getSystemConfigs();
+                javafx.application.Platform.runLater(() -> {
+                    if (configs.containsKey("app_name")) {
+                        setAppNameField.setText(configs.get("app_name"));
+                    }
+                    if (configs.containsKey("server_port")) {
+                        setServerPortField.setText(configs.get("server_port"));
+                    }
+                    if (configs.containsKey("maintenance_enabled")) {
+                        setMaintenanceCheck.setSelected("true".equalsIgnoreCase(configs.get("maintenance_enabled")));
+                    }
+                    if (configs.containsKey("maintenance_end_time")) {
+                        setMaintenanceEndTimeField.setText(configs.get("maintenance_end_time"));
+                    }
+                    if (configs.containsKey("commission_rate")) {
+                        setCommissionCombo.getSelectionModel().select(configs.get("commission_rate"));
+                    }
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
     }
 
     @FXML
@@ -485,6 +565,7 @@ public class AdminController implements Initializable {
         String appName = setAppNameField.getText().trim();
         String port = setServerPortField.getText().trim();
         boolean maint = setMaintenanceCheck.isSelected();
+        String maintEndTime = setMaintenanceEndTimeField.getText().trim();
         String comm = setCommissionCombo.getValue();
 
         if (appName.isEmpty() || port.isEmpty()) {
@@ -492,15 +573,50 @@ public class AdminController implements Initializable {
             return;
         }
 
-        Alert alert = new Alert(Alert.AlertType.INFORMATION,
-                "Lưu cài đặt thành công!\n\n" +
-                "• Tên ứng dụng: " + appName + "\n" +
-                "• Cổng Server: " + port + "\n" +
-                "• Chế độ bảo trì: " + (maint ? "BẬT" : "TẮT") + "\n" +
-                "• Chiết khấu sàn: " + comm,
-                ButtonType.OK);
-        alert.setTitle("Thành công");
-        alert.setHeaderText("Cấu hình hệ thống đã cập nhật");
-        alert.showAndWait();
+        if (maint && maintEndTime.isEmpty()) {
+            showAlert("Vui lòng nhập thời gian kết thúc bảo trì.");
+            return;
+        }
+
+        if (maint) {
+            try {
+                java.time.LocalDateTime.parse(maintEndTime.replace(" ", "T"));
+            } catch (Exception e) {
+                showAlert("Định dạng ngày giờ không hợp lệ. Vui lòng nhập theo định dạng: yyyy-MM-dd HH:mm:ss");
+                return;
+            }
+        }
+
+        new Thread(() -> {
+            try {
+                java.util.Map<String, String> configs = new java.util.HashMap<>();
+                configs.put("app_name", appName);
+                configs.put("server_port", port);
+                configs.put("maintenance_enabled", String.valueOf(maint));
+                configs.put("maintenance_end_time", maintEndTime);
+                configs.put("commission_rate", comm);
+
+                boolean success = ServiceProvider.getUserService().saveSystemConfigs(configs);
+                javafx.application.Platform.runLater(() -> {
+                    if (success) {
+                        Alert alert = new Alert(Alert.AlertType.INFORMATION,
+                                "Lưu cài đặt thành công!\n\n" +
+                                "• Tên ứng dụng: " + appName + "\n" +
+                                "• Cổng Server: " + port + "\n" +
+                                "• Chế độ bảo trì: " + (maint ? "BẬT (đến " + maintEndTime + ")" : "TẮT") + "\n" +
+                                "• Chiết khấu sàn: " + comm,
+                                ButtonType.OK);
+                        alert.setTitle("Thành công");
+                        alert.setHeaderText("Cấu hình hệ thống đã cập nhật");
+                        alert.getDialogPane().setStyle("-fx-font-family: 'Inter', 'Segoe UI', sans-serif;");
+                        alert.showAndWait();
+                    } else {
+                        showAlert("Lưu cài đặt thất bại.");
+                    }
+                });
+            } catch (Exception e) {
+                javafx.application.Platform.runLater(() -> showAlert("Lỗi: " + e.getMessage()));
+            }
+        }).start();
     }
 }
