@@ -1,0 +1,16 @@
+Index: src/main/java/module-info.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>module com.build.ecom {\r\n    requires javafx.controls;\r\n    requires javafx.fxml;\r\n    requires javafx.web;\r\n\r\n    requires org.controlsfx.controls;\r\n    requires com.dlsc.formsfx;\r\n    requires net.synedra.validatorfx;\r\n    requires org.kordamp.ikonli.javafx;\r\n    requires eu.hansolo.tilesfx;\r\n\r\n    requires java.sql;\r\n    requires org.xerial.sqlitejdbc;\r\n\r\n    // Open all packages that FXML Loader needs via reflection\r\n    opens com.build.ecom to javafx.fxml;\r\n    opens com.build.ecom.Controllers to javafx.fxml;\r\n    opens com.build.ecom.Controllers.Admin to javafx.fxml;\r\n    opens com.build.ecom.Controllers.Client to javafx.fxml;\r\n    opens com.build.ecom.Controllers.Client.Bidder to javafx.fxml;\r\n    opens com.build.ecom.Controllers.Client.Seller to javafx.fxml;\r\n    opens com.build.ecom.Controllers.Client.Components to javafx.fxml;\r\n    opens com.build.ecom.Models to javafx.fxml;\r\n    opens com.build.ecom.Services to javafx.fxml;\r\n    opens com.build.ecom.Utils to javafx.fxml;\r\n    opens com.build.ecom.Views to javafx.fxml;\r\n\r\n    exports com.build.ecom;\r\n    exports com.build.ecom.Controllers;\r\n    exports com.build.ecom.Controllers.Admin;\r\n    exports com.build.ecom.Controllers.Client;\r\n    exports com.build.ecom.Controllers.Client.Bidder;\r\n    exports com.build.ecom.Controllers.Client.Seller;\r\n    exports com.build.ecom.Controllers.Client.Components;\r\n    exports com.build.ecom.Models;\r\n    exports com.build.ecom.Services;\r\n    exports com.build.ecom.Utils;\r\n    exports com.build.ecom.Views;\r\n}
+===================================================================
+diff --git a/src/main/java/module-info.java b/src/main/java/module-info.java
+--- a/src/main/java/module-info.java	(revision ff4e356ddf7c6b89707ac6f922924c5d445ebe10)
++++ b/src/main/java/module-info.java	(date 1779292196347)
+@@ -4,7 +4,6 @@
+     requires javafx.web;
+ 
+     requires org.controlsfx.controls;
+-    requires com.dlsc.formsfx;
+     requires net.synedra.validatorfx;
+     requires org.kordamp.ikonli.javafx;
+     requires eu.hansolo.tilesfx;

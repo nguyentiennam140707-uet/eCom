@@ -1,0 +1,105 @@
+Index: src/main/java/com/build/ecom/Services/DatabaseService.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.build.ecom.Services;\r\n\r\nimport java.sql.Connection;\r\nimport java.sql.DriverManager;\r\nimport java.sql.SQLException;\r\nimport java.sql.Statement;\r\n\r\npublic class DatabaseService {\r\n\r\n    private static final String DB_URL = \"jdbc:sqlite:ecom.db\";\r\n\r\n    public static Connection getConnection() throws SQLException {\r\n        Connection conn = DriverManager.getConnection(DB_URL);\r\n        // Enable WAL mode for better concurrency\r\n        try (Statement st = conn.createStatement()) {\r\n            st.execute(\"PRAGMA journal_mode=WAL;\");\r\n            st.execute(\"PRAGMA foreign_keys=ON;\");\r\n        }\r\n        return conn;\r\n    }\r\n\r\n    /**\r\n     * Creates all tables if they don't exist.\r\n     */\r\n    public static void initializeDatabase() {\r\n        try (Connection conn = getConnection();\r\n             Statement st = conn.createStatement()) {\r\n\r\n            // Users table\r\n            st.execute(\"\"\"\r\n                CREATE TABLE IF NOT EXISTS users (\r\n                    id          INTEGER PRIMARY KEY AUTOINCREMENT,\r\n                    name        TEXT NOT NULL,\r\n                    email       TEXT UNIQUE NOT NULL,\r\n                    password    TEXT NOT NULL,\r\n                    role        TEXT NOT NULL DEFAULT 'BIDDER',\r\n                    status      TEXT NOT NULL DEFAULT 'ACTIVE',\r\n                    created_at  TEXT DEFAULT (datetime('now','localtime'))\r\n                )\r\n            \"\"\");\r\n\r\n            // Products table\r\n            st.execute(\"\"\"\r\n                CREATE TABLE IF NOT EXISTS products (\r\n                    id          INTEGER PRIMARY KEY AUTOINCREMENT,\r\n                    name        TEXT NOT NULL,\r\n                    description TEXT,\r\n                    category    TEXT,\r\n                    condition   TEXT,\r\n                    image_path  TEXT,\r\n                    seller_id   INTEGER REFERENCES users(id),\r\n                    created_at  TEXT DEFAULT (datetime('now','localtime'))\r\n                )\r\n            \"\"\");\r\n\r\n            // Auctions table\r\n            st.execute(\"\"\"\r\n                CREATE TABLE IF NOT EXISTS auctions (\r\n                    id              INTEGER PRIMARY KEY AUTOINCREMENT,\r\n                    product_id      INTEGER REFERENCES products(id),\r\n                    seller_id       INTEGER REFERENCES users(id),\r\n                    starting_price  REAL NOT NULL,\r\n                    current_price   REAL NOT NULL,\r\n                    min_increment   REAL DEFAULT 0,\r\n                    buy_now_price   REAL DEFAULT 0,\r\n                    start_time      TEXT NOT NULL,\r\n                    end_time        TEXT NOT NULL,\r\n                    status          TEXT DEFAULT 'ACTIVE',\r\n                    winner_id       INTEGER REFERENCES users(id),\r\n                    created_at      TEXT DEFAULT (datetime('now','localtime'))\r\n                )\r\n            \"\"\");\r\n\r\n            // Bids table\r\n            st.execute(\"\"\"\r\n                CREATE TABLE IF NOT EXISTS bids (\r\n                    id          INTEGER PRIMARY KEY AUTOINCREMENT,\r\n                    auction_id  INTEGER REFERENCES auctions(id),\r\n                    bidder_id   INTEGER REFERENCES users(id),\r\n                    bidder_name TEXT,\r\n                    amount      REAL NOT NULL,\r\n                    is_winning  INTEGER DEFAULT 0,\r\n                    bid_time    TEXT DEFAULT (datetime('now','localtime'))\r\n                )\r\n            \"\"\");\r\n\r\n            // Orders table\r\n            st.execute(\"\"\"\r\n                CREATE TABLE IF NOT EXISTS orders (\r\n                    id              INTEGER PRIMARY KEY AUTOINCREMENT,\r\n                    auction_id      INTEGER REFERENCES auctions(id),\r\n                    buyer_id        INTEGER REFERENCES users(id),\r\n                    seller_id       INTEGER REFERENCES users(id),\r\n                    final_price     REAL NOT NULL,\r\n                    payment_method  TEXT,\r\n                    address         TEXT,\r\n                    note            TEXT,\r\n                    status          TEXT DEFAULT 'PENDING',\r\n                    created_at      TEXT DEFAULT (datetime('now','localtime'))\r\n                )\r\n            \"\"\");\r\n\r\n            // Auto-bids table\r\n            st.execute(\"\"\"\r\n                CREATE TABLE IF NOT EXISTS auto_bids (\r\n                    id              INTEGER PRIMARY KEY AUTOINCREMENT,\r\n                    auction_id      INTEGER REFERENCES auctions(id),\r\n                    bidder_id       INTEGER REFERENCES users(id),\r\n                    max_bid         REAL NOT NULL,\r\n                    increment       REAL NOT NULL DEFAULT 1,\r\n                    registered_at   TEXT DEFAULT (datetime('now','localtime'))\r\n                )\r\n            \"\"\");\r\n\r\n            // Wallets table\r\n            st.execute(\"\"\"\r\n                CREATE TABLE IF NOT EXISTS wallets (\r\n                    id          INTEGER PRIMARY KEY AUTOINCREMENT,\r\n                    user_id     INTEGER UNIQUE REFERENCES users(id),\r\n                    balance     REAL NOT NULL DEFAULT 0,\r\n                    created_at  TEXT DEFAULT (datetime('now','localtime'))\r\n                )\r\n            \"\"\");\r\n\r\n            // Wallet transactions table\r\n            st.execute(\"\"\"\r\n                CREATE TABLE IF NOT EXISTS wallet_transactions (\r\n                    id          INTEGER PRIMARY KEY AUTOINCREMENT,\r\n                    user_id     INTEGER REFERENCES users(id),\r\n                    type        TEXT NOT NULL,\r\n                    amount      REAL NOT NULL,\r\n                    description TEXT,\r\n                    created_at  TEXT DEFAULT (datetime('now','localtime'))\r\n                )\r\n            \"\"\");\r\n\r\n            // System config table\r\n            st.execute(\"\"\"\r\n                CREATE TABLE IF NOT EXISTS system_config (\r\n                    key_name     TEXT PRIMARY KEY,\r\n                    value        TEXT\r\n                )\r\n            \"\"\");\r\n\r\n            st.execute(\"INSERT OR IGNORE INTO system_config (key_name, value) VALUES ('maintenance_enabled', 'false')\");\r\n            st.execute(\"INSERT OR IGNORE INTO system_config (key_name, value) VALUES ('maintenance_end_time', '')\");\r\n            st.execute(\"INSERT OR IGNORE INTO system_config (key_name, value) VALUES ('app_name', 'eCom Auction')\");\r\n            st.execute(\"INSERT OR IGNORE INTO system_config (key_name, value) VALUES ('server_port', '9999')\");\r\n            st.execute(\"INSERT OR IGNORE INTO system_config (key_name, value) VALUES ('commission_rate', '5%')\");\r\n\r\n            // Insert default admin if not exists\r\n            st.execute(\"\"\"\r\n                INSERT OR IGNORE INTO users (name, email, password, role, status)\r\n                VALUES ('Administrator', 'admin@ecom.vn', 'admin123', 'ADMIN', 'ACTIVE')\r\n            \"\"\");\r\n\r\n            // ══════════════════════════════════════════════════════════════\r\n            // SEED DATA - Dữ liệu mẫu (chỉ insert nếu chưa có)\r\n            // ══════════════════════════════════════════════════════════════\r\n\r\n            // Users mẫu\r\n            st.execute(\"\"\"\r\n                INSERT OR IGNORE INTO users (name, email, password, role, status)\r\n                VALUES ('Người Bán', 'seller@ecom.vn', '123456', 'SELLER', 'ACTIVE')\r\n            \"\"\");\r\n            st.execute(\"\"\"\r\n                INSERT OR IGNORE INTO users (name, email, password, role, status)\r\n                VALUES ('Người Mua', 'bidder@ecom.vn', '123456', 'BIDDER', 'ACTIVE')\r\n            \"\"\");\r\n\r\n            // Wallets cho users mẫu\r\n            st.execute(\"\"\"\r\n                INSERT OR IGNORE INTO wallets (user_id, balance)\r\n                VALUES (2, 10000000)\r\n            \"\"\");\r\n            st.execute(\"\"\"\r\n                INSERT OR IGNORE INTO wallets (user_id, balance)\r\n                VALUES (3, 10000000)\r\n            \"\"\");\r\n\r\n            // Products mẫu (seller_id=2)\r\n            st.execute(\"\"\"\r\n                INSERT OR IGNORE INTO products (id, name, description, category, condition, seller_id)\r\n                VALUES (1, 'iPhone 15 Pro Max 256GB', 'Điện thoại Apple iPhone 15 Pro Max, màu Titan Tự Nhiên, mới 100%', 'Điện thoại', 'Mới', 2)\r\n            \"\"\");\r\n            st.execute(\"\"\"\r\n                INSERT OR IGNORE INTO products (id, name, description, category, condition, seller_id)\r\n                VALUES (2, 'MacBook Pro M3 14 inch', 'Laptop Apple MacBook Pro M3, 16GB RAM, 512GB SSD, mới 99%', 'Laptop', 'Như mới', 2)\r\n            \"\"\");\r\n            st.execute(\"\"\"\r\n                INSERT OR IGNORE INTO products (id, name, description, category, condition, seller_id)\r\n                VALUES (3, 'Samsung Galaxy S24 Ultra', 'Điện thoại Samsung Galaxy S24 Ultra 256GB, màu Đen, mới 100%', 'Điện thoại', 'Mới', 2)\r\n            \"\"\");\r\n            st.execute(\"\"\"\r\n                INSERT OR IGNORE INTO products (id, name, description, category, condition, seller_id)\r\n                VALUES (4, 'iPad Air M2 11 inch', 'Máy tính bảng Apple iPad Air M2, 128GB, WiFi, mới 100%', 'Máy tính bảng', 'Mới', 2)\r\n            \"\"\");\r\n            st.execute(\"\"\"\r\n                INSERT OR IGNORE INTO products (id, name, description, category, condition, seller_id)\r\n                VALUES (5, 'AirPods Pro 2', 'Tai nghe Apple AirPods Pro 2 với USB-C, mới 100%', 'Phụ kiện', 'Mới', 2)\r\n            \"\"\");\r\n\r\n            // Auctions mẫu ACTIVE\r\n            st.execute(\"\"\"\r\n                INSERT OR IGNORE INTO auctions (id, product_id, seller_id, starting_price, current_price, min_increment, buy_now_price, start_time, end_time, status)\r\n                VALUES (1, 1, 2, 25000000, 25000000, 500000, 35000000, datetime('now','localtime'), datetime('now','+3 days','localtime'), 'ACTIVE')\r\n            \"\"\");\r\n            st.execute(\"\"\"\r\n                INSERT OR IGNORE INTO auctions (id, product_id, seller_id, starting_price, current_price, min_increment, buy_now_price, start_time, end_time, status)\r\n                VALUES (2, 2, 2, 30000000, 30000000, 1000000, 42000000, datetime('now','localtime'), datetime('now','+5 days','localtime'), 'ACTIVE')\r\n            \"\"\");\r\n            st.execute(\"\"\"\r\n                INSERT OR IGNORE INTO auctions (id, product_id, seller_id, starting_price, current_price, min_increment, buy_now_price, start_time, end_time, status)\r\n                VALUES (3, 3, 2, 20000000, 20000000, 500000, 28000000, datetime('now','localtime'), datetime('now','+4 days','localtime'), 'ACTIVE')\r\n            \"\"\");\r\n\r\n            // Auctions mẫu đã SOLD (đấu giá thành công)\r\n            st.execute(\"\"\"\r\n                INSERT OR IGNORE INTO auctions (id, product_id, seller_id, starting_price, current_price, min_increment, buy_now_price, start_time, end_time, status, winner_id, bid_count)\r\n                VALUES (4, 4, 2, 12000000, 15000000, 300000, 18000000, datetime('now','-7 days','localtime'), datetime('now','-1 days','localtime'), 'SOLD', 3, 5)\r\n            \"\"\");\r\n            st.execute(\"\"\"\r\n                INSERT OR IGNORE INTO auctions (id, product_id, seller_id, starting_price, current_price, min_increment, buy_now_price, start_time, end_time, status, winner_id, bid_count)\r\n                VALUES (5, 5, 2, 4000000, 5500000, 200000, 6500000, datetime('now','-5 days','localtime'), datetime('now','-1 days','localtime'), 'SOLD', 3, 3)\r\n            \"\"\");\r\n\r\n            // Orders cho các auction đã SOLD\r\n            st.execute(\"\"\"\r\n                INSERT OR IGNORE INTO orders (id, auction_id, buyer_id, seller_id, final_price, status)\r\n                VALUES (1, 4, 3, 2, 15000000, 'DELIVERED')\r\n            \"\"\");\r\n            st.execute(\"\"\"\r\n                INSERT OR IGNORE INTO orders (id, auction_id, buyer_id, seller_id, final_price, status)\r\n                VALUES (2, 5, 3, 2, 5500000, 'PENDING')\r\n            \"\"\");\r\n\r\n            // Migration: thêm cột thiếu cho database cũ\r\n            try {\r\n                st.execute(\"ALTER TABLE auctions ADD COLUMN bid_count INTEGER DEFAULT 0\");\r\n            } catch (SQLException ignored) { /* column already exists */ }\r\n\r\n            System.out.println(\"✅ Seed data inserted successfully.\");\r\n            System.out.println(\"✅ Database initialized successfully.\");\r\n\r\n        } catch (SQLException e) {\r\n            System.err.println(\"❌ Database initialization failed: \" + e.getMessage());\r\n            e.printStackTrace();\r\n        }\r\n    }\r\n\r\n    public static void close() {\r\n        // No longer needed, connections are closed locally\r\n    }\r\n}\r\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/src/main/java/com/build/ecom/Services/DatabaseService.java b/src/main/java/com/build/ecom/Services/DatabaseService.java
+--- a/src/main/java/com/build/ecom/Services/DatabaseService.java	(revision 3a14d36cccc42e071022c1634291722735fac8e4)
++++ b/src/main/java/com/build/ecom/Services/DatabaseService.java	(date 1780237919995)
+@@ -171,67 +171,79 @@
+             // Wallets cho users mẫu
+             st.execute("""
+                 INSERT OR IGNORE INTO wallets (user_id, balance)
+-                VALUES (2, 10000000)
++                SELECT id, 10000000 FROM users WHERE email = 'seller@ecom.vn'
+             """);
+             st.execute("""
+                 INSERT OR IGNORE INTO wallets (user_id, balance)
+-                VALUES (3, 10000000)
++                SELECT id, 10000000 FROM users WHERE email = 'bidder@ecom.vn'
+             """);
+ 
+-            // Products mẫu (seller_id=2)
++            // Products mẫu (seller_id = seller)
+             st.execute("""
+                 INSERT OR IGNORE INTO products (id, name, description, category, condition, seller_id)
+-                VALUES (1, 'iPhone 15 Pro Max 256GB', 'Điện thoại Apple iPhone 15 Pro Max, màu Titan Tự Nhiên, mới 100%', 'Điện thoại', 'Mới', 2)
++                SELECT 1, 'iPhone 15 Pro Max 256GB', 'Điện thoại Apple iPhone 15 Pro Max, màu Titan Tự Nhiên, mới 100%', 'Điện thoại', 'Mới', id
++                FROM users WHERE email = 'seller@ecom.vn'
+             """);
+             st.execute("""
+                 INSERT OR IGNORE INTO products (id, name, description, category, condition, seller_id)
+-                VALUES (2, 'MacBook Pro M3 14 inch', 'Laptop Apple MacBook Pro M3, 16GB RAM, 512GB SSD, mới 99%', 'Laptop', 'Như mới', 2)
++                SELECT 2, 'MacBook Pro M3 14 inch', 'Laptop Apple MacBook Pro M3, 16GB RAM, 512GB SSD, mới 99%', 'Laptop', 'Như mới', id
++                FROM users WHERE email = 'seller@ecom.vn'
+             """);
+             st.execute("""
+                 INSERT OR IGNORE INTO products (id, name, description, category, condition, seller_id)
+-                VALUES (3, 'Samsung Galaxy S24 Ultra', 'Điện thoại Samsung Galaxy S24 Ultra 256GB, màu Đen, mới 100%', 'Điện thoại', 'Mới', 2)
++                SELECT 3, 'Samsung Galaxy S24 Ultra', 'Điện thoại Samsung Galaxy S24 Ultra 256GB, màu Đen, mới 100%', 'Điện thoại', 'Mới', id
++                FROM users WHERE email = 'seller@ecom.vn'
+             """);
+             st.execute("""
+                 INSERT OR IGNORE INTO products (id, name, description, category, condition, seller_id)
+-                VALUES (4, 'iPad Air M2 11 inch', 'Máy tính bảng Apple iPad Air M2, 128GB, WiFi, mới 100%', 'Máy tính bảng', 'Mới', 2)
++                SELECT 4, 'iPad Air M2 11 inch', 'Máy tính bảng Apple iPad Air M2, 128GB, WiFi, mới 100%', 'Máy tính bảng', 'Mới', id
++                FROM users WHERE email = 'seller@ecom.vn'
+             """);
+             st.execute("""
+                 INSERT OR IGNORE INTO products (id, name, description, category, condition, seller_id)
+-                VALUES (5, 'AirPods Pro 2', 'Tai nghe Apple AirPods Pro 2 với USB-C, mới 100%', 'Phụ kiện', 'Mới', 2)
++                SELECT 5, 'AirPods Pro 2', 'Tai nghe Apple AirPods Pro 2 với USB-C, mới 100%', 'Phụ kiện', 'Mới', id
++                FROM users WHERE email = 'seller@ecom.vn'
+             """);
+ 
+             // Auctions mẫu ACTIVE
+             st.execute("""
+                 INSERT OR IGNORE INTO auctions (id, product_id, seller_id, starting_price, current_price, min_increment, buy_now_price, start_time, end_time, status)
+-                VALUES (1, 1, 2, 25000000, 25000000, 500000, 35000000, datetime('now','localtime'), datetime('now','+3 days','localtime'), 'ACTIVE')
++                SELECT 1, 1, id, 25000000, 25000000, 500000, 35000000, datetime('now','localtime'), datetime('now','+3 days','localtime'), 'ACTIVE'
++                FROM users WHERE email = 'seller@ecom.vn'
+             """);
+             st.execute("""
+                 INSERT OR IGNORE INTO auctions (id, product_id, seller_id, starting_price, current_price, min_increment, buy_now_price, start_time, end_time, status)
+-                VALUES (2, 2, 2, 30000000, 30000000, 1000000, 42000000, datetime('now','localtime'), datetime('now','+5 days','localtime'), 'ACTIVE')
++                SELECT 2, 2, id, 30000000, 30000000, 1000000, 42000000, datetime('now','localtime'), datetime('now','+5 days','localtime'), 'ACTIVE'
++                FROM users WHERE email = 'seller@ecom.vn'
+             """);
+             st.execute("""
+                 INSERT OR IGNORE INTO auctions (id, product_id, seller_id, starting_price, current_price, min_increment, buy_now_price, start_time, end_time, status)
+-                VALUES (3, 3, 2, 20000000, 20000000, 500000, 28000000, datetime('now','localtime'), datetime('now','+4 days','localtime'), 'ACTIVE')
++                SELECT 3, 3, id, 20000000, 20000000, 500000, 28000000, datetime('now','localtime'), datetime('now','+4 days','localtime'), 'ACTIVE'
++                FROM users WHERE email = 'seller@ecom.vn'
+             """);
+ 
+             // Auctions mẫu đã SOLD (đấu giá thành công)
+             st.execute("""
+                 INSERT OR IGNORE INTO auctions (id, product_id, seller_id, starting_price, current_price, min_increment, buy_now_price, start_time, end_time, status, winner_id, bid_count)
+-                VALUES (4, 4, 2, 12000000, 15000000, 300000, 18000000, datetime('now','-7 days','localtime'), datetime('now','-1 days','localtime'), 'SOLD', 3, 5)
++                SELECT 4, 4, s.id, 12000000, 15000000, 300000, 18000000, datetime('now','-7 days','localtime'), datetime('now','-1 days','localtime'), 'SOLD', w.id, 5
++                FROM users s JOIN users w ON s.email = 'seller@ecom.vn' AND w.email = 'bidder@ecom.vn'
+             """);
+             st.execute("""
+                 INSERT OR IGNORE INTO auctions (id, product_id, seller_id, starting_price, current_price, min_increment, buy_now_price, start_time, end_time, status, winner_id, bid_count)
+-                VALUES (5, 5, 2, 4000000, 5500000, 200000, 6500000, datetime('now','-5 days','localtime'), datetime('now','-1 days','localtime'), 'SOLD', 3, 3)
++                SELECT 5, 5, s.id, 4000000, 5500000, 200000, 6500000, datetime('now','-5 days','localtime'), datetime('now','-1 days','localtime'), 'SOLD', w.id, 3
++                FROM users s JOIN users w ON s.email = 'seller@ecom.vn' AND w.email = 'bidder@ecom.vn'
+             """);
+ 
+             // Orders cho các auction đã SOLD
+             st.execute("""
+                 INSERT OR IGNORE INTO orders (id, auction_id, buyer_id, seller_id, final_price, status)
+-                VALUES (1, 4, 3, 2, 15000000, 'DELIVERED')
++                SELECT 1, 4, b.id, s.id, 15000000, 'DELIVERED'
++                FROM users s JOIN users b ON s.email = 'seller@ecom.vn' AND b.email = 'bidder@ecom.vn'
+             """);
+             st.execute("""
+                 INSERT OR IGNORE INTO orders (id, auction_id, buyer_id, seller_id, final_price, status)
+-                VALUES (2, 5, 3, 2, 5500000, 'PENDING')
++                SELECT 2, 5, b.id, s.id, 5500000, 'PENDING'
++                FROM users s JOIN users b ON s.email = 'seller@ecom.vn' AND b.email = 'bidder@ecom.vn'
+             """);
+ 
+             // Migration: thêm cột thiếu cho database cũ

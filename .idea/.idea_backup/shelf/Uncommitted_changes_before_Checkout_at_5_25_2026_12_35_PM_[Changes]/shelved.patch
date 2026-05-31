@@ -1,0 +1,1875 @@
+Index: src/main/java/com/build/ecom/server/AuctionManager.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.build.ecom.server;\r\n\r\nimport com.build.ecom.common.constant.ServerConstants;\r\nimport com.build.ecom.common.dto.Response;\r\nimport com.build.ecom.server.database.DatabaseManager;\r\nimport com.build.ecom.server.network.ClientConnectionManager;\r\n\r\nimport java.sql.*;\r\nimport java.util.HashMap;\r\nimport java.util.Map;\r\nimport java.util.concurrent.Executors;\r\nimport java.util.concurrent.ScheduledExecutorService;\r\nimport java.util.concurrent.TimeUnit;\r\n\r\n/**\r\n * Singleton quản lý lifecycle auctions.\r\n * Chạy scheduler định kỳ kiểm tra auction hết hạn, đóng lại, xác định winner.\r\n */\r\npublic class AuctionManager {\r\n\r\n    private static final AuctionManager INSTANCE = new AuctionManager();\r\n    private ScheduledExecutorService scheduler;\r\n    private static final int CHECK_INTERVAL = 5; // seconds\r\n\r\n    private AuctionManager() {}\r\n\r\n    public static AuctionManager getInstance() {\r\n        return INSTANCE;\r\n    }\r\n\r\n    public void start() {\r\n        scheduler = Executors.newSingleThreadScheduledExecutor(r -> {\r\n            Thread t = new Thread(r, \"AuctionManager\");\r\n            t.setDaemon(true);\r\n            return t;\r\n        });\r\n        scheduler.scheduleAtFixedRate(this::checkExpiredAuctions,\r\n                CHECK_INTERVAL, CHECK_INTERVAL, TimeUnit.SECONDS);\r\n        System.out.println(\"[AUCTION_MGR] Started (check every \" + CHECK_INTERVAL + \"s)\");\r\n    }\r\n\r\n    public void stop() {\r\n        if (scheduler != null) scheduler.shutdownNow();\r\n        System.out.println(\"[AUCTION_MGR] Stopped.\");\r\n    }\r\n\r\n    private void checkExpiredAuctions() {\r\n        String sql = \"SELECT a.id, a.product_id, a.current_price, a.seller_id, \"\r\n                + \"p.name AS product_name FROM auctions a \"\r\n                + \"JOIN products p ON a.product_id = p.id \"\r\n                + \"WHERE a.status = 'ACTIVE' AND a.end_time <= datetime('now','localtime')\";\r\n\r\n        try (Connection conn = DatabaseManager.getConnection();\r\n             Statement st = conn.createStatement();\r\n             ResultSet rs = st.executeQuery(sql)) {\r\n\r\n            while (rs.next()) {\r\n                closeAuction(conn, rs.getInt(\"id\"), rs.getInt(\"product_id\"),\r\n                        rs.getDouble(\"current_price\"), rs.getInt(\"seller_id\"),\r\n                        rs.getString(\"product_name\"));\r\n            }\r\n        } catch (SQLException e) {\r\n            System.err.println(\"[AUCTION_MGR] Error: \" + e.getMessage());\r\n        }\r\n    }\r\n\r\n    private void closeAuction(Connection conn, int auctionId, int productId,\r\n                               double currentPrice, int sellerId, String productName) {\r\n        try {\r\n            conn.setAutoCommit(false);\r\n\r\n            // Find winner\r\n            PreparedStatement fw = conn.prepareStatement(\r\n                    \"SELECT bidder_id, bidder_name FROM bids WHERE auction_id=? ORDER BY amount DESC LIMIT 1\");\r\n            fw.setInt(1, auctionId);\r\n            ResultSet wr = fw.executeQuery();\r\n\r\n            Integer winnerId = null;\r\n            String winnerName = null;\r\n            if (wr.next()) {\r\n                winnerId = wr.getInt(\"bidder_id\");\r\n                winnerName = wr.getString(\"bidder_name\");\r\n            }\r\n\r\n            // Update auction status\r\n            if (winnerId != null) {\r\n                PreparedStatement up = conn.prepareStatement(\r\n                        \"UPDATE auctions SET status='FINISHED', winner_id=? WHERE id=?\");\r\n                up.setInt(1, winnerId);\r\n                up.setInt(2, auctionId);\r\n                up.executeUpdate();\r\n\r\n                // Create order\r\n                PreparedStatement co = conn.prepareStatement(\r\n                        \"INSERT INTO orders (auction_id, buyer_id, seller_id, final_price, status) VALUES (?,?,?,?,?)\");\r\n                co.setInt(1, auctionId);\r\n                co.setInt(2, winnerId);\r\n                co.setInt(3, sellerId);\r\n                co.setDouble(4, currentPrice);\r\n                co.setString(5, \"PENDING\");\r\n                co.executeUpdate();\r\n            } else {\r\n                PreparedStatement up = conn.prepareStatement(\r\n                        \"UPDATE auctions SET status='CANCELLED' WHERE id=?\");\r\n                up.setInt(1, auctionId);\r\n                up.executeUpdate();\r\n            }\r\n\r\n            conn.commit();\r\n\r\n            // Broadcast\r\n            Map<String, Object> data = new HashMap<>();\r\n            data.put(\"auctionId\", auctionId);\r\n            data.put(\"productName\", productName);\r\n            data.put(\"finalPrice\", currentPrice);\r\n            data.put(\"winnerId\", winnerId);\r\n            data.put(\"winnerName\", winnerName);\r\n            data.put(\"status\", winnerId != null ? \"FINISHED\" : \"CANCELLED\");\r\n\r\n            Response resp = new Response(true, \"Auction ended\", data);\r\n            resp.setAction(ServerConstants.BROADCAST_AUCTION_END);\r\n            ClientConnectionManager.getInstance().broadcastToAll(resp);\r\n\r\n            System.out.println(\"[AUCTION_MGR] #\" + auctionId + \" closed\"\r\n                    + (winnerId != null ? \" winner=\" + winnerName : \" no bids\"));\r\n\r\n        } catch (SQLException e) {\r\n            try { conn.rollback(); } catch (SQLException ignored) {}\r\n            System.err.println(\"[AUCTION_MGR] Close error: \" + e.getMessage());\r\n        }\r\n    }\r\n}
+===================================================================
+diff --git a/src/main/java/com/build/ecom/server/AuctionManager.java b/src/main/java/com/build/ecom/server/AuctionManager.java
+--- a/src/main/java/com/build/ecom/server/AuctionManager.java	(revision 7be2f99f60ca6bac9e7aa19b65e772faf8689f55)
++++ b/src/main/java/com/build/ecom/server/AuctionManager.java	(date 1779687155958)
+@@ -2,11 +2,16 @@
+ 
+ import com.build.ecom.common.constant.ServerConstants;
+ import com.build.ecom.common.dto.Response;
++import com.build.ecom.dao.AuctionDao;
++import com.build.ecom.dao.BidDao;
++import com.build.ecom.Models.Seller.Auction;
+ import com.build.ecom.server.database.DatabaseManager;
+ import com.build.ecom.server.network.ClientConnectionManager;
+ 
+-import java.sql.*;
++import java.sql.Connection;
++import java.sql.SQLException;
+ import java.util.HashMap;
++import java.util.List;
+ import java.util.Map;
+ import java.util.concurrent.Executors;
+ import java.util.concurrent.ScheduledExecutorService;
+@@ -15,6 +20,7 @@
+ /**
+  * Singleton quản lý lifecycle auctions.
+  * Chạy scheduler định kỳ kiểm tra auction hết hạn, đóng lại, xác định winner.
++ * Uỷ thác toàn bộ logic SQL cho AuctionDao và BidDao.
+  */
+ public class AuctionManager {
+ 
+@@ -22,6 +28,9 @@
+     private ScheduledExecutorService scheduler;
+     private static final int CHECK_INTERVAL = 5; // seconds
+ 
++    private final AuctionDao auctionDao = new AuctionDao();
++    private final BidDao bidDao = new BidDao();
++
+     private AuctionManager() {}
+ 
+     public static AuctionManager getInstance() {
+@@ -45,19 +54,12 @@
+     }
+ 
+     private void checkExpiredAuctions() {
+-        String sql = "SELECT a.id, a.product_id, a.current_price, a.seller_id, "
+-                + "p.name AS product_name FROM auctions a "
+-                + "JOIN products p ON a.product_id = p.id "
+-                + "WHERE a.status = 'ACTIVE' AND a.end_time <= datetime('now','localtime')";
+-
+-        try (Connection conn = DatabaseManager.getConnection();
+-             Statement st = conn.createStatement();
+-             ResultSet rs = st.executeQuery(sql)) {
+-
+-            while (rs.next()) {
+-                closeAuction(conn, rs.getInt("id"), rs.getInt("product_id"),
+-                        rs.getDouble("current_price"), rs.getInt("seller_id"),
+-                        rs.getString("product_name"));
++        try (Connection conn = DatabaseManager.getConnection()) {
++            List<Auction> expiredAuctions = auctionDao.getExpiredAuctions(conn);
++            for (Auction a : expiredAuctions) {
++                closeAuction(conn, a.getId(), a.getProductId(),
++                        a.getCurrentPrice(), a.getSellerId(),
++                        a.getProductName());
+             }
+         } catch (SQLException e) {
+             System.err.println("[AUCTION_MGR] Error: " + e.getMessage());
+@@ -69,41 +71,22 @@
+         try {
+             conn.setAutoCommit(false);
+ 
+-            // Find winner
+-            PreparedStatement fw = conn.prepareStatement(
+-                    "SELECT bidder_id, bidder_name FROM bids WHERE auction_id=? ORDER BY amount DESC LIMIT 1");
+-            fw.setInt(1, auctionId);
+-            ResultSet wr = fw.executeQuery();
++            // Find winner using BidDao
++            Object[] topBidder = bidDao.getTopBidder(conn, auctionId);
+ 
+             Integer winnerId = null;
+             String winnerName = null;
+-            if (wr.next()) {
+-                winnerId = wr.getInt("bidder_id");
+-                winnerName = wr.getString("bidder_name");
++            if (topBidder != null) {
++                winnerId = (Integer) topBidder[0];
++                winnerName = (String) topBidder[1];
+             }
+ 
+-            // Update auction status
++            // Update auction status and Create order if winner exists
+             if (winnerId != null) {
+-                PreparedStatement up = conn.prepareStatement(
+-                        "UPDATE auctions SET status='FINISHED', winner_id=? WHERE id=?");
+-                up.setInt(1, winnerId);
+-                up.setInt(2, auctionId);
+-                up.executeUpdate();
+-
+-                // Create order
+-                PreparedStatement co = conn.prepareStatement(
+-                        "INSERT INTO orders (auction_id, buyer_id, seller_id, final_price, status) VALUES (?,?,?,?,?)");
+-                co.setInt(1, auctionId);
+-                co.setInt(2, winnerId);
+-                co.setInt(3, sellerId);
+-                co.setDouble(4, currentPrice);
+-                co.setString(5, "PENDING");
+-                co.executeUpdate();
++                auctionDao.closeAuction(conn, auctionId, "FINISHED", winnerId);
++                auctionDao.createOrder(conn, auctionId, winnerId, sellerId, currentPrice, "PENDING");
+             } else {
+-                PreparedStatement up = conn.prepareStatement(
+-                        "UPDATE auctions SET status='CANCELLED' WHERE id=?");
+-                up.setInt(1, auctionId);
+-                up.executeUpdate();
++                auctionDao.closeAuction(conn, auctionId, "CANCELLED", null);
+             }
+ 
+             conn.commit();
+Index: src/main/java/com/build/ecom/Services/LocalBidService.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.build.ecom.Services;\r\n\r\nimport com.build.ecom.Models.Bidder.Bid;\r\nimport com.build.ecom.Services.Interfaces.IBidService;\r\nimport java.sql.*;\r\nimport java.time.LocalDateTime;\r\nimport java.util.ArrayList;\r\nimport java.util.List;\r\n\r\npublic class LocalBidService implements IBidService {\r\n\r\n    /**\r\n     * Place a bid on an auction.\r\n     * Returns true if successful, false if bid is too low or auction has ended.\r\n     */\r\n    @Override\r\n    public boolean placeBid(int auctionId, int bidderId, double amount) throws SQLException {\r\n        Connection conn = DatabaseService.getConnection();\r\n\r\n        // Get current price & status\r\n        PreparedStatement ps = conn.prepareStatement(\r\n                \"SELECT current_price, min_increment, end_time, status FROM auctions WHERE id=?\"\r\n        );\r\n        ps.setInt(1, auctionId);\r\n        ResultSet rs = ps.executeQuery();\r\n        if (!rs.next()) return false;\r\n\r\n        double currentPrice = rs.getDouble(\"current_price\");\r\n        double minIncrement = rs.getDouble(\"min_increment\");\r\n        String status = rs.getString(\"status\");\r\n        String endTimeStr = rs.getString(\"end_time\");\r\n        LocalDateTime endTime = LocalDateTime.parse(endTimeStr.replace(\" \", \"T\"));\r\n\r\n        LocalDateTime now = LocalDateTime.now();\r\n        if (!\"ACTIVE\".equals(status) || now.isAfter(endTime)) return false;\r\n        if (amount < currentPrice + Math.max(minIncrement, 1)) return false;\r\n\r\n        // Logic Anti-sniping: nếu thời gian còn lại < 2 phút (120 giây)\r\n        boolean extended = false;\r\n        LocalDateTime newEndTime = endTime;\r\n        java.time.Duration duration = java.time.Duration.between(now, endTime);\r\n        if (duration.toSeconds() < 120) {\r\n            newEndTime = endTime.plusMinutes(3);\r\n            extended = true;\r\n            // Cập nhật end_time mới vào cơ sở dữ liệu\r\n            String newEndTimeStr = newEndTime.format(java.time.format.DateTimeFormatter.ofPattern(\"yyyy-MM-dd HH:mm:ss\"));\r\n            try (PreparedStatement updateEndTime = conn.prepareStatement(\r\n                    \"UPDATE auctions SET end_time = ? WHERE id = ?\"\r\n            )) {\r\n                updateEndTime.setString(1, newEndTimeStr);\r\n                updateEndTime.setInt(2, auctionId);\r\n                updateEndTime.executeUpdate();\r\n            }\r\n            System.out.println(\"[Local Anti-Sniping] Gia hạn thêm 3 phút cho auction ID: \" + auctionId);\r\n        }\r\n\r\n        // Insert bid\r\n        PreparedStatement insertBid = conn.prepareStatement(\r\n                \"INSERT INTO bids (auction_id, bidder_id, amount) VALUES (?,?,?)\"\r\n        );\r\n        insertBid.setInt(1, auctionId);\r\n        insertBid.setInt(2, bidderId);\r\n        insertBid.setDouble(3, amount);\r\n        insertBid.executeUpdate();\r\n\r\n        // Update auction current price\r\n        PreparedStatement updateAuction = conn.prepareStatement(\r\n                \"UPDATE auctions SET current_price=? WHERE id=?\"\r\n        );\r\n        updateAuction.setDouble(1, amount);\r\n        updateAuction.setInt(2, auctionId);\r\n        updateAuction.executeUpdate();\r\n\r\n        return true;\r\n    }\r\n\r\n    @Override\r\n    public List<Bid> getBidsByBidder(int bidderId) throws SQLException {\r\n        List<Bid> list = new ArrayList<>();\r\n        String sql = \"\"\"\r\n            SELECT b.*, p.name as product_name\r\n            FROM bids b\r\n            JOIN auctions a ON b.auction_id = a.id\r\n            JOIN products p ON a.product_id = p.id\r\n            WHERE b.bidder_id=?\r\n            ORDER BY b.bid_time DESC\r\n        \"\"\";\r\n        try (Connection conn = DatabaseService.getConnection();\r\n             PreparedStatement ps = conn.prepareStatement(sql)) {\r\n            ps.setInt(1, bidderId);\r\n            ResultSet rs = ps.executeQuery();\r\n            while (rs.next()) {\r\n                Bid bid = new Bid();\r\n                bid.setId(rs.getInt(\"id\"));\r\n                bid.setAuctionId(rs.getInt(\"auction_id\"));\r\n                bid.setProductName(rs.getString(\"product_name\"));\r\n                bid.setBidderId(rs.getInt(\"bidder_id\"));\r\n                bid.setAmount(rs.getDouble(\"amount\"));\r\n                String bidTimeStr = rs.getString(\"bid_time\");\r\n                if (bidTimeStr != null) {\r\n                    bid.setBidTime(LocalDateTime.parse(bidTimeStr.replace(\" \", \"T\")));\r\n                }\r\n                list.add(bid);\r\n            }\r\n        }\r\n        return list;\r\n    }\r\n\r\n    @Override\r\n    public List<Bid> getBidsForAuction(int auctionId) throws SQLException {\r\n        List<Bid> list = new ArrayList<>();\r\n        String sql = \"\"\"\r\n            SELECT b.*, u.name as bidder_name\r\n            FROM bids b\r\n            JOIN users u ON b.bidder_id = u.id\r\n            WHERE b.auction_id=?\r\n            ORDER BY b.amount DESC\r\n        \"\"\";\r\n        try (Connection conn = DatabaseService.getConnection();\r\n             PreparedStatement ps = conn.prepareStatement(sql)) {\r\n            ps.setInt(1, auctionId);\r\n            ResultSet rs = ps.executeQuery();\r\n            boolean first = true;\r\n            while (rs.next()) {\r\n                Bid bid = new Bid();\r\n                bid.setId(rs.getInt(\"id\"));\r\n                bid.setAuctionId(auctionId);\r\n                bid.setBidderId(rs.getInt(\"bidder_id\"));\r\n                bid.setBidderName(rs.getString(\"bidder_name\"));\r\n                bid.setAmount(rs.getDouble(\"amount\"));\r\n                bid.setWinning(first);\r\n                first = false;\r\n                list.add(bid);\r\n            }\r\n        }\r\n        return list;\r\n    }\r\n\r\n    @Override\r\n    public boolean registerAutoBid(int auctionId, int bidderId, double maxBid, double increment) throws SQLException {\r\n        throw new SQLException(\"Auto-bidding is only supported in Socket (Online) mode\");\r\n    }\r\n}\r\n
+===================================================================
+diff --git a/src/main/java/com/build/ecom/Services/LocalBidService.java b/src/main/java/com/build/ecom/Services/LocalBidService.java
+--- a/src/main/java/com/build/ecom/Services/LocalBidService.java	(revision 7be2f99f60ca6bac9e7aa19b65e772faf8689f55)
++++ b/src/main/java/com/build/ecom/Services/LocalBidService.java	(date 1779687191042)
+@@ -2,138 +2,94 @@
+ 
+ import com.build.ecom.Models.Bidder.Bid;
+ import com.build.ecom.Services.Interfaces.IBidService;
+-import java.sql.*;
++import com.build.ecom.dao.AuctionDao;
++import com.build.ecom.dao.BidDao;
++
++import java.sql.Connection;
++import java.sql.SQLException;
+ import java.time.LocalDateTime;
+-import java.util.ArrayList;
+ import java.util.List;
+ 
+ public class LocalBidService implements IBidService {
+ 
++    private final BidDao bidDao = new BidDao();
++    private final AuctionDao auctionDao = new AuctionDao();
++
+     /**
+      * Place a bid on an auction.
+      * Returns true if successful, false if bid is too low or auction has ended.
+      */
+     @Override
+     public boolean placeBid(int auctionId, int bidderId, double amount) throws SQLException {
+-        Connection conn = DatabaseService.getConnection();
++        try (Connection conn = DatabaseService.getConnection()) {
++            conn.setAutoCommit(false);
++            try {
++                // Get auction details
++                com.build.ecom.Models.Seller.Auction a = auctionDao.getAuctionById(conn, auctionId);
++                if (a == null) {
++                    conn.rollback();
++                    return false;
++                }
+ 
+-        // Get current price & status
+-        PreparedStatement ps = conn.prepareStatement(
+-                "SELECT current_price, min_increment, end_time, status FROM auctions WHERE id=?"
+-        );
+-        ps.setInt(1, auctionId);
+-        ResultSet rs = ps.executeQuery();
+-        if (!rs.next()) return false;
+-
+-        double currentPrice = rs.getDouble("current_price");
+-        double minIncrement = rs.getDouble("min_increment");
+-        String status = rs.getString("status");
+-        String endTimeStr = rs.getString("end_time");
+-        LocalDateTime endTime = LocalDateTime.parse(endTimeStr.replace(" ", "T"));
++                double currentPrice = a.getCurrentPrice();
++                double minIncrement = a.getMinBidIncrement();
++                String status = a.getStatus();
++                LocalDateTime endTime = a.getEndTime();
+ 
+-        LocalDateTime now = LocalDateTime.now();
+-        if (!"ACTIVE".equals(status) || now.isAfter(endTime)) return false;
+-        if (amount < currentPrice + Math.max(minIncrement, 1)) return false;
++                LocalDateTime now = LocalDateTime.now();
++                if (!"ACTIVE".equals(status) || endTime == null || now.isAfter(endTime)) {
++                    conn.rollback();
++                    return false;
++                }
++                if (amount < currentPrice + Math.max(minIncrement, 1)) {
++                    conn.rollback();
++                    return false;
++                }
+ 
+-        // Logic Anti-sniping: nếu thời gian còn lại < 2 phút (120 giây)
+-        boolean extended = false;
+-        LocalDateTime newEndTime = endTime;
+-        java.time.Duration duration = java.time.Duration.between(now, endTime);
+-        if (duration.toSeconds() < 120) {
+-            newEndTime = endTime.plusMinutes(3);
+-            extended = true;
+-            // Cập nhật end_time mới vào cơ sở dữ liệu
+-            String newEndTimeStr = newEndTime.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+-            try (PreparedStatement updateEndTime = conn.prepareStatement(
+-                    "UPDATE auctions SET end_time = ? WHERE id = ?"
+-            )) {
+-                updateEndTime.setString(1, newEndTimeStr);
+-                updateEndTime.setInt(2, auctionId);
+-                updateEndTime.executeUpdate();
+-            }
+-            System.out.println("[Local Anti-Sniping] Gia hạn thêm 3 phút cho auction ID: " + auctionId);
+-        }
++                // Logic Anti-sniping: nếu thời gian còn lại < 2 phút (120 giây)
++                LocalDateTime newEndTime = endTime;
++                java.time.Duration duration = java.time.Duration.between(now, endTime);
++                if (duration.toSeconds() < 120) {
++                    newEndTime = endTime.plusMinutes(3);
++                    String newEndTimeStr = newEndTime.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
++                    auctionDao.updateAuctionEndTime(conn, auctionId, newEndTimeStr);
++                    System.out.println("[Local Anti-Sniping] Gia hạn thêm 3 phút cho auction ID: " + auctionId);
++                }
+ 
+-        // Insert bid
+-        PreparedStatement insertBid = conn.prepareStatement(
+-                "INSERT INTO bids (auction_id, bidder_id, amount) VALUES (?,?,?)"
+-        );
+-        insertBid.setInt(1, auctionId);
+-        insertBid.setInt(2, bidderId);
+-        insertBid.setDouble(3, amount);
+-        insertBid.executeUpdate();
++                // Get bidder name
++                String bidderName = bidDao.getUserNameById(conn, bidderId);
++
++                // Insert bid
++                bidDao.insertBid(conn, auctionId, bidderId, bidderName, amount);
+ 
+-        // Update auction current price
+-        PreparedStatement updateAuction = conn.prepareStatement(
+-                "UPDATE auctions SET current_price=? WHERE id=?"
+-        );
+-        updateAuction.setDouble(1, amount);
+-        updateAuction.setInt(2, auctionId);
+-        updateAuction.executeUpdate();
++                // Update winning status
++                bidDao.resetWinningBids(conn, auctionId);
++                bidDao.setWinningBid(conn, auctionId, bidderId, amount);
+ 
+-        return true;
++                // Update auction current price & bid count
++                auctionDao.updateAuctionPrice(conn, auctionId, amount);
++
++                conn.commit();
++                return true;
++            } catch (SQLException e) {
++                conn.rollback();
++                throw e;
++            }
++        }
+     }
+ 
+     @Override
+     public List<Bid> getBidsByBidder(int bidderId) throws SQLException {
+-        List<Bid> list = new ArrayList<>();
+-        String sql = """
+-            SELECT b.*, p.name as product_name
+-            FROM bids b
+-            JOIN auctions a ON b.auction_id = a.id
+-            JOIN products p ON a.product_id = p.id
+-            WHERE b.bidder_id=?
+-            ORDER BY b.bid_time DESC
+-        """;
+-        try (Connection conn = DatabaseService.getConnection();
+-             PreparedStatement ps = conn.prepareStatement(sql)) {
+-            ps.setInt(1, bidderId);
+-            ResultSet rs = ps.executeQuery();
+-            while (rs.next()) {
+-                Bid bid = new Bid();
+-                bid.setId(rs.getInt("id"));
+-                bid.setAuctionId(rs.getInt("auction_id"));
+-                bid.setProductName(rs.getString("product_name"));
+-                bid.setBidderId(rs.getInt("bidder_id"));
+-                bid.setAmount(rs.getDouble("amount"));
+-                String bidTimeStr = rs.getString("bid_time");
+-                if (bidTimeStr != null) {
+-                    bid.setBidTime(LocalDateTime.parse(bidTimeStr.replace(" ", "T")));
+-                }
+-                list.add(bid);
+-            }
++        try (Connection conn = DatabaseService.getConnection()) {
++            return bidDao.getBidsByBidder(conn, bidderId);
+         }
+-        return list;
+     }
+ 
+     @Override
+     public List<Bid> getBidsForAuction(int auctionId) throws SQLException {
+-        List<Bid> list = new ArrayList<>();
+-        String sql = """
+-            SELECT b.*, u.name as bidder_name
+-            FROM bids b
+-            JOIN users u ON b.bidder_id = u.id
+-            WHERE b.auction_id=?
+-            ORDER BY b.amount DESC
+-        """;
+-        try (Connection conn = DatabaseService.getConnection();
+-             PreparedStatement ps = conn.prepareStatement(sql)) {
+-            ps.setInt(1, auctionId);
+-            ResultSet rs = ps.executeQuery();
+-            boolean first = true;
+-            while (rs.next()) {
+-                Bid bid = new Bid();
+-                bid.setId(rs.getInt("id"));
+-                bid.setAuctionId(auctionId);
+-                bid.setBidderId(rs.getInt("bidder_id"));
+-                bid.setBidderName(rs.getString("bidder_name"));
+-                bid.setAmount(rs.getDouble("amount"));
+-                bid.setWinning(first);
+-                first = false;
+-                list.add(bid);
+-            }
++        try (Connection conn = DatabaseService.getConnection()) {
++            return bidDao.getBidsForAuction(conn, auctionId);
+         }
+-        return list;
+     }
+ 
+     @Override
+Index: src/main/java/com/build/ecom/server/handler/BidHandler.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.build.ecom.server.handler;\r\n\r\nimport com.build.ecom.common.constant.ServerConstants;\r\nimport com.build.ecom.common.dto.Request;\r\nimport com.build.ecom.common.dto.Response;\r\nimport com.build.ecom.server.database.DatabaseManager;\r\nimport com.build.ecom.server.network.ClientConnectionManager;\r\nimport com.build.ecom.server.network.ClientSession;\r\n\r\nimport com.build.ecom.server.exception.AuctionClosedException;\r\nimport com.build.ecom.server.exception.AuctionNotFoundException;\r\nimport com.build.ecom.server.exception.InvalidBidException;\r\n\r\nimport java.sql.*;\r\nimport java.time.LocalDateTime;\r\nimport java.util.*;\r\nimport java.util.concurrent.ConcurrentHashMap;\r\nimport java.util.concurrent.locks.ReentrantLock;\r\n\r\n/**\r\n * Xử lý các request liên quan đến Bid.\r\n * Áp dụng ReentrantLock per-auction để tránh race condition khi nhiều bidder cùng bid.\r\n * Broadcast realtime khi có bid mới.\r\n */\r\npublic class BidHandler {\r\n\r\n    // Lock per auction để tránh lost update (concurrent bidding an toàn)\r\n    private final Map<Integer, ReentrantLock> auctionLocks = new ConcurrentHashMap<>();\r\n    private final AutoBidHandler autoBidHandler = new AutoBidHandler();\r\n\r\n    private ReentrantLock getLockForAuction(int auctionId) {\r\n        return auctionLocks.computeIfAbsent(auctionId, k -> new ReentrantLock());\r\n    }\r\n\r\n    /**\r\n     * PLACE_BID: đặt giá cho auction.\r\n     * Thread-safe: sử dụng ReentrantLock per auction + DB transaction.\r\n     * Sau khi bid thành công, broadcast BID_UPDATE cho tất cả client đang xem auction.\r\n     */\r\n    public Response placeBid(Request request, ClientSession session) {\r\n        Map<String, Object> data = request.getData();\r\n        int auctionId = ((Number) data.get(\"auctionId\")).intValue();\r\n        int bidderId = ((Number) data.get(\"bidderId\")).intValue();\r\n        double amount = ((Number) data.get(\"amount\")).doubleValue();\r\n        String bidderName = (String) data.getOrDefault(\"bidderName\", session.getUserName());\r\n\r\n        ReentrantLock lock = getLockForAuction(auctionId);\r\n        lock.lock();\r\n        try (Connection conn = DatabaseManager.getConnection()) {\r\n            conn.setAutoCommit(false); // Bắt đầu transaction\r\n\r\n            try {\r\n                // 1. Kiểm tra auction tồn tại và đang active\r\n                PreparedStatement ps = conn.prepareStatement(\r\n                        \"SELECT current_price, min_increment, end_time, status FROM auctions WHERE id=?\"\r\n                );\r\n                // Note: SQLite không hỗ trợ FOR UPDATE. ReentrantLock per-auction đã đảm bảo an toàn.\r\n                ps.setInt(1, auctionId);\r\n                ResultSet rs = ps.executeQuery();\r\n\r\n                if (!rs.next()) {\r\n                    conn.rollback();\r\n                    throw new AuctionNotFoundException(\"Auction #\" + auctionId + \" not found\");\r\n                }\r\n\r\n                double currentPrice = rs.getDouble(\"current_price\");\r\n                double minIncrement = rs.getDouble(\"min_increment\");\r\n                String status = rs.getString(\"status\");\r\n                String endTimeStr = rs.getString(\"end_time\");\r\n\r\n                // 2. Kiểm tra auction còn active\r\n                if (!\"ACTIVE\".equals(status)) {\r\n                    conn.rollback();\r\n                    throw new AuctionClosedException(\"Auction #\" + auctionId + \" is not active (status: \" + status + \")\");\r\n                }\r\n\r\n                LocalDateTime now = LocalDateTime.now();\r\n                LocalDateTime endTime = LocalDateTime.parse(endTimeStr.replace(\" \", \"T\"));\r\n                if (now.isAfter(endTime)) {\r\n                    conn.rollback();\r\n                    return Response.error(\"Auction has ended\");\r\n                }\r\n\r\n                // Logic Anti-sniping: nếu thời gian còn lại < 2 phút (120 giây)\r\n                boolean extended = false;\r\n                LocalDateTime newEndTime = endTime;\r\n                java.time.Duration duration = java.time.Duration.between(now, endTime);\r\n                if (duration.toSeconds() < 120) {\r\n                    newEndTime = endTime.plusMinutes(3);\r\n                    extended = true;\r\n                    // Cập nhật end_time mới vào cơ sở dữ liệu\r\n                    String newEndTimeStr = newEndTime.format(java.time.format.DateTimeFormatter.ofPattern(\"yyyy-MM-dd HH:mm:ss\"));\r\n                    try (PreparedStatement updateEndTime = conn.prepareStatement(\r\n                            \"UPDATE auctions SET end_time = ? WHERE id = ?\"\r\n                    )) {\r\n                        updateEndTime.setString(1, newEndTimeStr);\r\n                        updateEndTime.setInt(2, auctionId);\r\n                        updateEndTime.executeUpdate();\r\n                    }\r\n                    System.out.println(\"[Anti-Sniping] Gia hạn thêm 3 phút cho auction ID: \" + auctionId);\r\n                }\r\n\r\n                // 3. Kiểm tra giá hợp lệ\r\n                double minBid = currentPrice + Math.max(minIncrement, 1);\r\n                if (amount < minBid) {\r\n                    conn.rollback();\r\n                    throw new InvalidBidException(\"Bid amount \" + amount + \" is below minimum \" + minBid);\r\n                }\r\n\r\n                // 4. Insert bid\r\n                String bidderNameToUse = bidderName != null ? bidderName : \"Bidder\";\r\n                PreparedStatement insertBid = conn.prepareStatement(\r\n                        \"INSERT INTO bids (auction_id, bidder_id, bidder_name, amount) VALUES (?,?,?,?)\"\r\n                );\r\n                insertBid.setInt(1, auctionId);\r\n                insertBid.setInt(2, bidderId);\r\n                insertBid.setString(3, bidderNameToUse);\r\n                insertBid.setDouble(4, amount);\r\n                insertBid.executeUpdate();\r\n\r\n                // 5. Cập nhật tất cả bid trước đó là không winning\r\n                PreparedStatement updatePrevBids = conn.prepareStatement(\r\n                        \"UPDATE bids SET is_winning = 0 WHERE auction_id = ? AND is_winning = 1\"\r\n                );\r\n                updatePrevBids.setInt(1, auctionId);\r\n                updatePrevBids.executeUpdate();\r\n\r\n                // 6. Đặt bid mới là winning\r\n                PreparedStatement updateNewBid = conn.prepareStatement(\r\n                        \"UPDATE bids SET is_winning = 1 WHERE auction_id = ? AND bidder_id = ? AND amount = ?\"\r\n                );\r\n                updateNewBid.setInt(1, auctionId);\r\n                updateNewBid.setInt(2, bidderId);\r\n                updateNewBid.setDouble(3, amount);\r\n                updateNewBid.executeUpdate();\r\n\r\n                // 7. Cập nhật auction: current_price, bid_count\r\n                PreparedStatement updateAuction = conn.prepareStatement(\r\n                        \"UPDATE auctions SET current_price=?, bid_count = bid_count + 1 WHERE id=?\"\r\n                );\r\n                updateAuction.setDouble(1, amount);\r\n                updateAuction.setInt(2, auctionId);\r\n                updateAuction.executeUpdate();\r\n\r\n                // 7.5. Xử lý auto-bids (TRƯỚC khi commit để dùng chung transaction)\r\n                autoBidHandler.processAutoBids(conn, auctionId, amount, bidderId);\r\n\r\n                conn.commit(); // Commit transaction\r\n\r\n                // 8. Broadcast BID_UPDATE cho tất cả client đang xem auction này\r\n                Map<String, Object> bidData = new HashMap<>();\r\n                bidData.put(\"auctionId\", auctionId);\r\n                bidData.put(\"bidderId\", bidderId);\r\n                bidData.put(\"bidderName\", bidderNameToUse);\r\n                bidData.put(\"amount\", amount);\r\n                bidData.put(\"bidTime\", LocalDateTime.now().toString());\r\n                bidData.put(\"extended\", extended);\r\n                bidData.put(\"newEndTime\", newEndTime.format(java.time.format.DateTimeFormatter.ofPattern(\"yyyy-MM-dd HH:mm:ss\")));\r\n\r\n                Response broadcastResponse = new Response(true, \"New bid placed\", bidData);\r\n                broadcastResponse.setAction(ServerConstants.BROADCAST_BID_UPDATE);\r\n                ClientConnectionManager.getInstance().broadcastToAuctionViewers(auctionId, broadcastResponse);\r\n\r\n                return Response.ok(\"Bid placed successfully\", bidData);\r\n\r\n            } catch (SQLException e) {\r\n                conn.rollback();\r\n                throw e;\r\n            }\r\n        } catch (AuctionNotFoundException | AuctionClosedException | InvalidBidException e) {\r\n            return Response.error(e.getMessage());\r\n        } catch (SQLException e) {\r\n            return Response.error(\"Database error: \" + e.getMessage());\r\n        } finally {\r\n            lock.unlock();\r\n        }\r\n    }\r\n\r\n    /**\r\n     * GET_BIDS_BIDDER: lấy lịch sử bid của một bidder.\r\n     */\r\n    public Response getBidsByBidder(Request request) {\r\n        int bidderId = ((Number) request.getData().get(\"bidderId\")).intValue();\r\n        String sql = \"\"\"\r\n            SELECT b.*, p.name as product_name\r\n            FROM bids b\r\n            JOIN auctions a ON b.auction_id = a.id\r\n            JOIN products p ON a.product_id = p.id\r\n            WHERE b.bidder_id = ?\r\n            ORDER BY b.bid_time DESC\r\n        \"\"\";\r\n        try (Connection conn = DatabaseManager.getConnection();\r\n             PreparedStatement ps = conn.prepareStatement(sql)) {\r\n\r\n            ps.setInt(1, bidderId);\r\n            ResultSet rs = ps.executeQuery();\r\n            List<Map<String, Object>> bids = new ArrayList<>();\r\n            while (rs.next()) {\r\n                bids.add(mapBid(rs));\r\n            }\r\n            return Response.ok(\"Bid history retrieved\", bids);\r\n\r\n        } catch (SQLException e) {\r\n            return Response.error(\"Database error: \" + e.getMessage());\r\n        }\r\n    }\r\n\r\n    /**\r\n     * GET_BIDS_AUCTION: lấy tất cả bid cho một auction.\r\n     */\r\n    public Response getBidsForAuction(Request request) {\r\n        int auctionId = ((Number) request.getData().get(\"auctionId\")).intValue();\r\n        String sql = \"\"\"\r\n            SELECT b.*, u.name as bidder_name\r\n            FROM bids b\r\n            JOIN users u ON b.bidder_id = u.id\r\n            WHERE b.auction_id = ?\r\n            ORDER BY b.amount DESC\r\n        \"\"\";\r\n        try (Connection conn = DatabaseManager.getConnection();\r\n             PreparedStatement ps = conn.prepareStatement(sql)) {\r\n\r\n            ps.setInt(1, auctionId);\r\n            ResultSet rs = ps.executeQuery();\r\n            List<Map<String, Object>> bids = new ArrayList<>();\r\n            while (rs.next()) {\r\n                bids.add(mapBid(rs));\r\n            }\r\n            return Response.ok(\"Auction bids retrieved\", bids);\r\n\r\n        } catch (SQLException e) {\r\n            return Response.error(\"Database error: \" + e.getMessage());\r\n        }\r\n    }\r\n\r\n    // ── Helper ──\r\n    private Map<String, Object> mapBid(ResultSet rs) throws SQLException {\r\n        Map<String, Object> map = new HashMap<>();\r\n        map.put(\"id\", rs.getInt(\"id\"));\r\n        map.put(\"auctionId\", rs.getInt(\"auction_id\"));\r\n        map.put(\"bidderId\", rs.getInt(\"bidder_id\"));\r\n\r\n        String bidderName = \"\";\r\n        try { bidderName = rs.getString(\"bidder_name\"); } catch (Exception ignored) {}\r\n        map.put(\"bidderName\", bidderName);\r\n\r\n        map.put(\"amount\", rs.getDouble(\"amount\"));\r\n\r\n        try { map.put(\"isWinning\", rs.getInt(\"is_winning\") == 1); }\r\n        catch (Exception ignored) { map.put(\"isWinning\", false); }\r\n\r\n        String bidTime = \"\";\r\n        try { bidTime = rs.getString(\"bid_time\"); } catch (Exception ignored) {}\r\n        map.put(\"bidTime\", bidTime);\r\n\r\n        String productName = \"\";\r\n        try { productName = rs.getString(\"product_name\"); } catch (Exception ignored) {}\r\n        map.put(\"productName\", productName);\r\n\r\n        return map;\r\n    }\r\n}
+===================================================================
+diff --git a/src/main/java/com/build/ecom/server/handler/BidHandler.java b/src/main/java/com/build/ecom/server/handler/BidHandler.java
+--- a/src/main/java/com/build/ecom/server/handler/BidHandler.java	(revision 7be2f99f60ca6bac9e7aa19b65e772faf8689f55)
++++ b/src/main/java/com/build/ecom/server/handler/BidHandler.java	(date 1779687143926)
+@@ -3,6 +3,10 @@
+ import com.build.ecom.common.constant.ServerConstants;
+ import com.build.ecom.common.dto.Request;
+ import com.build.ecom.common.dto.Response;
++import com.build.ecom.dao.AuctionDao;
++import com.build.ecom.dao.BidDao;
++import com.build.ecom.Models.Seller.Auction;
++import com.build.ecom.Models.Bidder.Bid;
+ import com.build.ecom.server.database.DatabaseManager;
+ import com.build.ecom.server.network.ClientConnectionManager;
+ import com.build.ecom.server.network.ClientSession;
+@@ -11,8 +15,10 @@
+ import com.build.ecom.server.exception.AuctionNotFoundException;
+ import com.build.ecom.server.exception.InvalidBidException;
+ 
+-import java.sql.*;
++import java.sql.Connection;
++import java.sql.SQLException;
+ import java.time.LocalDateTime;
++import java.time.format.DateTimeFormatter;
+ import java.util.*;
+ import java.util.concurrent.ConcurrentHashMap;
+ import java.util.concurrent.locks.ReentrantLock;
+@@ -21,6 +27,7 @@
+  * Xử lý các request liên quan đến Bid.
+  * Áp dụng ReentrantLock per-auction để tránh race condition khi nhiều bidder cùng bid.
+  * Broadcast realtime khi có bid mới.
++ * Uỷ thác toàn bộ logic SQL cho BidDao và AuctionDao.
+  */
+ public class BidHandler {
+ 
+@@ -28,6 +35,11 @@
+     private final Map<Integer, ReentrantLock> auctionLocks = new ConcurrentHashMap<>();
+     private final AutoBidHandler autoBidHandler = new AutoBidHandler();
+ 
++    private final BidDao bidDao = new BidDao();
++    private final AuctionDao auctionDao = new AuctionDao();
++
++    private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
++
+     private ReentrantLock getLockForAuction(int auctionId) {
+         return auctionLocks.computeIfAbsent(auctionId, k -> new ReentrantLock());
+     }
+@@ -51,22 +63,16 @@
+ 
+             try {
+                 // 1. Kiểm tra auction tồn tại và đang active
+-                PreparedStatement ps = conn.prepareStatement(
+-                        "SELECT current_price, min_increment, end_time, status FROM auctions WHERE id=?"
+-                );
+-                // Note: SQLite không hỗ trợ FOR UPDATE. ReentrantLock per-auction đã đảm bảo an toàn.
+-                ps.setInt(1, auctionId);
+-                ResultSet rs = ps.executeQuery();
+-
+-                if (!rs.next()) {
++                Auction a = auctionDao.getAuctionById(conn, auctionId);
++                if (a == null) {
+                     conn.rollback();
+                     throw new AuctionNotFoundException("Auction #" + auctionId + " not found");
+                 }
+ 
+-                double currentPrice = rs.getDouble("current_price");
+-                double minIncrement = rs.getDouble("min_increment");
+-                String status = rs.getString("status");
+-                String endTimeStr = rs.getString("end_time");
++                double currentPrice = a.getCurrentPrice();
++                double minIncrement = a.getMinBidIncrement();
++                String status = a.getStatus();
++                LocalDateTime endTime = a.getEndTime();
+ 
+                 // 2. Kiểm tra auction còn active
+                 if (!"ACTIVE".equals(status)) {
+@@ -75,8 +81,7 @@
+                 }
+ 
+                 LocalDateTime now = LocalDateTime.now();
+-                LocalDateTime endTime = LocalDateTime.parse(endTimeStr.replace(" ", "T"));
+-                if (now.isAfter(endTime)) {
++                if (endTime == null || now.isAfter(endTime)) {
+                     conn.rollback();
+                     return Response.error("Auction has ended");
+                 }
+@@ -89,14 +94,8 @@
+                     newEndTime = endTime.plusMinutes(3);
+                     extended = true;
+                     // Cập nhật end_time mới vào cơ sở dữ liệu
+-                    String newEndTimeStr = newEndTime.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+-                    try (PreparedStatement updateEndTime = conn.prepareStatement(
+-                            "UPDATE auctions SET end_time = ? WHERE id = ?"
+-                    )) {
+-                        updateEndTime.setString(1, newEndTimeStr);
+-                        updateEndTime.setInt(2, auctionId);
+-                        updateEndTime.executeUpdate();
+-                    }
++                    String newEndTimeStr = newEndTime.format(FORMATTER);
++                    auctionDao.updateAuctionEndTime(conn, auctionId, newEndTimeStr);
+                     System.out.println("[Anti-Sniping] Gia hạn thêm 3 phút cho auction ID: " + auctionId);
+                 }
+ 
+@@ -109,38 +108,16 @@
+ 
+                 // 4. Insert bid
+                 String bidderNameToUse = bidderName != null ? bidderName : "Bidder";
+-                PreparedStatement insertBid = conn.prepareStatement(
+-                        "INSERT INTO bids (auction_id, bidder_id, bidder_name, amount) VALUES (?,?,?,?)"
+-                );
+-                insertBid.setInt(1, auctionId);
+-                insertBid.setInt(2, bidderId);
+-                insertBid.setString(3, bidderNameToUse);
+-                insertBid.setDouble(4, amount);
+-                insertBid.executeUpdate();
++                bidDao.insertBid(conn, auctionId, bidderId, bidderNameToUse, amount);
+ 
+                 // 5. Cập nhật tất cả bid trước đó là không winning
+-                PreparedStatement updatePrevBids = conn.prepareStatement(
+-                        "UPDATE bids SET is_winning = 0 WHERE auction_id = ? AND is_winning = 1"
+-                );
+-                updatePrevBids.setInt(1, auctionId);
+-                updatePrevBids.executeUpdate();
++                bidDao.resetWinningBids(conn, auctionId);
+ 
+                 // 6. Đặt bid mới là winning
+-                PreparedStatement updateNewBid = conn.prepareStatement(
+-                        "UPDATE bids SET is_winning = 1 WHERE auction_id = ? AND bidder_id = ? AND amount = ?"
+-                );
+-                updateNewBid.setInt(1, auctionId);
+-                updateNewBid.setInt(2, bidderId);
+-                updateNewBid.setDouble(3, amount);
+-                updateNewBid.executeUpdate();
++                bidDao.setWinningBid(conn, auctionId, bidderId, amount);
+ 
+                 // 7. Cập nhật auction: current_price, bid_count
+-                PreparedStatement updateAuction = conn.prepareStatement(
+-                        "UPDATE auctions SET current_price=?, bid_count = bid_count + 1 WHERE id=?"
+-                );
+-                updateAuction.setDouble(1, amount);
+-                updateAuction.setInt(2, auctionId);
+-                updateAuction.executeUpdate();
++                auctionDao.updateAuctionPrice(conn, auctionId, amount);
+ 
+                 // 7.5. Xử lý auto-bids (TRƯỚC khi commit để dùng chung transaction)
+                 autoBidHandler.processAutoBids(conn, auctionId, amount, bidderId);
+@@ -155,7 +132,7 @@
+                 bidData.put("amount", amount);
+                 bidData.put("bidTime", LocalDateTime.now().toString());
+                 bidData.put("extended", extended);
+-                bidData.put("newEndTime", newEndTime.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
++                bidData.put("newEndTime", newEndTime.format(FORMATTER));
+ 
+                 Response broadcastResponse = new Response(true, "New bid placed", bidData);
+                 broadcastResponse.setAction(ServerConstants.BROADCAST_BID_UPDATE);
+@@ -181,25 +158,13 @@
+      */
+     public Response getBidsByBidder(Request request) {
+         int bidderId = ((Number) request.getData().get("bidderId")).intValue();
+-        String sql = """
+-            SELECT b.*, p.name as product_name
+-            FROM bids b
+-            JOIN auctions a ON b.auction_id = a.id
+-            JOIN products p ON a.product_id = p.id
+-            WHERE b.bidder_id = ?
+-            ORDER BY b.bid_time DESC
+-        """;
+-        try (Connection conn = DatabaseManager.getConnection();
+-             PreparedStatement ps = conn.prepareStatement(sql)) {
+-
+-            ps.setInt(1, bidderId);
+-            ResultSet rs = ps.executeQuery();
+-            List<Map<String, Object>> bids = new ArrayList<>();
+-            while (rs.next()) {
+-                bids.add(mapBid(rs));
++        try (Connection conn = DatabaseManager.getConnection()) {
++            List<Bid> bids = bidDao.getBidsByBidder(conn, bidderId);
++            List<Map<String, Object>> result = new ArrayList<>();
++            for (Bid b : bids) {
++                result.add(toMap(b));
+             }
+-            return Response.ok("Bid history retrieved", bids);
+-
++            return Response.ok("Bid history retrieved", result);
+         } catch (SQLException e) {
+             return Response.error("Database error: " + e.getMessage());
+         }
+@@ -210,53 +175,29 @@
+      */
+     public Response getBidsForAuction(Request request) {
+         int auctionId = ((Number) request.getData().get("auctionId")).intValue();
+-        String sql = """
+-            SELECT b.*, u.name as bidder_name
+-            FROM bids b
+-            JOIN users u ON b.bidder_id = u.id
+-            WHERE b.auction_id = ?
+-            ORDER BY b.amount DESC
+-        """;
+-        try (Connection conn = DatabaseManager.getConnection();
+-             PreparedStatement ps = conn.prepareStatement(sql)) {
+-
+-            ps.setInt(1, auctionId);
+-            ResultSet rs = ps.executeQuery();
+-            List<Map<String, Object>> bids = new ArrayList<>();
+-            while (rs.next()) {
+-                bids.add(mapBid(rs));
++        try (Connection conn = DatabaseManager.getConnection()) {
++            List<Bid> bids = bidDao.getBidsForAuction(conn, auctionId);
++            List<Map<String, Object>> result = new ArrayList<>();
++            for (Bid b : bids) {
++                result.add(toMap(b));
+             }
+-            return Response.ok("Auction bids retrieved", bids);
+-
++            return Response.ok("Auction bids retrieved", result);
+         } catch (SQLException e) {
+             return Response.error("Database error: " + e.getMessage());
+         }
+     }
+ 
+     // ── Helper ──
+-    private Map<String, Object> mapBid(ResultSet rs) throws SQLException {
++    private Map<String, Object> toMap(Bid b) {
+         Map<String, Object> map = new HashMap<>();
+-        map.put("id", rs.getInt("id"));
+-        map.put("auctionId", rs.getInt("auction_id"));
+-        map.put("bidderId", rs.getInt("bidder_id"));
+-
+-        String bidderName = "";
+-        try { bidderName = rs.getString("bidder_name"); } catch (Exception ignored) {}
+-        map.put("bidderName", bidderName);
+-
+-        map.put("amount", rs.getDouble("amount"));
+-
+-        try { map.put("isWinning", rs.getInt("is_winning") == 1); }
+-        catch (Exception ignored) { map.put("isWinning", false); }
+-
+-        String bidTime = "";
+-        try { bidTime = rs.getString("bid_time"); } catch (Exception ignored) {}
+-        map.put("bidTime", bidTime);
+-
+-        String productName = "";
+-        try { productName = rs.getString("product_name"); } catch (Exception ignored) {}
+-        map.put("productName", productName);
+-
++        map.put("id", b.getId());
++        map.put("auctionId", b.getAuctionId());
++        map.put("bidderId", b.getBidderId());
++        map.put("bidderName", b.getBidderName() != null ? b.getBidderName() : "");
++        map.put("amount", b.getAmount());
++        map.put("isWinning", b.isWinning());
++        map.put("bidTime", b.getBidTime() != null ? b.getBidTime().format(FORMATTER) : "");
++        map.put("productName", b.getProductName() != null ? b.getProductName() : "");
+         return map;
+     }
+ }
+\ No newline at end of file
+Index: src/main/java/com/build/ecom/Services/LocalUserService.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.build.ecom.Services;\r\n\r\nimport com.build.ecom.Models.Admin;\r\nimport com.build.ecom.Models.Bidder.Bidder;\r\nimport com.build.ecom.Models.Role;\r\nimport com.build.ecom.Models.Seller.Seller;\r\nimport com.build.ecom.Models.Status;\r\nimport com.build.ecom.Models.User;\r\nimport com.build.ecom.Services.Interfaces.IUserService;\r\nimport java.sql.*;\r\nimport java.util.ArrayList;\r\nimport java.util.List;\r\n\r\npublic class LocalUserService implements IUserService {\r\n\r\n    @Override\r\n    public User login(String email, String password, String role) throws SQLException {\r\n        String sql = \"SELECT * FROM users WHERE email=? AND password=? AND role=? AND status='ACTIVE'\";\r\n        try (Connection conn = DatabaseService.getConnection();\r\n             PreparedStatement ps = conn.prepareStatement(sql)) {\r\n            ps.setString(1, email);\r\n            ps.setString(2, password);\r\n            ps.setString(3, role.toUpperCase());\r\n            ResultSet rs = ps.executeQuery();\r\n            if (rs.next()) {\r\n                return mapUser(rs);\r\n            }\r\n        }\r\n        return null;\r\n    }\r\n\r\n    @Override\r\n    public boolean register(String name, String email, String password, String role) throws SQLException {\r\n        String sql = \"INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)\";\r\n        try (Connection conn = DatabaseService.getConnection();\r\n             PreparedStatement ps = conn.prepareStatement(sql)) {\r\n            ps.setString(1, name);\r\n            ps.setString(2, email);\r\n            ps.setString(3, password);\r\n            ps.setString(4, role.toUpperCase());\r\n            return ps.executeUpdate() > 0;\r\n        } catch (SQLException e) {\r\n            // UNIQUE constraint violation (SQLite error code 19) → email already exists\r\n            if (e.getErrorCode() == 19) return false;\r\n            throw e;\r\n        }\r\n    }\r\n\r\n    @Override\r\n    public List<User> getAllUsers() throws SQLException {\r\n        List<User> users = new ArrayList<>();\r\n        String sql = \"SELECT * FROM users ORDER BY created_at DESC\";\r\n        try (Connection conn = DatabaseService.getConnection();\r\n             Statement st = conn.createStatement();\r\n             ResultSet rs = st.executeQuery(sql)) {\r\n            while (rs.next()) {\r\n                users.add(mapUser(rs));\r\n            }\r\n        }\r\n        return users;\r\n    }\r\n\r\n    @Override\r\n    public boolean updateUserStatus(int userId, Status status) throws SQLException {\r\n        String sql = \"UPDATE users SET status=? WHERE id=?\";\r\n        try (Connection conn = DatabaseService.getConnection();\r\n             PreparedStatement ps = conn.prepareStatement(sql)) {\r\n            ps.setString(1, status.name());\r\n            ps.setInt(2, userId);\r\n            return ps.executeUpdate() > 0;\r\n        }\r\n    }\r\n\r\n    @Override\r\n    public boolean deleteUser(int userId) throws SQLException {\r\n        String sql = \"DELETE FROM users WHERE id=?\";\r\n        try (Connection conn = DatabaseService.getConnection();\r\n             PreparedStatement ps = conn.prepareStatement(sql)) {\r\n            ps.setInt(1, userId);\r\n            return ps.executeUpdate() > 0;\r\n        }\r\n    }\r\n\r\n    @Override\r\n    public int getUserCount() throws SQLException {\r\n        try (Connection conn = DatabaseService.getConnection();\r\n             Statement st = conn.createStatement();\r\n             ResultSet rs = st.executeQuery(\"SELECT COUNT(*) FROM users\")) {\r\n            return rs.getInt(1);\r\n        }\r\n    }\r\n\r\n    private User mapUser(ResultSet rs) throws SQLException {\r\n        Role   role   = Role.fromString(rs.getString(\"role\"));\r\n        Status status = Status.fromString(rs.getString(\"status\"));\r\n\r\n        User u = switch (role) {\r\n            case ADMIN  -> new Admin();\r\n            case SELLER -> new Seller();\r\n            default     -> new Bidder();\r\n        };\r\n\r\n        u.setId(rs.getInt(\"id\"));\r\n        u.setName(rs.getString(\"name\"));\r\n        u.setEmail(rs.getString(\"email\"));\r\n        u.setPasswordHash(rs.getString(\"password\"));\r\n        u.setRole(role);\r\n        u.setStatus(status);\r\n        u.setCreatedAt(rs.getString(\"created_at\"));\r\n        return u;\r\n    }\r\n}\r\n
+===================================================================
+diff --git a/src/main/java/com/build/ecom/Services/LocalUserService.java b/src/main/java/com/build/ecom/Services/LocalUserService.java
+--- a/src/main/java/com/build/ecom/Services/LocalUserService.java	(revision 7be2f99f60ca6bac9e7aa19b65e772faf8689f55)
++++ b/src/main/java/com/build/ecom/Services/LocalUserService.java	(date 1779687162651)
+@@ -1,44 +1,28 @@
+ package com.build.ecom.Services;
+ 
+-import com.build.ecom.Models.Admin;
+-import com.build.ecom.Models.Bidder.Bidder;
+-import com.build.ecom.Models.Role;
+-import com.build.ecom.Models.Seller.Seller;
+ import com.build.ecom.Models.Status;
+ import com.build.ecom.Models.User;
+ import com.build.ecom.Services.Interfaces.IUserService;
+-import java.sql.*;
+-import java.util.ArrayList;
++import com.build.ecom.dao.UserDao;
++import java.sql.Connection;
++import java.sql.SQLException;
+ import java.util.List;
+ 
+ public class LocalUserService implements IUserService {
+ 
++    private final UserDao userDao = new UserDao();
++
+     @Override
+     public User login(String email, String password, String role) throws SQLException {
+-        String sql = "SELECT * FROM users WHERE email=? AND password=? AND role=? AND status='ACTIVE'";
+-        try (Connection conn = DatabaseService.getConnection();
+-             PreparedStatement ps = conn.prepareStatement(sql)) {
+-            ps.setString(1, email);
+-            ps.setString(2, password);
+-            ps.setString(3, role.toUpperCase());
+-            ResultSet rs = ps.executeQuery();
+-            if (rs.next()) {
+-                return mapUser(rs);
+-            }
++        try (Connection conn = DatabaseService.getConnection()) {
++            return userDao.login(conn, email, password, role);
+         }
+-        return null;
+     }
+ 
+     @Override
+     public boolean register(String name, String email, String password, String role) throws SQLException {
+-        String sql = "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)";
+-        try (Connection conn = DatabaseService.getConnection();
+-             PreparedStatement ps = conn.prepareStatement(sql)) {
+-            ps.setString(1, name);
+-            ps.setString(2, email);
+-            ps.setString(3, password);
+-            ps.setString(4, role.toUpperCase());
+-            return ps.executeUpdate() > 0;
++        try (Connection conn = DatabaseService.getConnection()) {
++            return userDao.register(conn, name, email, password, role);
+         } catch (SQLException e) {
+             // UNIQUE constraint violation (SQLite error code 19) → email already exists
+             if (e.getErrorCode() == 19) return false;
+@@ -48,65 +32,29 @@
+ 
+     @Override
+     public List<User> getAllUsers() throws SQLException {
+-        List<User> users = new ArrayList<>();
+-        String sql = "SELECT * FROM users ORDER BY created_at DESC";
+-        try (Connection conn = DatabaseService.getConnection();
+-             Statement st = conn.createStatement();
+-             ResultSet rs = st.executeQuery(sql)) {
+-            while (rs.next()) {
+-                users.add(mapUser(rs));
+-            }
++        try (Connection conn = DatabaseService.getConnection()) {
++            return userDao.getAllUsers(conn);
+         }
+-        return users;
+     }
+ 
+     @Override
+     public boolean updateUserStatus(int userId, Status status) throws SQLException {
+-        String sql = "UPDATE users SET status=? WHERE id=?";
+-        try (Connection conn = DatabaseService.getConnection();
+-             PreparedStatement ps = conn.prepareStatement(sql)) {
+-            ps.setString(1, status.name());
+-            ps.setInt(2, userId);
+-            return ps.executeUpdate() > 0;
++        try (Connection conn = DatabaseService.getConnection()) {
++            return userDao.updateUserStatus(conn, userId, status.name());
+         }
+     }
+ 
+     @Override
+     public boolean deleteUser(int userId) throws SQLException {
+-        String sql = "DELETE FROM users WHERE id=?";
+-        try (Connection conn = DatabaseService.getConnection();
+-             PreparedStatement ps = conn.prepareStatement(sql)) {
+-            ps.setInt(1, userId);
+-            return ps.executeUpdate() > 0;
++        try (Connection conn = DatabaseService.getConnection()) {
++            return userDao.deleteUser(conn, userId);
+         }
+     }
+ 
+     @Override
+     public int getUserCount() throws SQLException {
+-        try (Connection conn = DatabaseService.getConnection();
+-             Statement st = conn.createStatement();
+-             ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM users")) {
+-            return rs.getInt(1);
++        try (Connection conn = DatabaseService.getConnection()) {
++            return userDao.getUserCount(conn);
+         }
+     }
+-
+-    private User mapUser(ResultSet rs) throws SQLException {
+-        Role   role   = Role.fromString(rs.getString("role"));
+-        Status status = Status.fromString(rs.getString("status"));
+-
+-        User u = switch (role) {
+-            case ADMIN  -> new Admin();
+-            case SELLER -> new Seller();
+-            default     -> new Bidder();
+-        };
+-
+-        u.setId(rs.getInt("id"));
+-        u.setName(rs.getString("name"));
+-        u.setEmail(rs.getString("email"));
+-        u.setPasswordHash(rs.getString("password"));
+-        u.setRole(role);
+-        u.setStatus(status);
+-        u.setCreatedAt(rs.getString("created_at"));
+-        return u;
+-    }
+ }
+Index: src/main/java/com/build/ecom/server/handler/AutoBidHandler.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.build.ecom.server.handler;\r\n\r\nimport com.build.ecom.common.constant.ServerConstants;\r\nimport com.build.ecom.common.dto.Request;\r\nimport com.build.ecom.common.dto.Response;\r\nimport com.build.ecom.server.database.DatabaseManager;\r\nimport com.build.ecom.server.network.ClientConnectionManager;\r\n\r\nimport java.sql.*;\r\nimport java.util.*;\r\n\r\n/**\r\n * Xử lý Auto-Bidding: bidder đặt maxBid và increment,\r\n * hệ thống tự động bid khi có bidder khác bid cao hơn.\r\n */\r\npublic class AutoBidHandler {\r\n\r\n    /**\r\n     * REGISTER_AUTO_BID: đăng ký auto-bid cho auction.\r\n     */\r\n    public Response registerAutoBid(Request request) {\r\n        Map<String, Object> data = request.getData();\r\n        int auctionId = ((Number) data.get(\"auctionId\")).intValue();\r\n        int bidderId = ((Number) data.get(\"bidderId\")).intValue();\r\n        double maxBid = ((Number) data.get(\"maxBid\")).doubleValue();\r\n        double increment = data.get(\"increment\") != null\r\n                ? ((Number) data.get(\"increment\")).doubleValue() : 1000;\r\n\r\n        try (Connection conn = DatabaseManager.getConnection()) {\r\n            // Kiểm tra auction tồn tại và active\r\n            PreparedStatement checkAuction = conn.prepareStatement(\r\n                    \"SELECT status, current_price, min_increment FROM auctions WHERE id=?\");\r\n            checkAuction.setInt(1, auctionId);\r\n            ResultSet rs = checkAuction.executeQuery();\r\n            if (!rs.next()) {\r\n                return Response.error(\"Auction not found\");\r\n            }\r\n            String status = rs.getString(\"status\");\r\n            double currentPrice = rs.getDouble(\"current_price\");\r\n            double minIncrement = rs.getDouble(\"min_increment\");\r\n\r\n            if (!\"ACTIVE\".equals(status) && !\"RUNNING\".equals(status)) {\r\n                return Response.error(\"Auction is not active\");\r\n            }\r\n            if (maxBid <= currentPrice) {\r\n                return Response.error(\"Max bid must be higher than current price (\" + currentPrice + \")\");\r\n            }\r\n\r\n            // Upsert auto-bid: xóa cũ nếu có, insert mới\r\n            PreparedStatement deleteOld = conn.prepareStatement(\r\n                    \"DELETE FROM auto_bids WHERE auction_id=? AND bidder_id=?\");\r\n            deleteOld.setInt(1, auctionId);\r\n            deleteOld.setInt(2, bidderId);\r\n            deleteOld.executeUpdate();\r\n\r\n            PreparedStatement insertAuto = conn.prepareStatement(\r\n                    \"INSERT INTO auto_bids (auction_id, bidder_id, max_bid, increment) VALUES (?,?,?,?)\");\r\n            insertAuto.setInt(1, auctionId);\r\n            insertAuto.setInt(2, bidderId);\r\n            insertAuto.setDouble(3, maxBid);\r\n            insertAuto.setDouble(4, increment > 0 ? increment : Math.max(minIncrement, 1));\r\n            insertAuto.executeUpdate();\r\n\r\n            return Response.ok(\"Auto-bid registered: max=\" + maxBid + \", increment=\" + increment,\r\n                    Map.of(\"auctionId\", auctionId, \"maxBid\", maxBid, \"increment\", increment));\r\n\r\n        } catch (SQLException e) {\r\n            return Response.error(\"Database error: \" + e.getMessage());\r\n        }\r\n    }\r\n\r\n    /**\r\n     * Xử lý auto-bids khi có bid mới.\r\n     * Được gọi từ BidHandler.placeBid() sau khi bid thành công.\r\n     */\r\n    public void processAutoBids(Connection conn, int auctionId, double currentPrice, int currentBidderId) throws SQLException {\r\n        // Lấy tất cả auto-bids cho auction này, trừ bidder vừa bid\r\n        try (PreparedStatement ps = conn.prepareStatement(\r\n                \"SELECT bidder_id, max_bid, increment FROM auto_bids \" +\r\n                \"WHERE auction_id=? AND bidder_id!=? AND max_bid > ? \" +\r\n                \"ORDER BY max_bid DESC, registered_at ASC\")) {\r\n            ps.setInt(1, auctionId);\r\n            ps.setInt(2, currentBidderId);\r\n            ps.setDouble(3, currentPrice);\r\n\r\n            try (ResultSet rs = ps.executeQuery()) {\r\n                if (!rs.next()) return; // Không có auto-bid nào đủ\r\n\r\n                int autoBidderId = rs.getInt(\"bidder_id\");\r\n                double maxBid = rs.getDouble(\"max_bid\");\r\n                double increment = rs.getDouble(\"increment\");\r\n\r\n                // Tính giá auto-bid: currentPrice + increment, không vượt maxBid\r\n                double autoBidAmount = Math.min(currentPrice + increment, maxBid);\r\n\r\n                if (autoBidAmount <= currentPrice) return; // Không đủ\r\n\r\n                // Lấy tên bidder\r\n                String bidderName = \"AutoBidder\";\r\n                try (PreparedStatement getName = conn.prepareStatement(\"SELECT name FROM users WHERE id=?\")) {\r\n                    getName.setInt(1, autoBidderId);\r\n                    try (ResultSet nameRs = getName.executeQuery()) {\r\n                        if (nameRs.next()) bidderName = nameRs.getString(\"name\");\r\n                    }\r\n                }\r\n\r\n                // Insert auto-bid\r\n                try (PreparedStatement insertBid = conn.prepareStatement(\r\n                        \"INSERT INTO bids (auction_id, bidder_id, bidder_name, amount) VALUES (?,?,?,?)\")) {\r\n                    insertBid.setInt(1, auctionId);\r\n                    insertBid.setInt(2, autoBidderId);\r\n                    insertBid.setString(3, bidderName + \" [Auto]\");\r\n                    insertBid.setDouble(4, autoBidAmount);\r\n                    insertBid.executeUpdate();\r\n                }\r\n\r\n                // Cập nhật winning\r\n                try (PreparedStatement updatePrev = conn.prepareStatement(\r\n                        \"UPDATE bids SET is_winning = 0 WHERE auction_id = ? AND is_winning = 1\")) {\r\n                    updatePrev.setInt(1, auctionId);\r\n                    updatePrev.executeUpdate();\r\n                }\r\n\r\n                try (PreparedStatement updateNew = conn.prepareStatement(\r\n                        \"UPDATE bids SET is_winning = 1 WHERE auction_id = ? AND bidder_id = ? AND amount = ?\")) {\r\n                    updateNew.setInt(1, auctionId);\r\n                    updateNew.setInt(2, autoBidderId);\r\n                    updateNew.setDouble(3, autoBidAmount);\r\n                    updateNew.executeUpdate();\r\n                }\r\n\r\n                // Cập nhật auction\r\n                try (PreparedStatement updateAuction = conn.prepareStatement(\r\n                        \"UPDATE auctions SET current_price=?, bid_count = bid_count + 1 WHERE id=?\")) {\r\n                    updateAuction.setDouble(1, autoBidAmount);\r\n                    updateAuction.setInt(2, auctionId);\r\n                    updateAuction.executeUpdate();\r\n                }\r\n\r\n                // Xóa auto-bid nếu đã đạt max\r\n                if (autoBidAmount >= maxBid) {\r\n                    try (PreparedStatement deleteAuto = conn.prepareStatement(\r\n                            \"DELETE FROM auto_bids WHERE auction_id=? AND bidder_id=?\")) {\r\n                        deleteAuto.setInt(1, auctionId);\r\n                        deleteAuto.setInt(2, autoBidderId);\r\n                        deleteAuto.executeUpdate();\r\n                    }\r\n                }\r\n\r\n                // Broadcast auto-bid\r\n                Map<String, Object> bidData = new HashMap<>();\r\n                bidData.put(\"auctionId\", auctionId);\r\n                bidData.put(\"bidderId\", autoBidderId);\r\n                bidData.put(\"bidderName\", bidderName + \" [Auto]\");\r\n                bidData.put(\"amount\", autoBidAmount);\r\n                bidData.put(\"bidTime\", java.time.LocalDateTime.now().toString());\r\n                bidData.put(\"isAutoBid\", true);\r\n\r\n                Response broadcastResponse = new Response(true, \"New bid placed\", bidData);\r\n                broadcastResponse.setAction(ServerConstants.BROADCAST_BID_UPDATE);\r\n                ClientConnectionManager.getInstance().broadcastToAuctionViewers(auctionId, broadcastResponse);\r\n\r\n                System.out.println(\"[AUTO-BID] Auction #\" + auctionId + \": \" + bidderName\r\n                        + \" auto-bid \" + autoBidAmount + \" (max=\" + maxBid + \")\");\r\n\r\n                // Đệ quy: kiểm tra nếu có bidder khác auto-bid cao hơn\r\n                processAutoBids(conn, auctionId, autoBidAmount, autoBidderId);\r\n            }\r\n        }\r\n    }\r\n}\r\n
+===================================================================
+diff --git a/src/main/java/com/build/ecom/server/handler/AutoBidHandler.java b/src/main/java/com/build/ecom/server/handler/AutoBidHandler.java
+--- a/src/main/java/com/build/ecom/server/handler/AutoBidHandler.java	(revision 7be2f99f60ca6bac9e7aa19b65e772faf8689f55)
++++ b/src/main/java/com/build/ecom/server/handler/AutoBidHandler.java	(date 1779687127287)
+@@ -3,18 +3,28 @@
+ import com.build.ecom.common.constant.ServerConstants;
+ import com.build.ecom.common.dto.Request;
+ import com.build.ecom.common.dto.Response;
++import com.build.ecom.dao.AuctionDao;
++import com.build.ecom.dao.BidDao;
++import com.build.ecom.Models.Seller.Auction;
+ import com.build.ecom.server.database.DatabaseManager;
+ import com.build.ecom.server.network.ClientConnectionManager;
+ 
+-import java.sql.*;
+-import java.util.*;
++import java.sql.Connection;
++import java.sql.SQLException;
++import java.util.HashMap;
++import java.util.List;
++import java.util.Map;
+ 
+ /**
+  * Xử lý Auto-Bidding: bidder đặt maxBid và increment,
+  * hệ thống tự động bid khi có bidder khác bid cao hơn.
++ * Uỷ thác toàn bộ logic SQL cho BidDao và AuctionDao.
+  */
+ public class AutoBidHandler {
+ 
++    private final BidDao bidDao = new BidDao();
++    private final AuctionDao auctionDao = new AuctionDao();
++
+     /**
+      * REGISTER_AUTO_BID: đăng ký auto-bid cho auction.
+      */
+@@ -28,16 +38,13 @@
+ 
+         try (Connection conn = DatabaseManager.getConnection()) {
+             // Kiểm tra auction tồn tại và active
+-            PreparedStatement checkAuction = conn.prepareStatement(
+-                    "SELECT status, current_price, min_increment FROM auctions WHERE id=?");
+-            checkAuction.setInt(1, auctionId);
+-            ResultSet rs = checkAuction.executeQuery();
+-            if (!rs.next()) {
++            Auction a = auctionDao.getAuctionById(conn, auctionId);
++            if (a == null) {
+                 return Response.error("Auction not found");
+             }
+-            String status = rs.getString("status");
+-            double currentPrice = rs.getDouble("current_price");
+-            double minIncrement = rs.getDouble("min_increment");
++            String status = a.getStatus();
++            double currentPrice = a.getCurrentPrice();
++            double minIncrement = a.getMinBidIncrement();
+ 
+             if (!"ACTIVE".equals(status) && !"RUNNING".equals(status)) {
+                 return Response.error("Auction is not active");
+@@ -47,19 +54,9 @@
+             }
+ 
+             // Upsert auto-bid: xóa cũ nếu có, insert mới
+-            PreparedStatement deleteOld = conn.prepareStatement(
+-                    "DELETE FROM auto_bids WHERE auction_id=? AND bidder_id=?");
+-            deleteOld.setInt(1, auctionId);
+-            deleteOld.setInt(2, bidderId);
+-            deleteOld.executeUpdate();
+-
+-            PreparedStatement insertAuto = conn.prepareStatement(
+-                    "INSERT INTO auto_bids (auction_id, bidder_id, max_bid, increment) VALUES (?,?,?,?)");
+-            insertAuto.setInt(1, auctionId);
+-            insertAuto.setInt(2, bidderId);
+-            insertAuto.setDouble(3, maxBid);
+-            insertAuto.setDouble(4, increment > 0 ? increment : Math.max(minIncrement, 1));
+-            insertAuto.executeUpdate();
++            bidDao.deleteAutoBid(conn, auctionId, bidderId);
++            bidDao.registerAutoBid(conn, auctionId, bidderId, maxBid,
++                    increment > 0 ? increment : Math.max(minIncrement, 1));
+ 
+             return Response.ok("Auto-bid registered: max=" + maxBid + ", increment=" + increment,
+                     Map.of("auctionId", auctionId, "maxBid", maxBid, "increment", increment));
+@@ -75,97 +72,54 @@
+      */
+     public void processAutoBids(Connection conn, int auctionId, double currentPrice, int currentBidderId) throws SQLException {
+         // Lấy tất cả auto-bids cho auction này, trừ bidder vừa bid
+-        try (PreparedStatement ps = conn.prepareStatement(
+-                "SELECT bidder_id, max_bid, increment FROM auto_bids " +
+-                "WHERE auction_id=? AND bidder_id!=? AND max_bid > ? " +
+-                "ORDER BY max_bid DESC, registered_at ASC")) {
+-            ps.setInt(1, auctionId);
+-            ps.setInt(2, currentBidderId);
+-            ps.setDouble(3, currentPrice);
++        List<BidDao.AutoBidRecord> activeAutoBids = bidDao.getActiveAutoBids(conn, auctionId, currentBidderId, currentPrice);
++        if (activeAutoBids.isEmpty()) return; // Không có auto-bid nào đủ
+ 
+-            try (ResultSet rs = ps.executeQuery()) {
+-                if (!rs.next()) return; // Không có auto-bid nào đủ
+-
+-                int autoBidderId = rs.getInt("bidder_id");
+-                double maxBid = rs.getDouble("max_bid");
+-                double increment = rs.getDouble("increment");
++        BidDao.AutoBidRecord autoBid = activeAutoBids.get(0);
++        int autoBidderId = autoBid.bidderId;
++        double maxBid = autoBid.maxBid;
++        double increment = autoBid.increment;
+ 
+-                // Tính giá auto-bid: currentPrice + increment, không vượt maxBid
+-                double autoBidAmount = Math.min(currentPrice + increment, maxBid);
++        // Tính giá auto-bid: currentPrice + increment, không vượt maxBid
++        double autoBidAmount = Math.min(currentPrice + increment, maxBid);
+ 
+-                if (autoBidAmount <= currentPrice) return; // Không đủ
++        if (autoBidAmount <= currentPrice) return; // Không đủ
+ 
+-                // Lấy tên bidder
+-                String bidderName = "AutoBidder";
+-                try (PreparedStatement getName = conn.prepareStatement("SELECT name FROM users WHERE id=?")) {
+-                    getName.setInt(1, autoBidderId);
+-                    try (ResultSet nameRs = getName.executeQuery()) {
+-                        if (nameRs.next()) bidderName = nameRs.getString("name");
+-                    }
+-                }
++        // Lấy tên bidder
++        String bidderName = bidDao.getUserNameById(conn, autoBidderId);
+ 
+-                // Insert auto-bid
+-                try (PreparedStatement insertBid = conn.prepareStatement(
+-                        "INSERT INTO bids (auction_id, bidder_id, bidder_name, amount) VALUES (?,?,?,?)")) {
+-                    insertBid.setInt(1, auctionId);
+-                    insertBid.setInt(2, autoBidderId);
+-                    insertBid.setString(3, bidderName + " [Auto]");
+-                    insertBid.setDouble(4, autoBidAmount);
+-                    insertBid.executeUpdate();
+-                }
++        // Insert auto-bid
++        bidDao.insertBid(conn, auctionId, autoBidderId, bidderName + " [Auto]", autoBidAmount);
+ 
+-                // Cập nhật winning
+-                try (PreparedStatement updatePrev = conn.prepareStatement(
+-                        "UPDATE bids SET is_winning = 0 WHERE auction_id = ? AND is_winning = 1")) {
+-                    updatePrev.setInt(1, auctionId);
+-                    updatePrev.executeUpdate();
+-                }
+-
+-                try (PreparedStatement updateNew = conn.prepareStatement(
+-                        "UPDATE bids SET is_winning = 1 WHERE auction_id = ? AND bidder_id = ? AND amount = ?")) {
+-                    updateNew.setInt(1, auctionId);
+-                    updateNew.setInt(2, autoBidderId);
+-                    updateNew.setDouble(3, autoBidAmount);
+-                    updateNew.executeUpdate();
+-                }
++        // Cập nhật winning
++        bidDao.resetWinningBids(conn, auctionId);
++        bidDao.setWinningBid(conn, auctionId, autoBidderId, autoBidAmount);
+ 
+-                // Cập nhật auction
+-                try (PreparedStatement updateAuction = conn.prepareStatement(
+-                        "UPDATE auctions SET current_price=?, bid_count = bid_count + 1 WHERE id=?")) {
+-                    updateAuction.setDouble(1, autoBidAmount);
+-                    updateAuction.setInt(2, auctionId);
+-                    updateAuction.executeUpdate();
+-                }
++        // Cập nhật auction
++        auctionDao.updateAuctionPrice(conn, auctionId, autoBidAmount);
+ 
+-                // Xóa auto-bid nếu đã đạt max
+-                if (autoBidAmount >= maxBid) {
+-                    try (PreparedStatement deleteAuto = conn.prepareStatement(
+-                            "DELETE FROM auto_bids WHERE auction_id=? AND bidder_id=?")) {
+-                        deleteAuto.setInt(1, auctionId);
+-                        deleteAuto.setInt(2, autoBidderId);
+-                        deleteAuto.executeUpdate();
+-                    }
+-                }
++        // Xóa auto-bid nếu đã đạt max
++        if (autoBidAmount >= maxBid) {
++            bidDao.deleteAutoBid(conn, auctionId, autoBidderId);
++        }
+ 
+-                // Broadcast auto-bid
+-                Map<String, Object> bidData = new HashMap<>();
+-                bidData.put("auctionId", auctionId);
+-                bidData.put("bidderId", autoBidderId);
+-                bidData.put("bidderName", bidderName + " [Auto]");
+-                bidData.put("amount", autoBidAmount);
+-                bidData.put("bidTime", java.time.LocalDateTime.now().toString());
+-                bidData.put("isAutoBid", true);
++        // Broadcast auto-bid
++        Map<String, Object> bidData = new HashMap<>();
++        bidData.put("auctionId", auctionId);
++        bidData.put("bidderId", autoBidderId);
++        bidData.put("bidderName", bidderName + " [Auto]");
++        bidData.put("amount", autoBidAmount);
++        bidData.put("bidTime", java.time.LocalDateTime.now().toString());
++        bidData.put("isAutoBid", true);
+ 
+-                Response broadcastResponse = new Response(true, "New bid placed", bidData);
+-                broadcastResponse.setAction(ServerConstants.BROADCAST_BID_UPDATE);
+-                ClientConnectionManager.getInstance().broadcastToAuctionViewers(auctionId, broadcastResponse);
++        Response broadcastResponse = new Response(true, "New bid placed", bidData);
++        broadcastResponse.setAction(ServerConstants.BROADCAST_BID_UPDATE);
++        ClientConnectionManager.getInstance().broadcastToAuctionViewers(auctionId, broadcastResponse);
+ 
+-                System.out.println("[AUTO-BID] Auction #" + auctionId + ": " + bidderName
+-                        + " auto-bid " + autoBidAmount + " (max=" + maxBid + ")");
++        System.out.println("[AUTO-BID] Auction #" + auctionId + ": " + bidderName
++                + " auto-bid " + autoBidAmount + " (max=" + maxBid + ")");
+ 
+-                // Đệ quy: kiểm tra nếu có bidder khác auto-bid cao hơn
+-                processAutoBids(conn, auctionId, autoBidAmount, autoBidderId);
+-            }
+-        }
++        // Đệ quy: kiểm tra nếu có bidder khác auto-bid cao hơn
++        processAutoBids(conn, auctionId, autoBidAmount, autoBidderId);
+     }
+ }
+Index: src/main/java/com/build/ecom/server/handler/UserHandler.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.build.ecom.server.handler;\r\n\r\nimport com.build.ecom.common.dto.Request;\r\nimport com.build.ecom.common.dto.Response;\r\nimport com.build.ecom.server.database.DatabaseManager;\r\nimport com.build.ecom.server.network.ClientSession;\r\n\r\nimport java.sql.*;\r\nimport java.util.List;\r\nimport java.util.Map;\r\n\r\n/**\r\n * Xử lý các request liên quan đến User: login, register, CRUD.\r\n */\r\npublic class UserHandler {\r\n\r\n    /**\r\n     * LOGIN: xác thực user theo email + password + role.\r\n     * Nếu thành công, lưu thông tin user vào session.\r\n     */\r\n    public Response login(Request request, ClientSession session) {\r\n        Map<String, Object> data = request.getData();\r\n        String email = (String) data.get(\"email\");\r\n        String password = (String) data.get(\"password\");\r\n        String role = (String) data.get(\"role\");\r\n\r\n        if (email == null || password == null || role == null) {\r\n            return Response.error(\"Missing email, password or role\");\r\n        }\r\n\r\n        String sql = \"SELECT * FROM users WHERE email=? AND password=? AND role=? AND status='ACTIVE'\";\r\n        try (Connection conn = DatabaseManager.getConnection();\r\n             PreparedStatement ps = conn.prepareStatement(sql)) {\r\n\r\n            ps.setString(1, email);\r\n            ps.setString(2, password);\r\n            ps.setString(3, role.toUpperCase());\r\n            ResultSet rs = ps.executeQuery();\r\n\r\n            if (rs.next()) {\r\n                Map<String, Object> user = mapUser(rs);\r\n\r\n                // Lưu vào session\r\n                session.setUserId((int) user.get(\"id\"));\r\n                session.setUserName((String) user.get(\"name\"));\r\n                session.setUserRole((String) user.get(\"role\"));\r\n\r\n                return Response.ok(\"Login successful\", user);\r\n            }\r\n            return Response.error(\"Email, password or role incorrect\");\r\n\r\n        } catch (SQLException e) {\r\n            return Response.error(\"Database error: \" + e.getMessage());\r\n        }\r\n    }\r\n\r\n    /**\r\n     * REGISTER: tạo tài khoản mới.\r\n     */\r\n    public Response register(Request request, ClientSession session) {\r\n        Map<String, Object> data = request.getData();\r\n        String name = (String) data.get(\"name\");\r\n        String email = (String) data.get(\"email\");\r\n        String password = (String) data.get(\"password\");\r\n        String role = (String) data.get(\"role\");\r\n\r\n        if (name == null || email == null || password == null || role == null) {\r\n            return Response.error(\"Missing required fields\");\r\n        }\r\n        if (password.length() < 6) {\r\n            return Response.error(\"Password must be at least 6 characters\");\r\n        }\r\n\r\n        String sql = \"INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)\";\r\n        try (Connection conn = DatabaseManager.getConnection();\r\n             PreparedStatement ps = conn.prepareStatement(sql)) {\r\n\r\n            ps.setString(1, name);\r\n            ps.setString(2, email);\r\n            ps.setString(3, password);\r\n            ps.setString(4, role.toUpperCase());\r\n            ps.executeUpdate();\r\n            return Response.ok(\"Registration successful\");\r\n\r\n        } catch (SQLException e) {\r\n            if (e.getErrorCode() == 19) { // SQLite UNIQUE constraint\r\n                return Response.error(\"Email already exists\");\r\n            }\r\n            return Response.error(\"Database error: \" + e.getMessage());\r\n        }\r\n    }\r\n\r\n    /**\r\n     * GET_USERS: lấy danh sách tất cả users (Admin).\r\n     */\r\n    public Response getAllUsers(Request request) {\r\n        String sql = \"SELECT * FROM users ORDER BY created_at DESC\";\r\n        try (Connection conn = DatabaseManager.getConnection();\r\n             Statement st = conn.createStatement();\r\n             ResultSet rs = st.executeQuery(sql)) {\r\n\r\n            List<Map<String, Object>> users = new java.util.ArrayList<>();\r\n            while (rs.next()) {\r\n                users.add(mapUser(rs));\r\n            }\r\n            return Response.ok(\"Users retrieved\", users);\r\n\r\n        } catch (SQLException e) {\r\n            return Response.error(\"Database error: \" + e.getMessage());\r\n        }\r\n    }\r\n\r\n    /**\r\n     * UPDATE_USER_STATUS: ban/unban user (Admin).\r\n     */\r\n    public Response updateUserStatus(Request request) {\r\n        Map<String, Object> data = request.getData();\r\n        int userId = ((Number) data.get(\"userId\")).intValue();\r\n        String status = (String) data.get(\"status\");\r\n\r\n        String sql = \"UPDATE users SET status=? WHERE id=?\";\r\n        try (Connection conn = DatabaseManager.getConnection();\r\n             PreparedStatement ps = conn.prepareStatement(sql)) {\r\n\r\n            ps.setString(1, status);\r\n            ps.setInt(2, userId);\r\n            ps.executeUpdate();\r\n            return Response.ok(\"User status updated\");\r\n\r\n        } catch (SQLException e) {\r\n            return Response.error(\"Database error: \" + e.getMessage());\r\n        }\r\n    }\r\n\r\n    /**\r\n     * DELETE_USER: xóa user (Admin).\r\n     */\r\n    public Response deleteUser(Request request) {\r\n        Map<String, Object> data = request.getData();\r\n        int userId = ((Number) data.get(\"userId\")).intValue();\r\n\r\n        String sql = \"DELETE FROM users WHERE id=?\";\r\n        try (Connection conn = DatabaseManager.getConnection();\r\n             PreparedStatement ps = conn.prepareStatement(sql)) {\r\n\r\n            ps.setInt(1, userId);\r\n            ps.executeUpdate();\r\n            return Response.ok(\"User deleted\");\r\n\r\n        } catch (SQLException e) {\r\n            return Response.error(\"Database error: \" + e.getMessage());\r\n        }\r\n    }\r\n\r\n    // ── Helper ──\r\n    private Map<String, Object> mapUser(ResultSet rs) throws SQLException {\r\n        return Map.of(\r\n                \"id\", rs.getInt(\"id\"),\r\n                \"name\", rs.getString(\"name\"),\r\n                \"email\", rs.getString(\"email\"),\r\n                \"role\", rs.getString(\"role\"),\r\n                \"status\", rs.getString(\"status\"),\r\n                \"createdAt\", rs.getString(\"created_at\") != null ? rs.getString(\"created_at\") : \"\"\r\n        );\r\n    }\r\n}
+===================================================================
+diff --git a/src/main/java/com/build/ecom/server/handler/UserHandler.java b/src/main/java/com/build/ecom/server/handler/UserHandler.java
+--- a/src/main/java/com/build/ecom/server/handler/UserHandler.java	(revision 7be2f99f60ca6bac9e7aa19b65e772faf8689f55)
++++ b/src/main/java/com/build/ecom/server/handler/UserHandler.java	(date 1779686950807)
+@@ -2,53 +2,57 @@
+ 
+ import com.build.ecom.common.dto.Request;
+ import com.build.ecom.common.dto.Response;
++import com.build.ecom.dao.UserDao;
++import com.build.ecom.Models.User;
+ import com.build.ecom.server.database.DatabaseManager;
+ import com.build.ecom.server.network.ClientSession;
+ 
+-import java.sql.*;
++import java.sql.Connection;
++import java.sql.SQLException;
++import java.util.ArrayList;
++import java.util.HashMap;
+ import java.util.List;
+ import java.util.Map;
+ 
+ /**
+  * Xử lý các request liên quan đến User: login, register, CRUD.
++ * Uỷ thác toàn bộ logic SQL cho {@link UserDao}.
+  */
+ public class UserHandler {
+ 
++    private final UserDao userDao = new UserDao();
++
+     /**
+      * LOGIN: xác thực user theo email + password + role.
+      * Nếu thành công, lưu thông tin user vào session.
+      */
+     public Response login(Request request, ClientSession session) {
+         Map<String, Object> data = request.getData();
+-        String email = (String) data.get("email");
++        String email    = (String) data.get("email");
+         String password = (String) data.get("password");
+-        String role = (String) data.get("role");
++        String role     = (String) data.get("role");
+ 
+         if (email == null || password == null || role == null) {
+             return Response.error("Missing email, password or role");
+         }
+ 
+-        String sql = "SELECT * FROM users WHERE email=? AND password=? AND role=? AND status='ACTIVE'";
+-        try (Connection conn = DatabaseManager.getConnection();
+-             PreparedStatement ps = conn.prepareStatement(sql)) {
+-
+-            ps.setString(1, email);
+-            ps.setString(2, password);
+-            ps.setString(3, role.toUpperCase());
+-            ResultSet rs = ps.executeQuery();
++        try (Connection conn = DatabaseManager.getConnection()) {
++            User user = userDao.login(conn, email, password, role);
++            if (user != null) {
++                session.setUserId(user.getId());
++                session.setUserName(user.getName());
++                session.setUserRole(user.getRole().name());
+ 
+-            if (rs.next()) {
+-                Map<String, Object> user = mapUser(rs);
+-
+-                // Lưu vào session
+-                session.setUserId((int) user.get("id"));
+-                session.setUserName((String) user.get("name"));
+-                session.setUserRole((String) user.get("role"));
+-
+-                return Response.ok("Login successful", user);
++                Map<String, Object> userData = new HashMap<>();
++                userData.put("id",        user.getId());
++                userData.put("name",      user.getName());
++                userData.put("email",     user.getEmail());
++                userData.put("role",      user.getRole().name());
++                userData.put("status",    user.getStatus().name());
++                userData.put("createdAt", user.getCreatedAt() != null ? user.getCreatedAt() : "");
++                return Response.ok("Login successful", userData);
+             }
+             return Response.error("Email, password or role incorrect");
+-
+         } catch (SQLException e) {
+             return Response.error("Database error: " + e.getMessage());
+         }
+@@ -59,10 +63,10 @@
+      */
+     public Response register(Request request, ClientSession session) {
+         Map<String, Object> data = request.getData();
+-        String name = (String) data.get("name");
+-        String email = (String) data.get("email");
++        String name     = (String) data.get("name");
++        String email    = (String) data.get("email");
+         String password = (String) data.get("password");
+-        String role = (String) data.get("role");
++        String role     = (String) data.get("role");
+ 
+         if (name == null || email == null || password == null || role == null) {
+             return Response.error("Missing required fields");
+@@ -71,17 +75,9 @@
+             return Response.error("Password must be at least 6 characters");
+         }
+ 
+-        String sql = "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)";
+-        try (Connection conn = DatabaseManager.getConnection();
+-             PreparedStatement ps = conn.prepareStatement(sql)) {
+-
+-            ps.setString(1, name);
+-            ps.setString(2, email);
+-            ps.setString(3, password);
+-            ps.setString(4, role.toUpperCase());
+-            ps.executeUpdate();
++        try (Connection conn = DatabaseManager.getConnection()) {
++            userDao.register(conn, name, email, password, role);
+             return Response.ok("Registration successful");
+-
+         } catch (SQLException e) {
+             if (e.getErrorCode() == 19) { // SQLite UNIQUE constraint
+                 return Response.error("Email already exists");
+@@ -94,17 +90,20 @@
+      * GET_USERS: lấy danh sách tất cả users (Admin).
+      */
+     public Response getAllUsers(Request request) {
+-        String sql = "SELECT * FROM users ORDER BY created_at DESC";
+-        try (Connection conn = DatabaseManager.getConnection();
+-             Statement st = conn.createStatement();
+-             ResultSet rs = st.executeQuery(sql)) {
+-
+-            List<Map<String, Object>> users = new java.util.ArrayList<>();
+-            while (rs.next()) {
+-                users.add(mapUser(rs));
++        try (Connection conn = DatabaseManager.getConnection()) {
++            List<User> users = userDao.getAllUsers(conn);
++            List<Map<String, Object>> result = new ArrayList<>();
++            for (User u : users) {
++                Map<String, Object> m = new HashMap<>();
++                m.put("id",        u.getId());
++                m.put("name",      u.getName());
++                m.put("email",     u.getEmail());
++                m.put("role",      u.getRole().name());
++                m.put("status",    u.getStatus().name());
++                m.put("createdAt", u.getCreatedAt() != null ? u.getCreatedAt() : "");
++                result.add(m);
+             }
+-            return Response.ok("Users retrieved", users);
+-
++            return Response.ok("Users retrieved", result);
+         } catch (SQLException e) {
+             return Response.error("Database error: " + e.getMessage());
+         }
+@@ -115,18 +114,12 @@
+      */
+     public Response updateUserStatus(Request request) {
+         Map<String, Object> data = request.getData();
+-        int userId = ((Number) data.get("userId")).intValue();
++        int    userId = ((Number) data.get("userId")).intValue();
+         String status = (String) data.get("status");
+ 
+-        String sql = "UPDATE users SET status=? WHERE id=?";
+-        try (Connection conn = DatabaseManager.getConnection();
+-             PreparedStatement ps = conn.prepareStatement(sql)) {
+-
+-            ps.setString(1, status);
+-            ps.setInt(2, userId);
+-            ps.executeUpdate();
++        try (Connection conn = DatabaseManager.getConnection()) {
++            userDao.updateUserStatus(conn, userId, status);
+             return Response.ok("User status updated");
+-
+         } catch (SQLException e) {
+             return Response.error("Database error: " + e.getMessage());
+         }
+@@ -136,31 +129,12 @@
+      * DELETE_USER: xóa user (Admin).
+      */
+     public Response deleteUser(Request request) {
+-        Map<String, Object> data = request.getData();
+-        int userId = ((Number) data.get("userId")).intValue();
+-
+-        String sql = "DELETE FROM users WHERE id=?";
+-        try (Connection conn = DatabaseManager.getConnection();
+-             PreparedStatement ps = conn.prepareStatement(sql)) {
+-
+-            ps.setInt(1, userId);
+-            ps.executeUpdate();
++        int userId = ((Number) request.getData().get("userId")).intValue();
++        try (Connection conn = DatabaseManager.getConnection()) {
++            userDao.deleteUser(conn, userId);
+             return Response.ok("User deleted");
+-
+         } catch (SQLException e) {
+             return Response.error("Database error: " + e.getMessage());
+         }
+     }
+-
+-    // ── Helper ──
+-    private Map<String, Object> mapUser(ResultSet rs) throws SQLException {
+-        return Map.of(
+-                "id", rs.getInt("id"),
+-                "name", rs.getString("name"),
+-                "email", rs.getString("email"),
+-                "role", rs.getString("role"),
+-                "status", rs.getString("status"),
+-                "createdAt", rs.getString("created_at") != null ? rs.getString("created_at") : ""
+-        );
+-    }
+ }
+\ No newline at end of file
+Index: src/main/java/com/build/ecom/server/handler/ProductHandler.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.build.ecom.server.handler;\r\n\r\nimport com.build.ecom.common.dto.Request;\r\nimport com.build.ecom.common.dto.Response;\r\nimport com.build.ecom.server.database.DatabaseManager;\r\n\r\nimport java.sql.*;\r\nimport java.util.ArrayList;\r\nimport java.util.List;\r\nimport java.util.Map;\r\n\r\n/**\r\n * Xử lý các request liên quan đến Product.\r\n */\r\npublic class ProductHandler {\r\n\r\n    /**\r\n     * GET_PRODUCTS: lấy danh sách tất cả sản phẩm.\r\n     */\r\n    public Response getAllProducts(Request request) {\r\n        String sql = \"\"\"\r\n            SELECT p.*, u.name as seller_name\r\n            FROM products p\r\n            JOIN users u ON p.seller_id = u.id\r\n            ORDER BY p.created_at DESC\r\n        \"\"\";\r\n        try (Connection conn = DatabaseManager.getConnection();\r\n             Statement st = conn.createStatement();\r\n             ResultSet rs = st.executeQuery(sql)) {\r\n\r\n            List<Map<String, Object>> products = new ArrayList<>();\r\n            while (rs.next()) {\r\n                products.add(mapProduct(rs));\r\n            }\r\n            return Response.ok(\"Products retrieved\", products);\r\n\r\n        } catch (SQLException e) {\r\n            return Response.error(\"Database error: \" + e.getMessage());\r\n        }\r\n    }\r\n\r\n    /**\r\n     * CREATE_PRODUCT: tạo sản phẩm mới.\r\n     */\r\n    public Response createProduct(Request request) {\r\n        Map<String, Object> data = request.getData();\r\n        String name = (String) data.get(\"name\");\r\n        String description = (String) data.get(\"description\");\r\n        String category = (String) data.get(\"category\");\r\n        String condition = (String) data.get(\"condition\");\r\n        String imagePath = (String) data.get(\"imagePath\");\r\n        int sellerId = ((Number) data.get(\"sellerId\")).intValue();\r\n\r\n        if (name == null || name.isBlank()) {\r\n            return Response.error(\"Product name is required\");\r\n        }\r\n\r\n        String sql = \"INSERT INTO products (name, description, category, condition, image_path, seller_id) VALUES (?,?,?,?,?,?)\";\r\n        try (Connection conn = DatabaseManager.getConnection();\r\n             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {\r\n\r\n            ps.setString(1, name);\r\n            ps.setString(2, description);\r\n            ps.setString(3, category);\r\n            ps.setString(4, condition);\r\n            ps.setString(5, imagePath);\r\n            ps.setInt(6, sellerId);\r\n            ps.executeUpdate();\r\n\r\n            ResultSet keys = ps.getGeneratedKeys();\r\n            int productId = keys.next() ? keys.getInt(1) : -1;\r\n\r\n            return Response.ok(\"Product created\", Map.of(\"productId\", productId));\r\n\r\n        } catch (SQLException e) {\r\n            return Response.error(\"Database error: \" + e.getMessage());\r\n        }\r\n    }\r\n\r\n    // ── Helper ──\r\n    private Map<String, Object> mapProduct(ResultSet rs) throws SQLException {\r\n        String sellerName = \"\";\r\n        try { sellerName = rs.getString(\"seller_name\"); } catch (Exception ignored) {}\r\n\r\n        String createdAt = \"\";\r\n        try { createdAt = rs.getString(\"created_at\"); } catch (Exception ignored) {}\r\n\r\n        return Map.of(\r\n                \"id\", rs.getInt(\"id\"),\r\n                \"name\", rs.getString(\"name\"),\r\n                \"description\", rs.getString(\"description\") != null ? rs.getString(\"description\") : \"\",\r\n                \"category\", rs.getString(\"category\") != null ? rs.getString(\"category\") : \"\",\r\n                \"condition\", rs.getString(\"condition\") != null ? rs.getString(\"condition\") : \"\",\r\n                \"imagePath\", rs.getString(\"image_path\") != null ? rs.getString(\"image_path\") : \"\",\r\n                \"sellerId\", rs.getInt(\"seller_id\"),\r\n                \"sellerName\", sellerName,\r\n                \"createdAt\", createdAt\r\n        );\r\n    }\r\n}
+===================================================================
+diff --git a/src/main/java/com/build/ecom/server/handler/ProductHandler.java b/src/main/java/com/build/ecom/server/handler/ProductHandler.java
+--- a/src/main/java/com/build/ecom/server/handler/ProductHandler.java	(revision 7be2f99f60ca6bac9e7aa19b65e772faf8689f55)
++++ b/src/main/java/com/build/ecom/server/handler/ProductHandler.java	(date 1779686976099)
+@@ -2,38 +2,36 @@
+ 
+ import com.build.ecom.common.dto.Request;
+ import com.build.ecom.common.dto.Response;
++import com.build.ecom.dao.ProductDao;
++import com.build.ecom.Models.Seller.Product;
+ import com.build.ecom.server.database.DatabaseManager;
+ 
+-import java.sql.*;
++import java.sql.Connection;
++import java.sql.SQLException;
+ import java.util.ArrayList;
++import java.util.HashMap;
+ import java.util.List;
+ import java.util.Map;
+ 
+ /**
+  * Xử lý các request liên quan đến Product.
++ * Uỷ thác toàn bộ logic SQL cho {@link ProductDao}.
+  */
+ public class ProductHandler {
+ 
++    private final ProductDao productDao = new ProductDao();
++
+     /**
+      * GET_PRODUCTS: lấy danh sách tất cả sản phẩm.
+      */
+     public Response getAllProducts(Request request) {
+-        String sql = """
+-            SELECT p.*, u.name as seller_name
+-            FROM products p
+-            JOIN users u ON p.seller_id = u.id
+-            ORDER BY p.created_at DESC
+-        """;
+-        try (Connection conn = DatabaseManager.getConnection();
+-             Statement st = conn.createStatement();
+-             ResultSet rs = st.executeQuery(sql)) {
+-
+-            List<Map<String, Object>> products = new ArrayList<>();
+-            while (rs.next()) {
+-                products.add(mapProduct(rs));
++        try (Connection conn = DatabaseManager.getConnection()) {
++            List<Product> products = productDao.getAllProducts(conn);
++            List<Map<String, Object>> result = new ArrayList<>();
++            for (Product p : products) {
++                result.add(toMap(p));
+             }
+-            return Response.ok("Products retrieved", products);
+-
++            return Response.ok("Products retrieved", result);
+         } catch (SQLException e) {
+             return Response.error("Database error: " + e.getMessage());
+         }
+@@ -44,57 +42,37 @@
+      */
+     public Response createProduct(Request request) {
+         Map<String, Object> data = request.getData();
+-        String name = (String) data.get("name");
++        String name        = (String) data.get("name");
+         String description = (String) data.get("description");
+-        String category = (String) data.get("category");
+-        String condition = (String) data.get("condition");
+-        String imagePath = (String) data.get("imagePath");
+-        int sellerId = ((Number) data.get("sellerId")).intValue();
++        String category    = (String) data.get("category");
++        String condition   = (String) data.get("condition");
++        String imagePath   = (String) data.get("imagePath");
++        int    sellerId    = ((Number) data.get("sellerId")).intValue();
+ 
+         if (name == null || name.isBlank()) {
+             return Response.error("Product name is required");
+         }
+ 
+-        String sql = "INSERT INTO products (name, description, category, condition, image_path, seller_id) VALUES (?,?,?,?,?,?)";
+-        try (Connection conn = DatabaseManager.getConnection();
+-             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+-
+-            ps.setString(1, name);
+-            ps.setString(2, description);
+-            ps.setString(3, category);
+-            ps.setString(4, condition);
+-            ps.setString(5, imagePath);
+-            ps.setInt(6, sellerId);
+-            ps.executeUpdate();
+-
+-            ResultSet keys = ps.getGeneratedKeys();
+-            int productId = keys.next() ? keys.getInt(1) : -1;
+-
++        try (Connection conn = DatabaseManager.getConnection()) {
++            int productId = productDao.createProduct(conn, name, description, category,
++                                                      condition, imagePath, sellerId);
+             return Response.ok("Product created", Map.of("productId", productId));
+-
+         } catch (SQLException e) {
+             return Response.error("Database error: " + e.getMessage());
+         }
+     }
+ 
+-    // ── Helper ──
+-    private Map<String, Object> mapProduct(ResultSet rs) throws SQLException {
+-        String sellerName = "";
+-        try { sellerName = rs.getString("seller_name"); } catch (Exception ignored) {}
+-
+-        String createdAt = "";
+-        try { createdAt = rs.getString("created_at"); } catch (Exception ignored) {}
+-
+-        return Map.of(
+-                "id", rs.getInt("id"),
+-                "name", rs.getString("name"),
+-                "description", rs.getString("description") != null ? rs.getString("description") : "",
+-                "category", rs.getString("category") != null ? rs.getString("category") : "",
+-                "condition", rs.getString("condition") != null ? rs.getString("condition") : "",
+-                "imagePath", rs.getString("image_path") != null ? rs.getString("image_path") : "",
+-                "sellerId", rs.getInt("seller_id"),
+-                "sellerName", sellerName,
+-                "createdAt", createdAt
+-        );
++    // ── Helper ────────────────────────────────────────────────────────────────
++    private Map<String, Object> toMap(Product p) {
++        Map<String, Object> m = new HashMap<>();
++        m.put("id",          p.getId());
++        m.put("name",        p.getName());
++        m.put("description", p.getDescription() != null ? p.getDescription() : "");
++        m.put("category",    p.getCategory()    != null ? p.getCategory()    : "");
++        m.put("condition",   p.getCondition()   != null ? p.getCondition()   : "");
++        m.put("imagePath",   p.getImagePath()   != null ? p.getImagePath()   : "");
++        m.put("sellerId",    p.getSellerId());
++        m.put("sellerName",  p.getSellerName()  != null ? p.getSellerName()  : "");
++        return m;
+     }
+ }
+\ No newline at end of file
+Index: src/main/java/com/build/ecom/Services/LocalProductService.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.build.ecom.Services;\r\n\r\nimport com.build.ecom.Models.Seller.Auction;\r\nimport com.build.ecom.Models.Seller.Product;\r\nimport com.build.ecom.Services.Interfaces.IProductService;\r\nimport java.sql.*;\r\nimport java.time.LocalDateTime;\r\nimport java.util.ArrayList;\r\nimport java.util.List;\r\n\r\npublic class LocalProductService implements IProductService {\r\n\r\n    // ---- PRODUCTS ----\r\n\r\n    @Override\r\n    public List<Product> getAllProducts() throws SQLException {\r\n        List<Product> list = new ArrayList<>();\r\n        String sql = \"\"\"\r\n            SELECT p.*, u.name as seller_name\r\n            FROM products p\r\n            JOIN users u ON p.seller_id = u.id\r\n            ORDER BY p.created_at DESC\r\n        \"\"\";\r\n        try (Connection conn = DatabaseService.getConnection();\r\n             Statement st = conn.createStatement();\r\n             ResultSet rs = st.executeQuery(sql)) {\r\n            while (rs.next()) list.add(mapProduct(rs));\r\n        }\r\n        return list;\r\n    }\r\n\r\n    @Override\r\n    public int createProduct(Product p) throws SQLException {\r\n        String sql = \"INSERT INTO products (name, description, category, condition, image_path, seller_id) VALUES (?,?,?,?,?,?)\";\r\n        try (Connection conn = DatabaseService.getConnection();\r\n             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {\r\n            ps.setString(1, p.getName());\r\n            ps.setString(2, p.getDescription());\r\n            ps.setString(3, p.getCategory());\r\n            ps.setString(4, p.getCondition());\r\n            ps.setString(5, p.getImagePath());\r\n            ps.setInt(6, p.getSellerId());\r\n            ps.executeUpdate();\r\n            ResultSet keys = ps.getGeneratedKeys();\r\n            return keys.next() ? keys.getInt(1) : -1;\r\n        }\r\n    }\r\n\r\n    @Override\r\n    public int getProductCount() throws SQLException {\r\n        try (Connection conn = DatabaseService.getConnection();\r\n             Statement st = conn.createStatement();\r\n             ResultSet rs = st.executeQuery(\"SELECT COUNT(*) FROM products\")) {\r\n            return rs.getInt(1);\r\n        }\r\n    }\r\n\r\n    // ---- AUCTIONS ----\r\n\r\n    /**\r\n     * Get active auctions — includes real bid count from DB.\r\n     */\r\n    @Override\r\n    public List<Auction> getActiveAuctions() throws SQLException {\r\n        List<Auction> list = new ArrayList<>();\r\n        String sql = \"\"\"\r\n            SELECT a.*,\r\n                   p.name     AS product_name,\r\n                   p.category AS category,\r\n                   u.name     AS seller_name,\r\n                   COUNT(b.id) AS bid_count\r\n            FROM auctions a\r\n            JOIN products p ON a.product_id = p.id\r\n            JOIN users    u ON a.seller_id  = u.id\r\n            LEFT JOIN bids b ON b.auction_id = a.id\r\n            WHERE a.status='ACTIVE' AND a.end_time > datetime('now','localtime')\r\n            GROUP BY a.id\r\n            ORDER BY a.end_time ASC\r\n        \"\"\";\r\n        try (Connection conn = DatabaseService.getConnection();\r\n             Statement st = conn.createStatement();\r\n             ResultSet rs = st.executeQuery(sql)) {\r\n            while (rs.next()) list.add(mapAuction(rs));\r\n        }\r\n        return list;\r\n    }\r\n\r\n    @Override\r\n    public List<Auction> getAuctionsBySellerAndStatus(int sellerId, String status) throws SQLException {\r\n        List<Auction> list = new ArrayList<>();\r\n        String sql = \"\"\"\r\n            SELECT a.*,\r\n                   p.name     AS product_name,\r\n                   p.category AS category,\r\n                   u.name     AS seller_name,\r\n                   COUNT(b.id) AS bid_count\r\n            FROM auctions a\r\n            JOIN products p ON a.product_id = p.id\r\n            JOIN users    u ON a.seller_id  = u.id\r\n            LEFT JOIN bids b ON b.auction_id = a.id\r\n            WHERE a.seller_id=?\r\n        \"\"\";\r\n        if (status != null && !status.equalsIgnoreCase(\"ALL\")) {\r\n            sql += \" AND a.status='\" + status.toUpperCase() + \"'\";\r\n        }\r\n        sql += \" GROUP BY a.id ORDER BY a.created_at DESC\";\r\n\r\n        try (Connection conn = DatabaseService.getConnection();\r\n             PreparedStatement ps = conn.prepareStatement(sql)) {\r\n            ps.setInt(1, sellerId);\r\n            ResultSet rs = ps.executeQuery();\r\n            while (rs.next()) list.add(mapAuction(rs));\r\n        }\r\n        return list;\r\n    }\r\n\r\n    @Override\r\n    public List<Auction> getAllAuctions() throws SQLException {\r\n        List<Auction> list = new ArrayList<>();\r\n        String sql = \"\"\"\r\n            SELECT a.*,\r\n                   p.name     AS product_name,\r\n                   p.category AS category,\r\n                   u.name     AS seller_name,\r\n                   COUNT(b.id) AS bid_count\r\n            FROM auctions a\r\n            JOIN products p ON a.product_id = p.id\r\n            JOIN users    u ON a.seller_id  = u.id\r\n            LEFT JOIN bids b ON b.auction_id = a.id\r\n            GROUP BY a.id\r\n            ORDER BY a.created_at DESC\r\n        \"\"\";\r\n        try (Connection conn = DatabaseService.getConnection();\r\n             Statement st = conn.createStatement();\r\n             ResultSet rs = st.executeQuery(sql)) {\r\n            while (rs.next()) list.add(mapAuction(rs));\r\n        }\r\n        return list;\r\n    }\r\n\r\n    @Override\r\n    public int createAuction(Auction a) throws SQLException {\r\n        String sql = \"\"\"\r\n            INSERT INTO auctions (product_id, seller_id, starting_price, current_price,\r\n                min_increment, buy_now_price, start_time, end_time)\r\n            VALUES (?,?,?,?,?,?,?,?)\r\n        \"\"\";\r\n        try (Connection conn = DatabaseService.getConnection();\r\n             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {\r\n            ps.setInt(1, a.getProductId());\r\n            ps.setInt(2, a.getSellerId());\r\n            ps.setDouble(3, a.getStartingPrice());\r\n            ps.setDouble(4, a.getStartingPrice());\r\n            ps.setDouble(5, a.getMinBidIncrement());\r\n            ps.setDouble(6, a.getBuyNowPrice());\r\n            ps.setString(7, a.getStartTime().toString());\r\n            ps.setString(8, a.getEndTime().toString());\r\n            ps.executeUpdate();\r\n            ResultSet keys = ps.getGeneratedKeys();\r\n            return keys.next() ? keys.getInt(1) : -1;\r\n        }\r\n    }\r\n\r\n    @Override\r\n    public int getAuctionCount() throws SQLException {\r\n        try (Connection conn = DatabaseService.getConnection();\r\n             Statement st = conn.createStatement();\r\n             ResultSet rs = st.executeQuery(\"SELECT COUNT(*) FROM auctions\")) {\r\n            return rs.getInt(1);\r\n        }\r\n    }\r\n\r\n    @Override\r\n    public double getTotalRevenue() throws SQLException {\r\n        try (Connection conn = DatabaseService.getConnection();\r\n             Statement st = conn.createStatement();\r\n             ResultSet rs = st.executeQuery(\"SELECT COALESCE(SUM(final_price),0) FROM orders WHERE status='DELIVERED'\")) {\r\n            return rs.getDouble(1);\r\n        }\r\n    }\r\n\r\n    /**\r\n     * Lookup single auction by ID (for detail view).\r\n     */\r\n    @Override\r\n    public Auction getAuctionById(int auctionId) throws SQLException {\r\n        String sql = \"\"\"\r\n            SELECT a.*,\r\n                   p.name     AS product_name,\r\n                   p.category AS category,\r\n                   u.name     AS seller_name,\r\n                   COUNT(b.id) AS bid_count\r\n            FROM auctions a\r\n            JOIN products p ON a.product_id = p.id\r\n            JOIN users    u ON a.seller_id  = u.id\r\n            LEFT JOIN bids b ON b.auction_id = a.id\r\n            WHERE a.id = ?\r\n            GROUP BY a.id\r\n        \"\"\";\r\n        try (Connection conn = DatabaseService.getConnection();\r\n             PreparedStatement ps = conn.prepareStatement(sql)) {\r\n            ps.setInt(1, auctionId);\r\n            ResultSet rs = ps.executeQuery();\r\n            return rs.next() ? mapAuction(rs) : null;\r\n        }\r\n    }\r\n\r\n    // ---- PRIVATE MAPPERS ----\r\n\r\n    private Product mapProduct(ResultSet rs) throws SQLException {\r\n        Product p = new Product();\r\n        p.setId(rs.getInt(\"id\"));\r\n        p.setName(rs.getString(\"name\"));\r\n        p.setDescription(rs.getString(\"description\"));\r\n        p.setCategory(rs.getString(\"category\"));\r\n        p.setCondition(rs.getString(\"condition\"));\r\n        p.setImagePath(rs.getString(\"image_path\"));\r\n        p.setSellerId(rs.getInt(\"seller_id\"));\r\n        try { p.setSellerName(rs.getString(\"seller_name\")); } catch (Exception ignored) {}\r\n        return p;\r\n    }\r\n\r\n    private Auction mapAuction(ResultSet rs) throws SQLException {\r\n        Auction a = new Auction();\r\n        a.setId(rs.getInt(\"id\"));\r\n        a.setProductId(rs.getInt(\"product_id\"));\r\n        a.setProductName(rs.getString(\"product_name\"));\r\n        a.setCategory(rs.getString(\"category\"));\r\n        a.setSellerId(rs.getInt(\"seller_id\"));\r\n        a.setSellerName(rs.getString(\"seller_name\"));\r\n        a.setStartingPrice(rs.getDouble(\"starting_price\"));\r\n        a.setCurrentPrice(rs.getDouble(\"current_price\"));\r\n        a.setMinBidIncrement(rs.getDouble(\"min_increment\"));\r\n        a.setBuyNowPrice(rs.getDouble(\"buy_now_price\"));\r\n        a.setStatus(rs.getString(\"status\"));\r\n        // Bid count — safe fallback if column missing\r\n        try { a.setBidCount(rs.getInt(\"bid_count\")); } catch (Exception ignored) {}\r\n        String startStr = rs.getString(\"start_time\");\r\n        String endStr   = rs.getString(\"end_time\");\r\n        if (startStr != null) a.setStartTime(LocalDateTime.parse(startStr.replace(\" \", \"T\")));\r\n        if (endStr   != null) a.setEndTime(LocalDateTime.parse(endStr.replace(\" \", \"T\")));\r\n        return a;\r\n    }\r\n}\r\n
+===================================================================
+diff --git a/src/main/java/com/build/ecom/Services/LocalProductService.java b/src/main/java/com/build/ecom/Services/LocalProductService.java
+--- a/src/main/java/com/build/ecom/Services/LocalProductService.java	(revision 7be2f99f60ca6bac9e7aa19b65e772faf8689f55)
++++ b/src/main/java/com/build/ecom/Services/LocalProductService.java	(date 1779687167283)
+@@ -3,242 +3,89 @@
+ import com.build.ecom.Models.Seller.Auction;
+ import com.build.ecom.Models.Seller.Product;
+ import com.build.ecom.Services.Interfaces.IProductService;
+-import java.sql.*;
+-import java.time.LocalDateTime;
+-import java.util.ArrayList;
++import com.build.ecom.dao.AuctionDao;
++import com.build.ecom.dao.ProductDao;
++
++import java.sql.Connection;
++import java.sql.SQLException;
+ import java.util.List;
+ 
+ public class LocalProductService implements IProductService {
+ 
++    private final ProductDao productDao = new ProductDao();
++    private final AuctionDao auctionDao = new AuctionDao();
++
+     // ---- PRODUCTS ----
+ 
+     @Override
+     public List<Product> getAllProducts() throws SQLException {
+-        List<Product> list = new ArrayList<>();
+-        String sql = """
+-            SELECT p.*, u.name as seller_name
+-            FROM products p
+-            JOIN users u ON p.seller_id = u.id
+-            ORDER BY p.created_at DESC
+-        """;
+-        try (Connection conn = DatabaseService.getConnection();
+-             Statement st = conn.createStatement();
+-             ResultSet rs = st.executeQuery(sql)) {
+-            while (rs.next()) list.add(mapProduct(rs));
++        try (Connection conn = DatabaseService.getConnection()) {
++            return productDao.getAllProducts(conn);
+         }
+-        return list;
+     }
+ 
+     @Override
+     public int createProduct(Product p) throws SQLException {
+-        String sql = "INSERT INTO products (name, description, category, condition, image_path, seller_id) VALUES (?,?,?,?,?,?)";
+-        try (Connection conn = DatabaseService.getConnection();
+-             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+-            ps.setString(1, p.getName());
+-            ps.setString(2, p.getDescription());
+-            ps.setString(3, p.getCategory());
+-            ps.setString(4, p.getCondition());
+-            ps.setString(5, p.getImagePath());
+-            ps.setInt(6, p.getSellerId());
+-            ps.executeUpdate();
+-            ResultSet keys = ps.getGeneratedKeys();
+-            return keys.next() ? keys.getInt(1) : -1;
++        try (Connection conn = DatabaseService.getConnection()) {
++            return productDao.createProduct(conn, p);
+         }
+     }
+ 
+     @Override
+     public int getProductCount() throws SQLException {
+-        try (Connection conn = DatabaseService.getConnection();
+-             Statement st = conn.createStatement();
+-             ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM products")) {
+-            return rs.getInt(1);
++        try (Connection conn = DatabaseService.getConnection()) {
++            return productDao.getProductCount(conn);
+         }
+     }
+ 
+     // ---- AUCTIONS ----
+ 
+-    /**
+-     * Get active auctions — includes real bid count from DB.
+-     */
+     @Override
+     public List<Auction> getActiveAuctions() throws SQLException {
+-        List<Auction> list = new ArrayList<>();
+-        String sql = """
+-            SELECT a.*,
+-                   p.name     AS product_name,
+-                   p.category AS category,
+-                   u.name     AS seller_name,
+-                   COUNT(b.id) AS bid_count
+-            FROM auctions a
+-            JOIN products p ON a.product_id = p.id
+-            JOIN users    u ON a.seller_id  = u.id
+-            LEFT JOIN bids b ON b.auction_id = a.id
+-            WHERE a.status='ACTIVE' AND a.end_time > datetime('now','localtime')
+-            GROUP BY a.id
+-            ORDER BY a.end_time ASC
+-        """;
+-        try (Connection conn = DatabaseService.getConnection();
+-             Statement st = conn.createStatement();
+-             ResultSet rs = st.executeQuery(sql)) {
+-            while (rs.next()) list.add(mapAuction(rs));
++        try (Connection conn = DatabaseService.getConnection()) {
++            return auctionDao.getActiveAuctions(conn);
+         }
+-        return list;
+     }
+ 
+     @Override
+     public List<Auction> getAuctionsBySellerAndStatus(int sellerId, String status) throws SQLException {
+-        List<Auction> list = new ArrayList<>();
+-        String sql = """
+-            SELECT a.*,
+-                   p.name     AS product_name,
+-                   p.category AS category,
+-                   u.name     AS seller_name,
+-                   COUNT(b.id) AS bid_count
+-            FROM auctions a
+-            JOIN products p ON a.product_id = p.id
+-            JOIN users    u ON a.seller_id  = u.id
+-            LEFT JOIN bids b ON b.auction_id = a.id
+-            WHERE a.seller_id=?
+-        """;
+-        if (status != null && !status.equalsIgnoreCase("ALL")) {
+-            sql += " AND a.status='" + status.toUpperCase() + "'";
++        try (Connection conn = DatabaseService.getConnection()) {
++            return auctionDao.getAuctionsBySellerAndStatus(conn, sellerId, status);
+         }
+-        sql += " GROUP BY a.id ORDER BY a.created_at DESC";
+-
+-        try (Connection conn = DatabaseService.getConnection();
+-             PreparedStatement ps = conn.prepareStatement(sql)) {
+-            ps.setInt(1, sellerId);
+-            ResultSet rs = ps.executeQuery();
+-            while (rs.next()) list.add(mapAuction(rs));
+-        }
+-        return list;
+     }
+ 
+     @Override
+     public List<Auction> getAllAuctions() throws SQLException {
+-        List<Auction> list = new ArrayList<>();
+-        String sql = """
+-            SELECT a.*,
+-                   p.name     AS product_name,
+-                   p.category AS category,
+-                   u.name     AS seller_name,
+-                   COUNT(b.id) AS bid_count
+-            FROM auctions a
+-            JOIN products p ON a.product_id = p.id
+-            JOIN users    u ON a.seller_id  = u.id
+-            LEFT JOIN bids b ON b.auction_id = a.id
+-            GROUP BY a.id
+-            ORDER BY a.created_at DESC
+-        """;
+-        try (Connection conn = DatabaseService.getConnection();
+-             Statement st = conn.createStatement();
+-             ResultSet rs = st.executeQuery(sql)) {
+-            while (rs.next()) list.add(mapAuction(rs));
++        try (Connection conn = DatabaseService.getConnection()) {
++            return auctionDao.getAllAuctions(conn);
+         }
+-        return list;
+     }
+ 
+     @Override
+     public int createAuction(Auction a) throws SQLException {
+-        String sql = """
+-            INSERT INTO auctions (product_id, seller_id, starting_price, current_price,
+-                min_increment, buy_now_price, start_time, end_time)
+-            VALUES (?,?,?,?,?,?,?,?)
+-        """;
+-        try (Connection conn = DatabaseService.getConnection();
+-             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+-            ps.setInt(1, a.getProductId());
+-            ps.setInt(2, a.getSellerId());
+-            ps.setDouble(3, a.getStartingPrice());
+-            ps.setDouble(4, a.getStartingPrice());
+-            ps.setDouble(5, a.getMinBidIncrement());
+-            ps.setDouble(6, a.getBuyNowPrice());
+-            ps.setString(7, a.getStartTime().toString());
+-            ps.setString(8, a.getEndTime().toString());
+-            ps.executeUpdate();
+-            ResultSet keys = ps.getGeneratedKeys();
+-            return keys.next() ? keys.getInt(1) : -1;
++        try (Connection conn = DatabaseService.getConnection()) {
++            return auctionDao.createAuction(conn, a);
+         }
+     }
+ 
+     @Override
+     public int getAuctionCount() throws SQLException {
+-        try (Connection conn = DatabaseService.getConnection();
+-             Statement st = conn.createStatement();
+-             ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM auctions")) {
+-            return rs.getInt(1);
++        try (Connection conn = DatabaseService.getConnection()) {
++            return auctionDao.getAuctionCount(conn);
+         }
+     }
+ 
+     @Override
+     public double getTotalRevenue() throws SQLException {
+-        try (Connection conn = DatabaseService.getConnection();
+-             Statement st = conn.createStatement();
+-             ResultSet rs = st.executeQuery("SELECT COALESCE(SUM(final_price),0) FROM orders WHERE status='DELIVERED'")) {
+-            return rs.getDouble(1);
++        try (Connection conn = DatabaseService.getConnection()) {
++            return auctionDao.getTotalRevenue(conn);
+         }
+     }
+ 
+-    /**
+-     * Lookup single auction by ID (for detail view).
+-     */
+     @Override
+     public Auction getAuctionById(int auctionId) throws SQLException {
+-        String sql = """
+-            SELECT a.*,
+-                   p.name     AS product_name,
+-                   p.category AS category,
+-                   u.name     AS seller_name,
+-                   COUNT(b.id) AS bid_count
+-            FROM auctions a
+-            JOIN products p ON a.product_id = p.id
+-            JOIN users    u ON a.seller_id  = u.id
+-            LEFT JOIN bids b ON b.auction_id = a.id
+-            WHERE a.id = ?
+-            GROUP BY a.id
+-        """;
+-        try (Connection conn = DatabaseService.getConnection();
+-             PreparedStatement ps = conn.prepareStatement(sql)) {
+-            ps.setInt(1, auctionId);
+-            ResultSet rs = ps.executeQuery();
+-            return rs.next() ? mapAuction(rs) : null;
++        try (Connection conn = DatabaseService.getConnection()) {
++            return auctionDao.getAuctionById(conn, auctionId);
+         }
+     }
+-
+-    // ---- PRIVATE MAPPERS ----
+-
+-    private Product mapProduct(ResultSet rs) throws SQLException {
+-        Product p = new Product();
+-        p.setId(rs.getInt("id"));
+-        p.setName(rs.getString("name"));
+-        p.setDescription(rs.getString("description"));
+-        p.setCategory(rs.getString("category"));
+-        p.setCondition(rs.getString("condition"));
+-        p.setImagePath(rs.getString("image_path"));
+-        p.setSellerId(rs.getInt("seller_id"));
+-        try { p.setSellerName(rs.getString("seller_name")); } catch (Exception ignored) {}
+-        return p;
+-    }
+-
+-    private Auction mapAuction(ResultSet rs) throws SQLException {
+-        Auction a = new Auction();
+-        a.setId(rs.getInt("id"));
+-        a.setProductId(rs.getInt("product_id"));
+-        a.setProductName(rs.getString("product_name"));
+-        a.setCategory(rs.getString("category"));
+-        a.setSellerId(rs.getInt("seller_id"));
+-        a.setSellerName(rs.getString("seller_name"));
+-        a.setStartingPrice(rs.getDouble("starting_price"));
+-        a.setCurrentPrice(rs.getDouble("current_price"));
+-        a.setMinBidIncrement(rs.getDouble("min_increment"));
+-        a.setBuyNowPrice(rs.getDouble("buy_now_price"));
+-        a.setStatus(rs.getString("status"));
+-        // Bid count — safe fallback if column missing
+-        try { a.setBidCount(rs.getInt("bid_count")); } catch (Exception ignored) {}
+-        String startStr = rs.getString("start_time");
+-        String endStr   = rs.getString("end_time");
+-        if (startStr != null) a.setStartTime(LocalDateTime.parse(startStr.replace(" ", "T")));
+-        if (endStr   != null) a.setEndTime(LocalDateTime.parse(endStr.replace(" ", "T")));
+-        return a;
+-    }
+ }
+Index: src/main/java/com/build/ecom/server/handler/AuctionHandler.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.build.ecom.server.handler;\r\n\r\nimport com.build.ecom.common.dto.Request;\r\nimport com.build.ecom.common.dto.Response;\r\nimport com.build.ecom.server.database.DatabaseManager;\r\n\r\nimport java.sql.*;\r\nimport java.time.LocalDateTime;\r\nimport java.util.ArrayList;\r\nimport java.util.HashMap;\r\nimport java.util.List;\r\nimport java.util.Map;\r\n\r\n/**\r\n * Xử lý các request liên quan đến Auction.\r\n */\r\npublic class AuctionHandler {\r\n\r\n    /**\r\n     * GET_AUCTIONS: lấy tất cả auctions.\r\n     */\r\n    public Response getAllAuctions(Request request) {\r\n        String sql = \"\"\"\r\n            SELECT a.*, p.name AS product_name, p.category AS category,\r\n                   u.name AS seller_name, COUNT(b.id) AS bid_count\r\n            FROM auctions a\r\n            JOIN products p ON a.product_id = p.id\r\n            JOIN users u ON a.seller_id = u.id\r\n            LEFT JOIN bids b ON b.auction_id = a.id\r\n            GROUP BY a.id\r\n            ORDER BY a.created_at DESC\r\n        \"\"\";\r\n        try {\r\n            List<Map<String, Object>> auctions = queryAuctions(sql, null);\r\n            return Response.ok(\"Auctions retrieved\", auctions);\r\n        } catch (SQLException e) {\r\n            return Response.error(\"Database error: \" + e.getMessage());\r\n        }\r\n    }\r\n\r\n    /**\r\n     * GET_ACTIVE_AUCTIONS: lấy các auction đang active.\r\n     */\r\n    public Response getActiveAuctions(Request request) {\r\n        String sql = \"\"\"\r\n            SELECT a.*, p.name AS product_name, p.category AS category,\r\n                   u.name AS seller_name, COUNT(b.id) AS bid_count\r\n            FROM auctions a\r\n            JOIN products p ON a.product_id = p.id\r\n            JOIN users u ON a.seller_id = u.id\r\n            LEFT JOIN bids b ON b.auction_id = a.id\r\n            WHERE a.status='ACTIVE' AND a.end_time > datetime('now','localtime')\r\n            GROUP BY a.id\r\n            ORDER BY a.end_time ASC\r\n        \"\"\";\r\n        try {\r\n            List<Map<String, Object>> auctions = queryAuctions(sql, null);\r\n            return Response.ok(\"Active auctions retrieved\", auctions);\r\n        } catch (SQLException e) {\r\n            return Response.error(\"Database error: \" + e.getMessage());\r\n        }\r\n    }\r\n\r\n    /**\r\n     * GET_AUCTION_BY_ID: lấy chi tiết một auction.\r\n     */\r\n    public Response getAuctionById(Request request) {\r\n        int auctionId = ((Number) request.getData().get(\"auctionId\")).intValue();\r\n        String sql = \"\"\"\r\n            SELECT a.*, p.name AS product_name, p.category AS category,\r\n                   u.name AS seller_name, COUNT(b.id) AS bid_count\r\n            FROM auctions a\r\n            JOIN products p ON a.product_id = p.id\r\n            JOIN users u ON a.seller_id = u.id\r\n            LEFT JOIN bids b ON b.auction_id = a.id\r\n            WHERE a.id = ?\r\n            GROUP BY a.id\r\n        \"\"\";\r\n        try (Connection conn = DatabaseManager.getConnection();\r\n             PreparedStatement ps = conn.prepareStatement(sql)) {\r\n\r\n            ps.setInt(1, auctionId);\r\n            ResultSet rs = ps.executeQuery();\r\n            if (rs.next()) {\r\n                return Response.ok(\"Auction found\", mapAuction(rs));\r\n            }\r\n            return Response.error(\"Auction not found\");\r\n\r\n        } catch (SQLException e) {\r\n            return Response.error(\"Database error: \" + e.getMessage());\r\n        }\r\n    }\r\n\r\n    /**\r\n     * GET_SELLER_AUCTIONS: lấy auctions theo seller.\r\n     */\r\n    public Response getSellerAuctions(Request request) {\r\n        Map<String, Object> data = request.getData();\r\n        int sellerId = ((Number) data.get(\"sellerId\")).intValue();\r\n        String status = data.get(\"status\") != null ? (String) data.get(\"status\") : \"ALL\";\r\n\r\n        String sql = \"\"\"\r\n            SELECT a.*, p.name AS product_name, p.category AS category,\r\n                   u.name AS seller_name, COUNT(b.id) AS bid_count\r\n            FROM auctions a\r\n            JOIN products p ON a.product_id = p.id\r\n            JOIN users u ON a.seller_id = u.id\r\n            LEFT JOIN bids b ON b.auction_id = a.id\r\n            WHERE a.seller_id = ?\r\n        \"\"\";\r\n\r\n        if (!\"ALL\".equalsIgnoreCase(status)) {\r\n            sql += \" AND a.status='\" + status.toUpperCase() + \"'\";\r\n        }\r\n        sql += \" GROUP BY a.id ORDER BY a.created_at DESC\";\r\n\r\n        try (Connection conn = DatabaseManager.getConnection();\r\n             PreparedStatement ps = conn.prepareStatement(sql)) {\r\n\r\n            ps.setInt(1, sellerId);\r\n            ResultSet rs = ps.executeQuery();\r\n            List<Map<String, Object>> auctions = new ArrayList<>();\r\n            while (rs.next()) {\r\n                auctions.add(mapAuction(rs));\r\n            }\r\n            return Response.ok(\"Seller auctions retrieved\", auctions);\r\n\r\n        } catch (SQLException e) {\r\n            return Response.error(\"Database error: \" + e.getMessage());\r\n        }\r\n    }\r\n\r\n    /**\r\n     * CREATE_AUCTION: tạo auction mới.\r\n     */\r\n    public Response createAuction(Request request) {\r\n        Map<String, Object> data = request.getData();\r\n        int productId = ((Number) data.get(\"productId\")).intValue();\r\n        int sellerId = ((Number) data.get(\"sellerId\")).intValue();\r\n        double startingPrice = ((Number) data.get(\"startingPrice\")).doubleValue();\r\n        double minIncrement = data.get(\"minIncrement\") != null\r\n                ? ((Number) data.get(\"minIncrement\")).doubleValue() : 1000;\r\n        double buyNowPrice = data.get(\"buyNowPrice\") != null\r\n                ? ((Number) data.get(\"buyNowPrice\")).doubleValue() : 0;\r\n        String startTime = (String) data.get(\"startTime\");\r\n        String endTime = (String) data.get(\"endTime\");\r\n\r\n        String sql = \"\"\"\r\n            INSERT INTO auctions (product_id, seller_id, starting_price, current_price,\r\n                min_increment, buy_now_price, start_time, end_time)\r\n            VALUES (?,?,?,?,?,?,?,?)\r\n        \"\"\";\r\n        try (Connection conn = DatabaseManager.getConnection();\r\n             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {\r\n\r\n            ps.setInt(1, productId);\r\n            ps.setInt(2, sellerId);\r\n            ps.setDouble(3, startingPrice);\r\n            ps.setDouble(4, startingPrice);\r\n            ps.setDouble(5, minIncrement);\r\n            ps.setDouble(6, buyNowPrice);\r\n            ps.setString(7, startTime);\r\n            ps.setString(8, endTime);\r\n            ps.executeUpdate();\r\n\r\n            ResultSet keys = ps.getGeneratedKeys();\r\n            int auctionId = keys.next() ? keys.getInt(1) : -1;\r\n\r\n            return Response.ok(\"Auction created\", Map.of(\"auctionId\", auctionId));\r\n\r\n        } catch (SQLException e) {\r\n            return Response.error(\"Database error: \" + e.getMessage());\r\n        }\r\n    }\r\n\r\n    /**\r\n     * GET_STATS: lấy thống kê tổng quan.\r\n     */\r\n    public Response getStats(Request request) {\r\n        try (Connection conn = DatabaseManager.getConnection();\r\n             Statement st = conn.createStatement()) {\r\n\r\n            Map<String, Object> stats = new HashMap<>();\r\n\r\n            ResultSet rs1 = st.executeQuery(\"SELECT COUNT(*) FROM users\");\r\n            stats.put(\"userCount\", rs1.next() ? rs1.getInt(1) : 0);\r\n\r\n            ResultSet rs2 = st.executeQuery(\"SELECT COUNT(*) FROM products\");\r\n            stats.put(\"productCount\", rs2.next() ? rs2.getInt(1) : 0);\r\n\r\n            ResultSet rs3 = st.executeQuery(\"SELECT COUNT(*) FROM auctions\");\r\n            stats.put(\"auctionCount\", rs3.next() ? rs3.getInt(1) : 0);\r\n\r\n            ResultSet rs4 = st.executeQuery(\r\n                    \"SELECT COALESCE(SUM(final_price),0) FROM orders WHERE status='DELIVERED'\");\r\n            stats.put(\"totalRevenue\", rs4.next() ? rs4.getDouble(1) : 0);\r\n\r\n            return Response.ok(\"Stats retrieved\", stats);\r\n\r\n        } catch (SQLException e) {\r\n            return Response.error(\"Database error: \" + e.getMessage());\r\n        }\r\n    }\r\n\r\n    // ── Helpers ──\r\n\r\n    private List<Map<String, Object>> queryAuctions(String sql, Connection existingConn) throws SQLException {\r\n        try (Connection conn = existingConn != null ? existingConn : DatabaseManager.getConnection();\r\n             Statement st = conn.createStatement();\r\n             ResultSet rs = st.executeQuery(sql)) {\r\n\r\n            List<Map<String, Object>> list = new ArrayList<>();\r\n            while (rs.next()) {\r\n                list.add(mapAuction(rs));\r\n            }\r\n            return list;\r\n        }\r\n    }\r\n\r\n    private Map<String, Object> mapAuction(ResultSet rs) throws SQLException {\r\n        Map<String, Object> map = new HashMap<>();\r\n        map.put(\"id\", rs.getInt(\"id\"));\r\n        map.put(\"productId\", rs.getInt(\"product_id\"));\r\n        map.put(\"productName\", rs.getString(\"product_name\"));\r\n        map.put(\"category\", rs.getString(\"category\"));\r\n        map.put(\"sellerId\", rs.getInt(\"seller_id\"));\r\n        map.put(\"sellerName\", rs.getString(\"seller_name\"));\r\n        map.put(\"startingPrice\", rs.getDouble(\"starting_price\"));\r\n        map.put(\"currentPrice\", rs.getDouble(\"current_price\"));\r\n        map.put(\"minIncrement\", rs.getDouble(\"min_increment\"));\r\n        map.put(\"buyNowPrice\", rs.getDouble(\"buy_now_price\"));\r\n        map.put(\"status\", rs.getString(\"status\"));\r\n        try { map.put(\"bidCount\", rs.getInt(\"bid_count\")); } catch (Exception ignored) {}\r\n\r\n        int winnerId = rs.getInt(\"winner_id\");\r\n        map.put(\"winnerId\", rs.wasNull() ? null : winnerId);\r\n\r\n        String startStr = rs.getString(\"start_time\");\r\n        String endStr = rs.getString(\"end_time\");\r\n        map.put(\"startTime\", startStr != null ? startStr : \"\");\r\n        map.put(\"endTime\", endStr != null ? endStr : \"\");\r\n\r\n        String createdAt = \"\";\r\n        try { createdAt = rs.getString(\"created_at\"); } catch (Exception ignored) {}\r\n        map.put(\"createdAt\", createdAt);\r\n\r\n        return map;\r\n    }\r\n}
+===================================================================
+diff --git a/src/main/java/com/build/ecom/server/handler/AuctionHandler.java b/src/main/java/com/build/ecom/server/handler/AuctionHandler.java
+--- a/src/main/java/com/build/ecom/server/handler/AuctionHandler.java	(revision 7be2f99f60ca6bac9e7aa19b65e772faf8689f55)
++++ b/src/main/java/com/build/ecom/server/handler/AuctionHandler.java	(date 1779687108260)
+@@ -2,10 +2,16 @@
+ 
+ import com.build.ecom.common.dto.Request;
+ import com.build.ecom.common.dto.Response;
++import com.build.ecom.dao.AuctionDao;
++import com.build.ecom.dao.ProductDao;
++import com.build.ecom.dao.UserDao;
++import com.build.ecom.Models.Seller.Auction;
+ import com.build.ecom.server.database.DatabaseManager;
+ 
+-import java.sql.*;
++import java.sql.Connection;
++import java.sql.SQLException;
+ import java.time.LocalDateTime;
++import java.time.format.DateTimeFormatter;
+ import java.util.ArrayList;
+ import java.util.HashMap;
+ import java.util.List;
+@@ -13,26 +19,27 @@
+ 
+ /**
+  * Xử lý các request liên quan đến Auction.
++ * Uỷ thác toàn bộ logic SQL cho AuctionDao, UserDao, ProductDao.
+  */
+ public class AuctionHandler {
+ 
++    private final AuctionDao auctionDao = new AuctionDao();
++    private final UserDao userDao = new UserDao();
++    private final ProductDao productDao = new ProductDao();
++
++    private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
++
+     /**
+      * GET_AUCTIONS: lấy tất cả auctions.
+      */
+     public Response getAllAuctions(Request request) {
+-        String sql = """
+-            SELECT a.*, p.name AS product_name, p.category AS category,
+-                   u.name AS seller_name, COUNT(b.id) AS bid_count
+-            FROM auctions a
+-            JOIN products p ON a.product_id = p.id
+-            JOIN users u ON a.seller_id = u.id
+-            LEFT JOIN bids b ON b.auction_id = a.id
+-            GROUP BY a.id
+-            ORDER BY a.created_at DESC
+-        """;
+-        try {
+-            List<Map<String, Object>> auctions = queryAuctions(sql, null);
+-            return Response.ok("Auctions retrieved", auctions);
++        try (Connection conn = DatabaseManager.getConnection()) {
++            List<Auction> auctions = auctionDao.getAllAuctions(conn);
++            List<Map<String, Object>> result = new ArrayList<>();
++            for (Auction a : auctions) {
++                result.add(toMap(a));
++            }
++            return Response.ok("Auctions retrieved", result);
+         } catch (SQLException e) {
+             return Response.error("Database error: " + e.getMessage());
+         }
+@@ -42,20 +49,13 @@
+      * GET_ACTIVE_AUCTIONS: lấy các auction đang active.
+      */
+     public Response getActiveAuctions(Request request) {
+-        String sql = """
+-            SELECT a.*, p.name AS product_name, p.category AS category,
+-                   u.name AS seller_name, COUNT(b.id) AS bid_count
+-            FROM auctions a
+-            JOIN products p ON a.product_id = p.id
+-            JOIN users u ON a.seller_id = u.id
+-            LEFT JOIN bids b ON b.auction_id = a.id
+-            WHERE a.status='ACTIVE' AND a.end_time > datetime('now','localtime')
+-            GROUP BY a.id
+-            ORDER BY a.end_time ASC
+-        """;
+-        try {
+-            List<Map<String, Object>> auctions = queryAuctions(sql, null);
+-            return Response.ok("Active auctions retrieved", auctions);
++        try (Connection conn = DatabaseManager.getConnection()) {
++            List<Auction> auctions = auctionDao.getActiveAuctions(conn);
++            List<Map<String, Object>> result = new ArrayList<>();
++            for (Auction a : auctions) {
++                result.add(toMap(a));
++            }
++            return Response.ok("Active auctions retrieved", result);
+         } catch (SQLException e) {
+             return Response.error("Database error: " + e.getMessage());
+         }
+@@ -66,26 +66,12 @@
+      */
+     public Response getAuctionById(Request request) {
+         int auctionId = ((Number) request.getData().get("auctionId")).intValue();
+-        String sql = """
+-            SELECT a.*, p.name AS product_name, p.category AS category,
+-                   u.name AS seller_name, COUNT(b.id) AS bid_count
+-            FROM auctions a
+-            JOIN products p ON a.product_id = p.id
+-            JOIN users u ON a.seller_id = u.id
+-            LEFT JOIN bids b ON b.auction_id = a.id
+-            WHERE a.id = ?
+-            GROUP BY a.id
+-        """;
+-        try (Connection conn = DatabaseManager.getConnection();
+-             PreparedStatement ps = conn.prepareStatement(sql)) {
+-
+-            ps.setInt(1, auctionId);
+-            ResultSet rs = ps.executeQuery();
+-            if (rs.next()) {
+-                return Response.ok("Auction found", mapAuction(rs));
++        try (Connection conn = DatabaseManager.getConnection()) {
++            Auction a = auctionDao.getAuctionById(conn, auctionId);
++            if (a != null) {
++                return Response.ok("Auction found", toMap(a));
+             }
+             return Response.error("Auction not found");
+-
+         } catch (SQLException e) {
+             return Response.error("Database error: " + e.getMessage());
+         }
+@@ -99,32 +85,13 @@
+         int sellerId = ((Number) data.get("sellerId")).intValue();
+         String status = data.get("status") != null ? (String) data.get("status") : "ALL";
+ 
+-        String sql = """
+-            SELECT a.*, p.name AS product_name, p.category AS category,
+-                   u.name AS seller_name, COUNT(b.id) AS bid_count
+-            FROM auctions a
+-            JOIN products p ON a.product_id = p.id
+-            JOIN users u ON a.seller_id = u.id
+-            LEFT JOIN bids b ON b.auction_id = a.id
+-            WHERE a.seller_id = ?
+-        """;
+-
+-        if (!"ALL".equalsIgnoreCase(status)) {
+-            sql += " AND a.status='" + status.toUpperCase() + "'";
+-        }
+-        sql += " GROUP BY a.id ORDER BY a.created_at DESC";
+-
+-        try (Connection conn = DatabaseManager.getConnection();
+-             PreparedStatement ps = conn.prepareStatement(sql)) {
+-
+-            ps.setInt(1, sellerId);
+-            ResultSet rs = ps.executeQuery();
+-            List<Map<String, Object>> auctions = new ArrayList<>();
+-            while (rs.next()) {
+-                auctions.add(mapAuction(rs));
++        try (Connection conn = DatabaseManager.getConnection()) {
++            List<Auction> auctions = auctionDao.getAuctionsBySellerAndStatus(conn, sellerId, status);
++            List<Map<String, Object>> result = new ArrayList<>();
++            for (Auction a : auctions) {
++                result.add(toMap(a));
+             }
+-            return Response.ok("Seller auctions retrieved", auctions);
+-
++            return Response.ok("Seller auctions retrieved", result);
+         } catch (SQLException e) {
+             return Response.error("Database error: " + e.getMessage());
+         }
+@@ -145,29 +112,10 @@
+         String startTime = (String) data.get("startTime");
+         String endTime = (String) data.get("endTime");
+ 
+-        String sql = """
+-            INSERT INTO auctions (product_id, seller_id, starting_price, current_price,
+-                min_increment, buy_now_price, start_time, end_time)
+-            VALUES (?,?,?,?,?,?,?,?)
+-        """;
+-        try (Connection conn = DatabaseManager.getConnection();
+-             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+-
+-            ps.setInt(1, productId);
+-            ps.setInt(2, sellerId);
+-            ps.setDouble(3, startingPrice);
+-            ps.setDouble(4, startingPrice);
+-            ps.setDouble(5, minIncrement);
+-            ps.setDouble(6, buyNowPrice);
+-            ps.setString(7, startTime);
+-            ps.setString(8, endTime);
+-            ps.executeUpdate();
+-
+-            ResultSet keys = ps.getGeneratedKeys();
+-            int auctionId = keys.next() ? keys.getInt(1) : -1;
+-
++        try (Connection conn = DatabaseManager.getConnection()) {
++            int auctionId = auctionDao.createAuction(conn, productId, sellerId, startingPrice,
++                    minIncrement, buyNowPrice, startTime, endTime);
+             return Response.ok("Auction created", Map.of("auctionId", auctionId));
+-
+         } catch (SQLException e) {
+             return Response.error("Database error: " + e.getMessage());
+         }
+@@ -177,73 +125,42 @@
+      * GET_STATS: lấy thống kê tổng quan.
+      */
+     public Response getStats(Request request) {
+-        try (Connection conn = DatabaseManager.getConnection();
+-             Statement st = conn.createStatement()) {
+-
++        try (Connection conn = DatabaseManager.getConnection()) {
+             Map<String, Object> stats = new HashMap<>();
+-
+-            ResultSet rs1 = st.executeQuery("SELECT COUNT(*) FROM users");
+-            stats.put("userCount", rs1.next() ? rs1.getInt(1) : 0);
+-
+-            ResultSet rs2 = st.executeQuery("SELECT COUNT(*) FROM products");
+-            stats.put("productCount", rs2.next() ? rs2.getInt(1) : 0);
+-
+-            ResultSet rs3 = st.executeQuery("SELECT COUNT(*) FROM auctions");
+-            stats.put("auctionCount", rs3.next() ? rs3.getInt(1) : 0);
+-
+-            ResultSet rs4 = st.executeQuery(
+-                    "SELECT COALESCE(SUM(final_price),0) FROM orders WHERE status='DELIVERED'");
+-            stats.put("totalRevenue", rs4.next() ? rs4.getDouble(1) : 0);
+-
++            stats.put("userCount", userDao.getUserCount(conn));
++            stats.put("productCount", productDao.getProductCount(conn));
++            stats.put("auctionCount", auctionDao.getAuctionCount(conn));
++            stats.put("totalRevenue", auctionDao.getTotalRevenue(conn));
+             return Response.ok("Stats retrieved", stats);
+-
+         } catch (SQLException e) {
+             return Response.error("Database error: " + e.getMessage());
+         }
+     }
+ 
+-    // ── Helpers ──
+-
+-    private List<Map<String, Object>> queryAuctions(String sql, Connection existingConn) throws SQLException {
+-        try (Connection conn = existingConn != null ? existingConn : DatabaseManager.getConnection();
+-             Statement st = conn.createStatement();
+-             ResultSet rs = st.executeQuery(sql)) {
+-
+-            List<Map<String, Object>> list = new ArrayList<>();
+-            while (rs.next()) {
+-                list.add(mapAuction(rs));
+-            }
+-            return list;
+-        }
+-    }
+-
+-    private Map<String, Object> mapAuction(ResultSet rs) throws SQLException {
++    // ── Helper mapping ──
++    private Map<String, Object> toMap(Auction a) {
+         Map<String, Object> map = new HashMap<>();
+-        map.put("id", rs.getInt("id"));
+-        map.put("productId", rs.getInt("product_id"));
+-        map.put("productName", rs.getString("product_name"));
+-        map.put("category", rs.getString("category"));
+-        map.put("sellerId", rs.getInt("seller_id"));
+-        map.put("sellerName", rs.getString("seller_name"));
+-        map.put("startingPrice", rs.getDouble("starting_price"));
+-        map.put("currentPrice", rs.getDouble("current_price"));
+-        map.put("minIncrement", rs.getDouble("min_increment"));
+-        map.put("buyNowPrice", rs.getDouble("buy_now_price"));
+-        map.put("status", rs.getString("status"));
+-        try { map.put("bidCount", rs.getInt("bid_count")); } catch (Exception ignored) {}
+-
+-        int winnerId = rs.getInt("winner_id");
+-        map.put("winnerId", rs.wasNull() ? null : winnerId);
+-
+-        String startStr = rs.getString("start_time");
+-        String endStr = rs.getString("end_time");
+-        map.put("startTime", startStr != null ? startStr : "");
+-        map.put("endTime", endStr != null ? endStr : "");
+-
+-        String createdAt = "";
+-        try { createdAt = rs.getString("created_at"); } catch (Exception ignored) {}
+-        map.put("createdAt", createdAt);
+-
++        map.put("id", a.getId());
++        map.put("productId", a.getProductId());
++        map.put("productName", a.getProductName());
++        map.put("category", a.getCategory());
++        map.put("sellerId", a.getSellerId());
++        map.put("sellerName", a.getSellerName());
++        map.put("startingPrice", a.getStartingPrice());
++        map.put("currentPrice", a.getCurrentPrice());
++        map.put("minIncrement", a.getMinBidIncrement());
++        map.put("buyNowPrice", a.getBuyNowPrice());
++        map.put("status", a.getStatus());
++        map.put("bidCount", a.getBidCount());
++        map.put("winnerId", a.getWinnerId());
++        map.put("startTime", formatDateTime(a.getStartTime()));
++        map.put("endTime", formatDateTime(a.getEndTime()));
++        map.put("createdAt", a.getCreatedAt() != null ? a.getCreatedAt() : "");
+         return map;
+     }
++
++    private String formatDateTime(LocalDateTime ldt) {
++        if (ldt == null) return "";
++        return ldt.format(FORMATTER);
++    }
+ }
+\ No newline at end of file
