@@ -3,6 +3,7 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.geometry.*?>
+<?import javafx.scene.image.*?>
 
 <!-- Create Auction Screen -->
 <VBox xmlns="http://javafx.com/javafx/21"
@@ -10,7 +11,7 @@
       fx:controller="com.build.ecom.Controllers.Client.Seller.CreateAuctionController"
       stylesheets="@../../../Styles/style.css"
       spacing="20"
-      style="-fx-background-color:#FFE2D1; -fx-padding:0;">
+      style="-fx-background-color:transparent; -fx-padding:0;">
 
     <Label text="➕ Tạo phiên đấu giá mới" styleClass="section-title"/>
 
@@ -48,6 +49,7 @@
                 <Label fx:id="imagePathLabel" text="Chưa chọn ảnh"
                        styleClass="muted-label"/>
             </HBox>
+            <ImageView fx:id="imagePreview" fitWidth="120" fitHeight="120" preserveRatio="true" visible="false" managed="false"/>
         </VBox>
 
         <!-- Right — Auction Settings -->

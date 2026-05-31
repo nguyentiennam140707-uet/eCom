@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.shape.Rectangle?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- ShopProductCard — Premium soft-minimal E-commerce card -->
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.build.ecom.Controllers.Client.Components.ShopProductCardController"
+      styleClass="product-card"
+      spacing="0"
+      onMouseClicked="#handleViewDetail"
+      style="-fx-pref-width: 230; -fx-max-width: 230; -fx-cursor: hand;">
+
+    <!-- ── Image / Emoji banner ── -->
+    <VBox alignment="CENTER"
+          prefHeight="130"
+          spacing="8"
+          style="-fx-background-color: linear-gradient(to bottom right, #E8F5D0, #E1F0C4);
+                 -fx-background-radius: 24 24 0 0;">
+        <ImageView fx:id="productImageView"
+                   fitWidth="230"
+                   fitHeight="130"
+                   preserveRatio="false"
+                   visible="false"
+                   managed="false">
+            <clip>
+                <Rectangle width="230" height="130" arcWidth="24" arcHeight="24" />
+            </clip>
+        </ImageView>
+        <Label fx:id="emojiLabel"
+               text="📦"
+               style="-fx-font-size: 48px;" />
+        <!-- Stock badge -->
+        <Label fx:id="stockBadge"
+               text="● CÒN HÀNG"
+               styleClass="badge-active"
+               style="-fx-font-size: 10px; -fx-padding: 3 10 3 10;" />
+    </VBox>
+
+    <!-- ── Card body ── -->
+    <VBox spacing="8" style="-fx-padding: 16 16 12 16;">
+
+        <!-- Product name -->
+        <Label fx:id="productNameLabel"
+               text="Tên sản phẩm"
+               styleClass="product-title"
+               wrapText="true"
+               style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #303429;" />
+
+        <!-- Category + Rating row -->
+        <HBox spacing="6" alignment="CENTER_LEFT">
+            <Label fx:id="categoryLabel"
+                   text="Danh mục"
+                   style="-fx-font-size: 11px; -fx-text-fill: #5D6154;
+                          -fx-background-color: #F0F2EA;
+                          -fx-background-radius: 10; -fx-padding: 2 8 2 8;" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="ratingLabel"
+                   text="⭐ 4.8 (120)"
+                   style="-fx-font-size: 11px; -fx-text-fill: #8D6E1A;" />
+        </HBox>
+
+        <!-- Price row -->
+        <VBox spacing="2" style="-fx-padding: 4 0 4 0;">
+            <Label fx:id="originalPriceLabel"
+                   text="1.000.000 ₫"
+                   style="-fx-font-size: 11px; -fx-text-fill: #B0B4A4; -fx-strikethrough: true;" />
+            <Label fx:id="salePriceLabel"
+                   text="850.000 ₫"
+                   styleClass="product-price" />
+        </VBox>
+
+        <!-- Action buttons -->
+        <HBox spacing="8" style="-fx-padding: 4 0 0 0;">
+            <Button fx:id="wishlistBtn"
+                    text="❤"
+                    onAction="#handleWishlist"
+                    styleClass="btn-outline"
+                    style="-fx-font-size: 12px; -fx-padding: 8 12; -fx-pref-height: 36;" />
+            <Button fx:id="addToCartBtn"
+                    text="🛒 Thêm vào giỏ"
+                    onAction="#handleAddToCart"
+                    styleClass="btn-primary"
+                    style="-fx-font-size: 12px; -fx-padding: 8 12; -fx-pref-height: 36;"
+                    HBox.hgrow="ALWAYS"
+                    maxWidth="Infinity" />
+        </HBox>
+    </VBox>
+</VBox>

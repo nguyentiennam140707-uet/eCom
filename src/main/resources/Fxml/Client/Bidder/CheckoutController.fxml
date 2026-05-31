@@ -10,7 +10,7 @@
       fx:controller="com.build.ecom.Controllers.Client.Bidder.CheckoutController"
       stylesheets="@../../../Styles/style.css"
       spacing="20"
-      style="-fx-background-color:#FFE2D1; -fx-padding:0;">
+      style="-fx-background-color:#FAFBF7; -fx-padding:0;">
 
     <Label text="🛒 Thanh toán" styleClass="section-title"/>
 
@@ -50,7 +50,7 @@
                        style="-fx-font-size:16px;"/>
                 <Region HBox.hgrow="ALWAYS"/>
                 <Label fx:id="totalPrice" text="0đ"
-                       style="-fx-font-size:22px; -fx-font-weight:bold; -fx-text-fill:#5A9216;"/>
+                       style="-fx-font-size:22px; -fx-font-weight:bold; -fx-text-fill:#516631;"/>
             </HBox>
         </VBox>
 

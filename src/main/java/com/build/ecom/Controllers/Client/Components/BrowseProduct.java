@@ -1,7 +1,7 @@
 package com.build.ecom.Controllers.Client.Components;
 
 import com.build.ecom.Models.Seller.Auction;
-import com.build.ecom.Services.ProductService;
+import com.build.ecom.Services.ServiceProvider;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -37,6 +37,8 @@ public class BrowseProduct implements Initializable {
     private List<Auction> allAuctions = new ArrayList<>();
     /** Danh sách controllers đang dùng (để dừng countdown khi refresh) */
     private final List<ProductCard> activeCards = new ArrayList<>();
+    /** Realtime listener để tự động cập nhật sản phẩm mới */
+    private java.util.function.Consumer<com.build.ecom.common.dto.Response> newAuctionListener;
 
     // ── Lifecycle ────────────────────────────────────────────────────────────
 
@@ -57,6 +59,17 @@ public class BrowseProduct implements Initializable {
 
         // Load dữ liệu trên background thread để không block UI
         loadAuctionsAsync();
+
+        // Đăng ký nhận sự kiện phát sóng phiên đấu giá mới thời gian thực từ Server
+        if (com.build.ecom.Services.ServiceProvider.isSocketMode()) {
+            newAuctionListener = response -> {
+                if (com.build.ecom.common.constant.ServerConstants.BROADCAST_NEW_AUCTION.equals(response.getAction())) {
+                    System.out.println("[BROWSE-PRODUCT] Nhận sự kiện có đấu giá mới qua Broadcast! Tự động cập nhật danh sách...");
+                    Platform.runLater(this::loadAuctionsAsync);
+                }
+            };
+            com.build.ecom.client.network.SocketClient.getInstance().addBroadcastListener(newAuctionListener);
+        }
     }
 
     // ── Data loading ─────────────────────────────────────────────────────────
@@ -67,7 +80,7 @@ public class BrowseProduct implements Initializable {
 
         Thread worker = new Thread(() -> {
             try {
-                List<Auction> data = ProductService.getActiveAuctions();
+                List<Auction> data = ServiceProvider.getProductService().getActiveAuctions();
                 Platform.runLater(() -> {
                     allAuctions = data;
                     applyFilter();
@@ -160,6 +173,10 @@ public class BrowseProduct implements Initializable {
                 Node card = loader.load();
 
                 ProductCard controller = loader.getController();
+                controller.setOnAuctionSold(() -> {
+                    activeCards.remove(controller);
+                    updateTotalLabel();
+                });
                 controller.setAuction(auction);
                 activeCards.add(controller);
 
@@ -179,8 +196,21 @@ public class BrowseProduct implements Initializable {
         statusLabel.setManaged(true);
     }
 
+    private void updateTotalLabel() {
+        long visibleCount = productGrid.getChildren().stream()
+                .filter(Node::isVisible)
+                .count();
+        totalLabel.setText(visibleCount + " sản phẩm");
+    }
+
     private void stopAllCountdowns() {
         activeCards.forEach(ProductCard::stopCountdown);
         activeCards.clear();
+        
+        // Hủy đăng ký listener khi đổi tab hoặc dọn dẹp view
+        if (newAuctionListener != null && com.build.ecom.Services.ServiceProvider.isSocketMode()) {
+            com.build.ecom.client.network.SocketClient.getInstance().removeBroadcastListener(newAuctionListener);
+            newAuctionListener = null;
+        }
     }
 }

@@ -3,6 +3,8 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.text.*?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.geometry.*?>
 
 <BorderPane xmlns="http://javafx.com/javafx/21"
@@ -16,10 +18,13 @@
         <VBox styleClass="sidebar" prefWidth="220">
 
             <!-- Logo -->
-            <VBox styleClass="sidebar-logo-box" alignment="CENTER">
-                <Label text="🏷️ eCom" styleClass="sidebar-logo"/>
+            <VBox styleClass="sidebar-logo-box" alignment="CENTER" spacing="6">
+                <ImageView fitHeight="36" fitWidth="36" preserveRatio="true" smooth="true">
+                    <image><Image url="@../../Images/ecom-logo-80.png" /></image>
+                </ImageView>
+                <Label text="eCom" style="-fx-font-family: 'Space Grotesk', 'Inter', 'Segoe UI', sans-serif; -fx-font-size:16px; -fx-font-weight: 700; -fx-text-fill: #FFFFFF;"/>
                 <Label text="ADMIN PANEL" styleClass="muted-label"
-                       style="-fx-font-size:10px; -fx-text-fill:#5A8A2A;"/>
+                       style="-fx-font-size:10px; -fx-text-fill:rgba(212,232,194,0.7); -fx-font-weight: bold; -fx-letter-spacing: 1px;"/>
             </VBox>
 
             <!-- Nav Buttons -->
@@ -40,7 +45,7 @@
                         styleClass="sidebar-btn"
                         onAction="#showReports" maxWidth="Infinity"/>
                 <Region VBox.vgrow="ALWAYS"/>
-                <Separator style="-fx-background-color:#BBDDAA;"/>
+                <Separator style="-fx-background-color:rgba(255,255,255,0.06);"/>
                 <Button fx:id="btnSettings" text="⚙️  Cài đặt"
                         styleClass="sidebar-btn"
                         onAction="#showSettings" maxWidth="Infinity"/>
@@ -63,7 +68,8 @@
 
     <!-- MAIN CONTENT (swapped dynamically) -->
     <center>
-        <StackPane fx:id="contentArea" style="-fx-padding:24; -fx-background-color:#FFE2D1;">
+        <ScrollPane fitToHeight="true" fitToWidth="true" hbarPolicy="AS_NEEDED" vbarPolicy="AS_NEEDED" styleClass="scroll-pane" style="-fx-background-color: transparent;">
+            <StackPane fx:id="contentArea" style="-fx-padding:24; -fx-background-color:transparent; -fx-background-image: url('../../Images/bg-gradient.jpg'); -fx-background-size: cover; -fx-background-repeat: no-repeat; -fx-background-position: center;">
 
             <!-- Dashboard Content (default) -->
             <VBox fx:id="dashboardContent" spacing="20">
@@ -178,7 +184,99 @@
                 </VBox>
             </VBox>
 
-        </StackPane>
+            <!-- Products Content -->
+            <VBox fx:id="productsContent" spacing="16" visible="false" managed="false">
+                <HBox alignment="CENTER_LEFT" spacing="16">
+                    <Label text="Quản lý sản phẩm" styleClass="section-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <TextField fx:id="productSearchField" promptText="🔍 Tìm kiếm sản phẩm..."
+                               styleClass="search-box" prefWidth="250"
+                               onKeyReleased="#handleProductSearch"/>
+                </HBox>
+                <VBox styleClass="admin-table-card" VBox.vgrow="ALWAYS">
+                    <TableView fx:id="productsTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colProdId" text="ID" prefWidth="60"/>
+                            <TableColumn fx:id="colProdName" text="Tên sản phẩm" prefWidth="220"/>
+                            <TableColumn fx:id="colProdCategory" text="Danh mục" prefWidth="140"/>
+                            <TableColumn fx:id="colProdCondition" text="Tình trạng" prefWidth="120"/>
+                            <TableColumn fx:id="colProdSeller" text="Người bán" prefWidth="160"/>
+                            <TableColumn fx:id="colProdDesc" text="Mô tả" prefWidth="220"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </VBox>
+
+            <!-- Reports Content -->
+            <VBox fx:id="reportsContent" spacing="16" visible="false" managed="false">
+                <HBox alignment="CENTER_LEFT" spacing="16">
+                    <Label text="Báo cáo &amp; Thống kê" styleClass="section-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button text="🔄 Làm mới dữ liệu" styleClass="btn-primary" onAction="#loadReportsData"/>
+                </HBox>
+                
+                <!-- Extra Stat Cards Row for Reports -->
+                <HBox spacing="16">
+                    <VBox styleClass="admin-stat-card" spacing="8" HBox.hgrow="ALWAYS" style="-fx-background-color: #E8F5D8;">
+                        <Label text="Tổng doanh thu" styleClass="admin-stat-label"/>
+                        <Label fx:id="repTotalRevenue" text="0đ" styleClass="admin-stat-num" style="-fx-text-fill: #3A5A28;"/>
+                    </VBox>
+                    <VBox styleClass="admin-stat-card" spacing="8" HBox.hgrow="ALWAYS" style="-fx-background-color: #FFF5E0;">
+                        <Label text="Phiên thành công (SOLD)" styleClass="admin-stat-label"/>
+                        <Label fx:id="repSoldCount" text="0" styleClass="admin-stat-num" style="-fx-text-fill: #7A5E1A;"/>
+                    </VBox>
+                    <VBox styleClass="admin-stat-card" spacing="8" HBox.hgrow="ALWAYS" style="-fx-background-color: #EBF5FB;">
+                        <Label text="Giá trị TB phiên bán" styleClass="admin-stat-label"/>
+                        <Label fx:id="repAvgPrice" text="0đ" styleClass="admin-stat-num" style="-fx-text-fill: #0288D1;"/>
+                    </VBox>
+                </HBox>
+
+                <VBox styleClass="admin-table-card" VBox.vgrow="ALWAYS" spacing="10">
+                    <Label text="Danh sách giao dịch thành công" styleClass="admin-table-header"/>
+                    <TableView fx:id="reportsTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colRepId" text="ID" prefWidth="60"/>
+                            <TableColumn fx:id="colRepProduct" text="Tên sản phẩm" prefWidth="250"/>
+                            <TableColumn fx:id="colRepSeller" text="Người bán" prefWidth="180"/>
+                            <TableColumn fx:id="colRepCurrentPrice" text="Giá bán chung cuộc" prefWidth="180"/>
+                            <TableColumn fx:id="colRepStatus" text="Trạng thái" prefWidth="150"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </VBox>
+
+            <!-- Settings Content -->
+            <VBox fx:id="settingsContent" spacing="20" visible="false" managed="false" maxWidth="500" alignment="TOP_LEFT">
+                <Label text="Cài đặt hệ thống" styleClass="section-title"/>
+                
+                <VBox styleClass="admin-table-card" spacing="20" style="-fx-padding: 30;">
+                    <VBox spacing="8">
+                        <Label text="Tên cổng giao dịch (App Name)" styleClass="section-label"/>
+                        <TextField fx:id="setAppNameField" text="eCom Auction" />
+                    </VBox>
+                    
+                    <VBox spacing="8">
+                        <Label text="Cổng kết nối Server (Port)" styleClass="section-label"/>
+                        <TextField fx:id="setServerPortField" text="9999" />
+                    </VBox>
+
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <CheckBox fx:id="setMaintenanceCheck" text="Chế độ bảo trì hệ thống" styleClass="section-label" style="-fx-cursor: hand;"/>
+                    </HBox>
+
+                    <VBox spacing="8">
+                        <Label text="Mức hoa hồng sàn (%)" styleClass="section-label"/>
+                        <ComboBox fx:id="setCommissionCombo" maxWidth="Infinity" />
+                    </VBox>
+                    
+                    <Separator />
+
+                    <Button text="💾 Lưu cấu hình hệ thống" maxWidth="Infinity" prefHeight="44" styleClass="btn-primary" onAction="#handleSaveSettings"/>
+                </VBox>
+            </VBox>
+
+            </StackPane>
+        </ScrollPane>
     </center>
 
 </BorderPane>

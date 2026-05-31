@@ -1,50 +1,47 @@
-/* admin.css — Improved Admin UI */
+/* ═══════════════════════════════════════════════════
+   admin.css — Soft Yellow-Green Premium Theme (Admin Panel)
+   ═══════════════════════════════════════════════════ */
 
 .admin-root {
-    -fx-background-color: #FFE2D1;
-    -fx-font-family: "Segoe UI", sans-serif;
+    -fx-background-color: transparent;
+    -fx-font-family: "Inter", "Segoe UI", sans-serif;
 }
 
 /* ===== TOPBAR ===== */
 .admin-topbar {
-    -fx-background-color: #FFFFFF;
+    -fx-background-color: rgba(253, 253, 249, 0.92);
     -fx-padding: 16 30;
-    -fx-background-radius: 0 0 16 16;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 12, 0, 0, 3);
+    -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.03), 10, 0, 0, 2);
+    -fx-border-color: rgba(81,102,49,0.05);
+    -fx-border-width: 0 0 1 0;
 }
 
 .admin-page-title {
+    -fx-font-family: "Space Grotesk", "Inter", "Segoe UI", sans-serif;
     -fx-font-size: 22px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #2D2D2D;
-    -fx-letter-spacing: 0.5px;
+    -fx-font-weight: 700;
+    -fx-text-fill: #27302A;
 }
 
 /* ===== STAT CARDS ===== */
-.admin-stat-row {
-    -fx-spacing: 18;
-    -fx-padding: 10 0 20 0;
-}
-
 .admin-stat-card {
-    -fx-background-color: linear-gradient(to bottom right, #FFFFFF, #FFF8F4);
-    -fx-background-radius: 18;
-    -fx-border-radius: 18;
+    -fx-background-color: #FBFCF8;
+    -fx-background-radius: 20;
+    -fx-border-radius: 20;
     -fx-padding: 24 22;
     -fx-pref-width: 220;
-    -fx-border-color: rgba(0,0,0,0.04);
+    -fx-border-color: rgba(81,102,49,0.05);
     -fx-border-width: 1;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 14, 0, 0, 4);
+    -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.04), 18, 0, 0, 5);
     -fx-cursor: hand;
 }
 
 .admin-stat-card:hover {
-    -fx-translate-y: -2;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.12), 18, 0, 0, 6);
+    -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.1), 24, 0, 0, 7);
 }
 
 .admin-stat-icon {
-    -fx-background-color: #E1F0C4;
+    -fx-background-color: #E8F5D8;
     -fx-background-radius: 12;
     -fx-padding: 12;
     -fx-font-size: 18px;
@@ -52,71 +49,71 @@
 }
 
 .admin-stat-num {
-    -fx-font-size: 32px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #2D2D2D;
+    -fx-font-family: "Space Grotesk", "Inter", "Segoe UI", sans-serif;
+    -fx-font-size: 30px;
+    -fx-font-weight: 700;
+    -fx-text-fill: #27302A;
 }
 
 .admin-stat-label {
-    -fx-font-size: 13px;
+    -fx-font-size: 12px;
     -fx-font-weight: 500;
-    -fx-text-fill: #8A8A8A;
+    -fx-text-fill: #8A958C;
 }
 
 /* ===== TABLE CARD ===== */
 .admin-table-card {
-    -fx-background-color: #FFFFFF;
-    -fx-background-radius: 18;
+    -fx-background-color: #FBFCF8;
+    -fx-background-radius: 20;
     -fx-padding: 24;
-    -fx-border-radius: 18;
-    -fx-border-color: rgba(0,0,0,0.04);
+    -fx-border-radius: 20;
+    -fx-border-color: rgba(81,102,49,0.05);
     -fx-border-width: 1;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 14, 0, 0, 4);
+    -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.04), 18, 0, 0, 5);
 }
 
 .admin-table-header {
-    -fx-font-size: 18px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #2D2D2D;
-    -fx-padding: 0 0 18 0;
+    -fx-font-family: "Space Grotesk", "Inter", "Segoe UI", sans-serif;
+    -fx-font-size: 17px;
+    -fx-font-weight: 700;
+    -fx-text-fill: #27302A;
+    -fx-padding: 0 0 14 0;
 }
 
 /* ===== BUTTONS ===== */
 .admin-action-btn {
-    -fx-background-color: #E1F0C4;
-    -fx-text-fill: #2D2D2D;
-    -fx-background-radius: 8;
+    -fx-background-color: linear-gradient(to bottom, #D4E8C2, #C2DDA8);
+    -fx-text-fill: #2D3B2E;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
     -fx-padding: 7 16;
     -fx-font-size: 12px;
-    -fx-font-weight: bold;
+    -fx-font-weight: 600;
     -fx-cursor: hand;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.06), 6, 0, 0, 2);
+    -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.06), 6, 0, 0, 2);
 }
 
 .admin-action-btn:hover {
-    -fx-background-color: #D2E8A8;
-    -fx-scale-x: 1.03;
-    -fx-scale-y: 1.03;
+    -fx-background-color: linear-gradient(to bottom, #C8E0B2, #B5D498);
+    -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.12), 10, 0, 0, 3);
 }
 
 .admin-delete-btn {
-    -fx-background-color: #FF8B8B;
-    -fx-text-fill: #FFFFFF;
-    -fx-background-radius: 8;
+    -fx-background-color: #FFF0F0;
+    -fx-text-fill: #9E3B3B;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
     -fx-padding: 7 16;
     -fx-font-size: 12px;
-    -fx-font-weight: bold;
+    -fx-font-weight: 600;
     -fx-cursor: hand;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.06), 6, 0, 0, 2);
 }
 
 .admin-delete-btn:hover {
-    -fx-background-color: #FF6F6F;
-    -fx-scale-x: 1.03;
-    -fx-scale-y: 1.03;
+    -fx-background-color: #FFE5E5;
 }
 
-/* ===== TABLEVIEW BEAUTIFY ===== */
+/* ===== TABLEVIEW ===== */
 .table-view {
     -fx-background-color: transparent;
     -fx-border-color: transparent;
@@ -124,8 +121,10 @@
 }
 
 .table-view .column-header-background {
-    -fx-background-color: #FFF3EC;
-    -fx-background-radius: 12 12 0 0;
+    -fx-background-color: #F4F8F1;
+    -fx-background-radius: 14 14 0 0;
+    -fx-border-color: rgba(81,102,49,0.05);
+    -fx-border-width: 0 0 1 0;
 }
 
 .table-view .column-header {
@@ -134,22 +133,23 @@
 }
 
 .table-view .label {
-    -fx-text-fill: #555555;
-    -fx-font-weight: bold;
+    -fx-text-fill: #3F4E44;
+    -fx-font-weight: 600;
+    -fx-font-size: 12px;
 }
 
 .table-row-cell {
-    -fx-background-color: #FFFFFF;
-    -fx-border-color: transparent transparent #F3F3F3 transparent;
+    -fx-background-color: #FBFCF8;
+    -fx-border-color: transparent transparent rgba(81,102,49,0.04) transparent;
     -fx-padding: 4;
 }
 
 .table-row-cell:hover {
-    -fx-background-color: #FFF8F4;
+    -fx-background-color: #EFF6E6;
 }
 
 .table-row-cell:selected {
-    -fx-background-color: #FFEAD9;
+    -fx-background-color: #E8F5D8;
 }
 
 /* ===== SCROLLBAR ===== */
@@ -159,6 +159,10 @@
 }
 
 .scroll-bar .thumb {
-    -fx-background-color: #D8D8D8;
-    -fx-background-radius: 10;
+    -fx-background-color: rgba(138,168,118,0.3);
+    -fx-background-radius: 3;
+}
+
+.scroll-bar .thumb:hover {
+    -fx-background-color: rgba(138,168,118,0.55);
 }

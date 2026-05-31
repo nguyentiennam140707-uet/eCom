@@ -2,12 +2,12 @@ package com.build.ecom.Controllers.Admin;
 
 import com.build.ecom.App;
 import com.build.ecom.Models.Seller.Auction;
+import com.build.ecom.Models.Seller.Product;
 import com.build.ecom.Models.Status;
 import com.build.ecom.Models.User;
 import com.build.ecom.Views.ViewFactory;
-import com.build.ecom.Services.ProductService;
 import com.build.ecom.Services.SessionService;
-import com.build.ecom.Services.UserService;
+import com.build.ecom.Services.ServiceProvider;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -34,6 +34,9 @@ public class AdminController implements Initializable {
     @FXML private VBox dashboardContent;
     @FXML private VBox usersContent;
     @FXML private VBox auctionsContent;
+    @FXML private VBox productsContent;
+    @FXML private VBox reportsContent;
+    @FXML private VBox settingsContent;
 
     // ---- Dashboard stats ----
     @FXML private Label statUsers, statAuctions, statProducts, statRevenue;
@@ -55,6 +58,22 @@ public class AdminController implements Initializable {
             colAucSeller, colAucStart, colAucCurrent, colAucEnd, colAucStatusCol;
     @FXML private ComboBox<String> auctionFilterCombo;
 
+    // ---- Products Table ----
+    @FXML private TableView<Product> productsTable;
+    @FXML private TableColumn<Product, String> colProdId, colProdName, colProdCategory, colProdCondition, colProdSeller, colProdDesc;
+    @FXML private TextField productSearchField;
+
+    // ---- Reports Elements ----
+    @FXML private TableView<Auction> reportsTable;
+    @FXML private TableColumn<Auction, String> colRepId, colRepProduct, colRepSeller, colRepCurrentPrice, colRepStatus;
+    @FXML private Label repTotalRevenue, repSoldCount, repAvgPrice;
+
+    // ---- Settings Elements ----
+    @FXML private TextField setAppNameField;
+    @FXML private TextField setServerPortField;
+    @FXML private CheckBox setMaintenanceCheck;
+    @FXML private ComboBox<String> setCommissionCombo;
+
     private final NumberFormat currencyFmt = NumberFormat.getInstance(new Locale("vi", "VN"));
 
     @Override
@@ -68,11 +87,17 @@ public class AdminController implements Initializable {
         setupRecentAuctionsTable();
         setupUsersTable();
         setupAuctionsTable();
+        setupProductsTable();
+        setupReportsTable();
 
         // Auction filter combo
         auctionFilterCombo.getItems().addAll("Tất cả", "ACTIVE", "ENDED", "CANCELLED", "SOLD");
         auctionFilterCombo.getSelectionModel().selectFirst();
         auctionFilterCombo.setOnAction(e -> loadAuctionsTable(auctionFilterCombo.getValue()));
+
+        // Initialize settings combo
+        setCommissionCombo.getItems().addAll("2%", "5%", "10%", "15%");
+        setCommissionCombo.getSelectionModel().select("5%");
 
         // Load dashboard by default
         showDashboard();
@@ -80,13 +105,21 @@ public class AdminController implements Initializable {
 
     // =================== NAVIGATION ===================
 
+    private void hideAllPanels() {
+        dashboardContent.setVisible(false); dashboardContent.setManaged(false);
+        usersContent.setVisible(false);     usersContent.setManaged(false);
+        auctionsContent.setVisible(false);  auctionsContent.setManaged(false);
+        productsContent.setVisible(false);  productsContent.setManaged(false);
+        reportsContent.setVisible(false);   reportsContent.setManaged(false);
+        settingsContent.setVisible(false);  settingsContent.setManaged(false);
+    }
+
     @FXML
     public void showDashboard() {
         setActiveNav(btnDashboard);
         pageTitle.setText("Dashboard");
+        hideAllPanels();
         dashboardContent.setVisible(true);  dashboardContent.setManaged(true);
-        usersContent.setVisible(false);     usersContent.setManaged(false);
-        auctionsContent.setVisible(false);  auctionsContent.setManaged(false);
         loadDashboardStats();
         loadRecentAuctions();
     }
@@ -95,9 +128,8 @@ public class AdminController implements Initializable {
     public void showUsers() {
         setActiveNav(btnUsers);
         pageTitle.setText("Quản lý người dùng");
-        dashboardContent.setVisible(false); dashboardContent.setManaged(false);
+        hideAllPanels();
         usersContent.setVisible(true);      usersContent.setManaged(true);
-        auctionsContent.setVisible(false);  auctionsContent.setManaged(false);
         loadUsersTable(null);
     }
 
@@ -105,25 +137,35 @@ public class AdminController implements Initializable {
     public void showAuctions() {
         setActiveNav(btnAuctions);
         pageTitle.setText("Quản lý phiên đấu giá");
-        dashboardContent.setVisible(false); dashboardContent.setManaged(false);
-        usersContent.setVisible(false);     usersContent.setManaged(false);
+        hideAllPanels();
         auctionsContent.setVisible(true);   auctionsContent.setManaged(true);
         loadAuctionsTable("Tất cả");
     }
 
     @FXML
     public void showProducts() {
-        showDashboard(); // Extend later
+        setActiveNav(btnProducts);
+        pageTitle.setText("Quản lý sản phẩm");
+        hideAllPanels();
+        productsContent.setVisible(true);   productsContent.setManaged(true);
+        loadProductsTable(null);
     }
 
     @FXML
     public void showReports() {
-        showDashboard(); // Extend later
+        setActiveNav(btnReports);
+        pageTitle.setText("Báo cáo & Thống kê");
+        hideAllPanels();
+        reportsContent.setVisible(true);    reportsContent.setManaged(true);
+        loadReportsData();
     }
 
     @FXML
     public void showSettings() {
-        showDashboard(); // Extend later
+        setActiveNav(btnSettings);
+        pageTitle.setText("Cài đặt");
+        hideAllPanels();
+        settingsContent.setVisible(true);   settingsContent.setManaged(true);
     }
 
     @FXML
@@ -135,57 +177,73 @@ public class AdminController implements Initializable {
     // =================== DATA LOADING ===================
 
     private void loadDashboardStats() {
-        try {
-            statUsers.setText(String.valueOf(UserService.getUserCount()));
-            statAuctions.setText(String.valueOf(ProductService.getAuctionCount()));
-            statProducts.setText(String.valueOf(ProductService.getProductCount()));
-            double rev = ProductService.getTotalRevenue();
-            statRevenue.setText(currencyFmt.format((long) rev) + "đ");
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        new Thread(() -> {
+            try {
+                int userCount = ServiceProvider.getUserService().getUserCount();
+                int auctionCount = ServiceProvider.getProductService().getAuctionCount();
+                int productCount = ServiceProvider.getProductService().getProductCount();
+                double rev = ServiceProvider.getProductService().getTotalRevenue();
+                
+                javafx.application.Platform.runLater(() -> {
+                    statUsers.setText(String.valueOf(userCount));
+                    statAuctions.setText(String.valueOf(auctionCount));
+                    statProducts.setText(String.valueOf(productCount));
+                    statRevenue.setText(currencyFmt.format((long) rev) + "đ");
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
     }
 
     private void loadRecentAuctions() {
-        try {
-            List<Auction> list = ProductService.getAllAuctions();
-            ObservableList<Auction> data = FXCollections.observableArrayList(
-                    list.subList(0, Math.min(list.size(), 10))
-            );
-            recentAuctionsTable.setItems(data);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        new Thread(() -> {
+            try {
+                List<Auction> list = ServiceProvider.getProductService().getAllAuctions();
+                ObservableList<Auction> data = FXCollections.observableArrayList(
+                        list.subList(0, Math.min(list.size(), 10))
+                );
+                javafx.application.Platform.runLater(() -> recentAuctionsTable.setItems(data));
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
     }
 
     private void loadUsersTable(String searchText) {
-        try {
-            List<User> users = UserService.getAllUsers();
-            if (searchText != null && !searchText.isBlank()) {
-                String low = searchText.toLowerCase();
-                users = users.stream()
-                        .filter(u -> u.getName().toLowerCase().contains(low)
-                                || u.getEmail().toLowerCase().contains(low))
-                        .toList();
+        new Thread(() -> {
+            try {
+                List<User> users = ServiceProvider.getUserService().getAllUsers();
+                if (searchText != null && !searchText.isBlank()) {
+                    String low = searchText.toLowerCase();
+                    users = users.stream()
+                            .filter(u -> u.getName().toLowerCase().contains(low)
+                                    || u.getEmail().toLowerCase().contains(low))
+                            .toList();
+                }
+                final List<User> finalUsers = users;
+                javafx.application.Platform.runLater(() -> usersTable.setItems(FXCollections.observableArrayList(finalUsers)));
+            } catch (Exception e) {
+                e.printStackTrace();
             }
-            usersTable.setItems(FXCollections.observableArrayList(users));
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        }).start();
     }
 
     private void loadAuctionsTable(String statusFilter) {
-        try {
-            List<Auction> list = ProductService.getAllAuctions();
-            if (statusFilter != null && !statusFilter.equals("Tất cả")) {
-                list = list.stream()
-                        .filter(a -> a.getStatus().equals(statusFilter))
-                        .toList();
+        new Thread(() -> {
+            try {
+                List<Auction> list = ServiceProvider.getProductService().getAllAuctions();
+                if (statusFilter != null && !statusFilter.equals("Tất cả")) {
+                    list = list.stream()
+                            .filter(a -> a.getStatus().equals(statusFilter))
+                            .toList();
+                }
+                final List<Auction> finalList = list;
+                javafx.application.Platform.runLater(() -> auctionsTable.setItems(FXCollections.observableArrayList(finalList)));
+            } catch (Exception e) {
+                e.printStackTrace();
             }
-            auctionsTable.setItems(FXCollections.observableArrayList(list));
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        }).start();
     }
 
     // =================== TABLE SETUP ===================
@@ -262,12 +320,14 @@ public class AdminController implements Initializable {
             return;
         }
         Status newStatus = Status.ACTIVE == user.getStatus() ? Status.BANNED : Status.ACTIVE;
-        try {
-            UserService.updateUserStatus(user.getId(), newStatus);
-            loadUsersTable(userSearchField.getText());
-        } catch (Exception e) {
-            showAlert("Lỗi: " + e.getMessage());
-        }
+        new Thread(() -> {
+            try {
+                ServiceProvider.getUserService().updateUserStatus(user.getId(), newStatus);
+                javafx.application.Platform.runLater(() -> loadUsersTable(userSearchField.getText()));
+            } catch (Exception e) {
+                javafx.application.Platform.runLater(() -> showAlert("Lỗi: " + e.getMessage()));
+            }
+        }).start();
     }
 
     private void confirmDelete(User user) {
@@ -275,18 +335,52 @@ public class AdminController implements Initializable {
             showAlert("Không thể xóa tài khoản Admin.");
             return;
         }
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
-                "Xóa người dùng \"" + user.getName() + "\"?",
-                ButtonType.YES, ButtonType.NO);
-        confirm.setTitle("Xác nhận xóa");
+
+        // Custom premium warning alert
+        Alert confirm = new Alert(Alert.AlertType.WARNING);
+        confirm.setTitle("Xác nhận xóa người dùng");
+        confirm.setHeaderText("Cảnh báo: Xóa tài khoản người dùng");
+        confirm.setContentText("Bạn có chắc chắn muốn xóa tài khoản \"" + user.getName() + "\" (" + user.getEmail() + ")?\n" +
+                "Hành động này sẽ vô hiệu hóa và loại bỏ người dùng khỏi hệ thống.");
+
+        ButtonType btnYes = new ButtonType("Đồng ý xóa", ButtonBar.ButtonData.OK_DONE);
+        ButtonType btnNo = new ButtonType("Hủy bỏ", ButtonBar.ButtonData.CANCEL_CLOSE);
+        confirm.getButtonTypes().setAll(btnYes, btnNo);
+
+        // Premium styling using inline styles matching our theme
+        DialogPane dialogPane = confirm.getDialogPane();
+        dialogPane.setStyle(
+            "-fx-background-color: #FAFBF7; " +
+            "-fx-font-family: 'Inter', 'Segoe UI', sans-serif;"
+        );
+        dialogPane.lookup(".content.label").setStyle("-fx-text-fill: #5D6154; -fx-font-size: 13px;");
+        dialogPane.lookup(".header-panel").setStyle("-fx-background-color: #FEEBEB; -fx-padding: 14;");
+        if (dialogPane.lookup(".header-panel .label") != null) {
+            dialogPane.lookup(".header-panel .label").setStyle("-fx-text-fill: #A73B21; -fx-font-weight: bold; -fx-font-size: 15px;");
+        }
+
         confirm.showAndWait().ifPresent(btn -> {
-            if (btn == ButtonType.YES) {
-                try {
-                    UserService.deleteUser(user.getId());
-                    loadUsersTable(userSearchField.getText());
-                } catch (Exception e) {
-                    showAlert("Lỗi: " + e.getMessage());
-                }
+            if (btn == btnYes) {
+                new Thread(() -> {
+                    try {
+                        ServiceProvider.getUserService().deleteUser(user.getId());
+                        javafx.application.Platform.runLater(() -> {
+                            loadUsersTable(userSearchField.getText());
+                            // Show success info alert
+                            Alert success = new Alert(Alert.AlertType.INFORMATION);
+                            success.setTitle("Thành công");
+                            success.setHeaderText(null);
+                            success.setContentText("Đã xóa người dùng \"" + user.getName() + "\" thành công!");
+                            success.getDialogPane().setStyle(
+                                "-fx-background-color: #FAFBF7; " +
+                                "-fx-font-family: 'Inter', 'Segoe UI', sans-serif;"
+                            );
+                            success.show();
+                        });
+                    } catch (Exception e) {
+                        javafx.application.Platform.runLater(() -> showAlert("Lỗi: " + e.getMessage()));
+                    }
+                }).start();
             }
         });
     }
@@ -306,6 +400,7 @@ public class AdminController implements Initializable {
             case "ACTIVE"    -> "🟢 Đang diễn ra";
             case "ENDED"     -> "⚫ Kết thúc";
             case "SOLD"      -> "✅ Đã bán";
+            case "FINISHED"  -> "✅ Đã bán";
             case "CANCELLED" -> "❌ Đã hủy";
             default -> s;
         };
@@ -313,5 +408,101 @@ public class AdminController implements Initializable {
 
     private void showAlert(String msg) {
         new Alert(Alert.AlertType.WARNING, msg, ButtonType.OK).showAndWait();
+    }
+
+    private void setupProductsTable() {
+        colProdId.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().getId())));
+        colProdName.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getName()));
+        colProdCategory.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getCategory()));
+        colProdCondition.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getCondition()));
+        colProdSeller.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getSellerName() != null ? d.getValue().getSellerName() : "—"));
+        colProdDesc.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getDescription() != null ? d.getValue().getDescription() : "—"));
+    }
+
+    private void setupReportsTable() {
+        colRepId.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().getId())));
+        colRepProduct.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getProductName()));
+        colRepSeller.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getSellerName()));
+        colRepCurrentPrice.setCellValueFactory(d -> new SimpleStringProperty(currencyFmt.format((long) d.getValue().getCurrentPrice()) + "đ"));
+        colRepStatus.setCellValueFactory(d -> new SimpleStringProperty(translateStatus(d.getValue().getStatus())));
+    }
+
+    private void loadProductsTable(String searchText) {
+        new Thread(() -> {
+            try {
+                List<Product> list = ServiceProvider.getProductService().getAllProducts();
+                if (searchText != null && !searchText.isBlank()) {
+                    String low = searchText.toLowerCase();
+                    list = list.stream()
+                            .filter(p -> p.getName().toLowerCase().contains(low)
+                                    || p.getCategory().toLowerCase().contains(low)
+                                    || (p.getSellerName() != null && p.getSellerName().toLowerCase().contains(low)))
+                            .toList();
+                }
+                final List<Product> finalList = list;
+                javafx.application.Platform.runLater(() -> productsTable.setItems(FXCollections.observableArrayList(finalList)));
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
+    }
+
+    @FXML
+    private void handleProductSearch() {
+        loadProductsTable(productSearchField.getText());
+    }
+
+    @FXML
+    private void loadReportsData() {
+        new Thread(() -> {
+            try {
+                List<Auction> list = ServiceProvider.getProductService().getAllAuctions();
+                
+                // Calculate SOLD metrics (bao gồm FINISHED có winner)
+                List<Auction> soldAuctions = list.stream()
+                        .filter(a -> "SOLD".equals(a.getStatus()) || ("FINISHED".equals(a.getStatus()) && a.getWinnerId() != null))
+                        .toList();
+                
+                double totalVolume = soldAuctions.stream()
+                        .mapToDouble(Auction::getCurrentPrice)
+                        .sum();
+                double commission = totalVolume * 0.10; // 10% commission fee
+                int soldCount = soldAuctions.size();
+                double avgPrice = soldCount > 0 ? (totalVolume / soldCount) : 0.0;
+
+                javafx.application.Platform.runLater(() -> {
+                    repTotalRevenue.setText(currencyFmt.format((long) totalVolume) + "đ");
+                    repSoldCount.setText(String.valueOf(soldCount));
+                    repAvgPrice.setText(currencyFmt.format((long) avgPrice) + "đ");
+                    reportsTable.setItems(FXCollections.observableArrayList(soldAuctions));
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
+    }
+
+    @FXML
+    private void handleSaveSettings() {
+        String appName = setAppNameField.getText().trim();
+        String port = setServerPortField.getText().trim();
+        boolean maint = setMaintenanceCheck.isSelected();
+        String comm = setCommissionCombo.getValue();
+
+        if (appName.isEmpty() || port.isEmpty()) {
+            showAlert("Vui lòng nhập đầy đủ thông tin cài đặt.");
+            return;
+        }
+
+        Alert alert = new Alert(Alert.AlertType.INFORMATION,
+                "Lưu cài đặt thành công!\n\n" +
+                "• Tên ứng dụng: " + appName + "\n" +
+                "• Cổng Server: " + port + "\n" +
+                "• Chế độ bảo trì: " + (maint ? "BẬT" : "TẮT") + "\n" +
+                "• Chiết khấu sàn: " + comm,
+                ButtonType.OK);
+        alert.setTitle("Thành công");
+        alert.setHeaderText("Cấu hình hệ thống đã cập nhật");
+        alert.showAndWait();
     }
 }

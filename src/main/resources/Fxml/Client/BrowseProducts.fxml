@@ -16,7 +16,7 @@
       fx:controller="com.build.ecom.Controllers.Client.Components.BrowseProduct"
       styleClass="content-area"
       spacing="16"
-      style="-fx-background-color: #FFE2D1; -fx-padding: 24;">
+      style="-fx-background-color: #FAFBF7; -fx-padding: 24;">
 
     <!-- ── Tiêu đề trang ── -->
     <HBox alignment="CENTER_LEFT" spacing="12">
@@ -34,8 +34,9 @@
 
     <!-- ── Bộ lọc ── -->
     <HBox spacing="12" alignment="CENTER_LEFT"
-          style="-fx-background-color: #FFFFFF; -fx-background-radius: 10;
-                 -fx-padding: 12 16; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.06), 8, 0, 0, 2);">
+          style="-fx-background-color: #FFFFFF; -fx-background-radius: 20;
+                 -fx-padding: 12 16; -fx-border-color: rgba(81,102,49,0.08); -fx-border-width: 1; -fx-border-radius: 20;
+                 -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.04), 10, 0, 0, 3);">
 
         <!-- Search -->
         <TextField fx:id="searchField"

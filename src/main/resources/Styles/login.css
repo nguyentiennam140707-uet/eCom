@@ -1,95 +1,110 @@
-/* ===== ROOT ===== */
+/* ===========================================================================
+   ECOM Auction — Login Styles (Soft Yellow-Green Premium Theme)
+   Organic, calming, elegant — soft matcha/celadon palette
+   =========================================================================== */
+
 .root {
-    -fx-font-family: "Segoe UI", "Roboto", sans-serif;
-    -fx-background-color: linear-gradient(to bottom, #e8f5e9, #ffffff);
+    -fx-font-family: "Inter", "Segoe UI", sans-serif;
+    -fx-background-color: #FDFDF9;
 }
 
-/* ===== TEXT ===== */
-.label {
-    -fx-text-fill: #2e7d32;
-    -fx-font-size: 14px;
+/* Split-screen panels */
+.login-split-container {
+    -fx-background-color: #FDFDF9;
 }
 
-.title {
-    -fx-font-size: 22px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #1b5e20;
+.login-left-panel {
+    -fx-background-color: linear-gradient(to bottom right, #EDF5E3, #FDFDF9);
+    -fx-padding: 72;
+    -fx-spacing: 28;
 }
 
-/* ===== BUTTON ===== */
-.button {
-    -fx-background-color: linear-gradient(to right, #66bb6a, #43a047);
-    -fx-text-fill: white;
-    -fx-background-radius: 8;
-    -fx-padding: 8 16;
-    -fx-font-weight: bold;
+.login-right-panel {
+    -fx-background-color: #F0F5E8;
+    -fx-background-image: url("../Images/login-background.png");
+    -fx-background-repeat: no-repeat;
+    -fx-background-position: center;
+    -fx-background-size: cover;
+    -fx-padding: 48;
 }
 
-.button:hover {
-    -fx-background-color: linear-gradient(to right, #81c784, #4caf50);
+/* Left panel text and details */
+.login-title-large {
+    -fx-font-family: "Space Grotesk", "Inter", "Segoe UI", sans-serif;
+    -fx-font-size: 40px;
+    -fx-font-weight: 900;
+    -fx-text-fill: #27302A;
+    -fx-line-spacing: 6;
 }
 
-.button:pressed {
-    -fx-background-color: #388e3c;
-}
-
-/* ===== TEXTFIELD ===== */
-.text-field {
-    -fx-background-radius: 8;
-    -fx-border-radius: 8;
-    -fx-border-color: #a5d6a7;
-    -fx-padding: 6 10;
-}
-
-.text-field:focused {
-    -fx-border-color: #43a047;
-    -fx-effect: dropshadow(gaussian, rgba(67,160,71,0.3), 5, 0, 0, 0);
-}
-
-/* ===== CARD (BOX CHỨA ITEM) ===== */
-.card {
-    -fx-background-color: white;
-    -fx-background-radius: 12;
-    -fx-padding: 15;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.1), 10, 0, 0, 4);
-}
-
-/* ===== LIST / TABLE ===== */
-.table-view {
-    -fx-background-color: transparent;
-    -fx-border-color: #c8e6c9;
-}
-
-.table-row-cell:selected {
-    -fx-background-color: #c8e6c9;
-}
-
-/* ===== PRICE TEXT ===== */
-.price {
-    -fx-text-fill: #2e7d32;
+.login-desc-large {
     -fx-font-size: 16px;
-    -fx-font-weight: bold;
+    -fx-text-fill: #5C6B5E;
+    -fx-line-spacing: 5;
 }
 
-/* ===== BID BUTTON ===== */
-.bid-button {
-    -fx-background-color: #ffb300;
-    -fx-text-fill: white;
-    -fx-background-radius: 6;
+.illustration-badge {
+    -fx-background-color: rgba(251, 252, 248, 0.7);
+    -fx-background-radius: 16;
+    -fx-padding: 10 20;
+    -fx-border-color: rgba(138, 168, 118, 0.12);
+    -fx-border-width: 1;
+    -fx-border-radius: 16;
 }
 
-.bid-button:hover {
-    -fx-background-color: #ffa000;
+.illustration-badge-text {
+    -fx-font-size: 13px;
+    -fx-font-weight: 600;
+    -fx-text-fill: #3F4E44;
 }
 
-/* ===== HEADER ===== */
-.header {
-    -fx-background-color: linear-gradient(to right, #2e7d32, #66bb6a);
-    -fx-padding: 10;
+/* Glassmorphism Login Card */
+.glass-login-card {
+    -fx-background-color: rgba(251, 252, 248, 0.88);
+    -fx-background-radius: 24;
+    -fx-border-radius: 24;
+    -fx-border-color: rgba(255, 255, 255, 0.55);
+    -fx-border-width: 1.5;
+    -fx-padding: 48 44 48 44;
+    -fx-effect: dropshadow(gaussian, rgba(81, 102, 49, 0.06), 28, 0, 0, 10);
+    -fx-pref-width: 420;
+    -fx-max-width: 420;
 }
 
-/* ===== ICON (Ikonli) ===== */
-.icon {
-    -fx-icon-color: #2e7d32;
-    -fx-icon-size: 24;
+.login-form-title {
+    -fx-font-size: 24px;
+    -fx-font-weight: 700;
+    -fx-text-fill: #27302A;
+}
+
+.login-form-subtitle {
+    -fx-font-size: 13px;
+    -fx-text-fill: #8A958C;
+}
+
+/* Tab selector */
+.tab-box {
+    -fx-background-color: #F4F8F1;
+    -fx-background-radius: 16;
+    -fx-padding: 4;
+    -fx-border-color: #E0E8DE;
+    -fx-border-width: 1;
+    -fx-border-radius: 16;
+}
+
+.tab-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: #5C6B5E;
+    -fx-font-size: 13px;
+    -fx-font-weight: 500;
+    -fx-padding: 9 22 9 22;
+    -fx-background-radius: 12;
+    -fx-cursor: hand;
+}
+
+.tab-btn-active {
+    -fx-background-color: #FBFCF8;
+    -fx-text-fill: #27302A;
+    -fx-font-weight: 600;
+    -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.06), 6, 0, 0, 1);
 }

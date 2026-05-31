@@ -2,61 +2,111 @@
 
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.image.*?>
+<?import javafx.geometry.Insets?>
 
-<StackPane styleClass="login-root" stylesheets="@../Styles/style.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.build.ecom.Controllers.LoginController">
+<HBox styleClass="login-split-container" stylesheets="@../Styles/style.css, @../Styles/login.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.build.ecom.Controllers.LoginController" prefHeight="760.0" prefWidth="1100.0">
 
-   <VBox alignment="CENTER" StackPane.alignment="CENTER">
-      <!-- Login Card -->
-      <VBox alignment="TOP_CENTER" spacing="20" styleClass="login-card">
-
-         <!-- Logo -->
-         <VBox alignment="CENTER" spacing="6">
-            <Label styleClass="login-logo" text="🏷 eCom" />
-            <Label styleClass="login-subtitle" text="Chợ đấu giá trực tuyến" />
-         </VBox>
-
-         <!-- Tab switcher: Login / Register -->
-         <HBox alignment="CENTER" spacing="0" styleClass="tab-selector-box">
-            <Button fx:id="btnTabLogin" onAction="#switchToLogin" prefWidth="150" styleClass="tab-selector-btn, tab-selector-btn-active" text="Đăng nhập" />
-            <Button fx:id="btnTabRegister" onAction="#switchToRegister" prefWidth="150" styleClass="tab-selector-btn" text="Đăng ký" />
+   <!-- LEFT PANEL: Illustration / Content -->
+   <VBox alignment="CENTER_LEFT" prefWidth="500.0" styleClass="login-left-panel" HBox.hgrow="ALWAYS" spacing="32">
+      <padding>
+         <Insets left="64.0" right="64.0" />
+      </padding>
+      <VBox spacing="16">
+         <!-- Brand Label -->
+         <Label style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #516631; -fx-background-color: rgba(225, 240, 196, 0.5); -fx-background-radius: 12; -fx-padding: 6 14;" text="✨ Cổng giao dịch thế hệ mới" />
+         
+         <Label styleClass="login-title-large" text="Khám phá các&#10;phiên đấu giá&#10;hấp dẫn nhất" wrapText="true" />
+         <Label styleClass="login-desc-large" text="Đấu giá thời gian thực, tương tác mượt mà và tìm kiếm các mặt hàng độc lạ chỉ có tại eCom." wrapText="true" />
+      </VBox>
+      
+      <!-- Feature badges -->
+      <VBox spacing="12">
+         <HBox spacing="10" alignment="CENTER_LEFT" styleClass="illustration-badge">
+            <Label text="⚡" style="-fx-font-size: 18px;" />
+            <Label styleClass="illustration-badge-text" text="Hệ thống đấu giá thời gian thực" />
          </HBox>
-
-         <!-- Login Form -->
-         <VBox fx:id="loginForm" spacing="14">
-            <Label styleClass="section-label" text="Email" />
-            <TextField fx:id="loginEmail" maxWidth="320" promptText="Nhập email của bạn" />
-
-            <Label styleClass="section-label" text="Mật khẩu" />
-            <PasswordField fx:id="loginPassword" maxWidth="320" promptText="Nhập mật khẩu" />
-
-            <!-- Role selector -->
-            <Label styleClass="section-label" text="Vai trò" />
-            <ComboBox fx:id="roleCombo" maxWidth="320" promptText="Chọn vai trò" />
-
-            <Label fx:id="loginError" style="-fx-text-fill: #D32F2F;" styleClass="muted-label" text="" />
-
-            <Button maxWidth="Infinity" onAction="#handleLogin" prefHeight="44" styleClass="btn-primary" text="Đăng nhập" />
-         </VBox>
-
-         <!-- Register Form (hidden by default) -->
-         <VBox fx:id="registerForm" managed="false" spacing="14" visible="false">
-            <Label styleClass="section-label" text="Họ và tên" />
-            <TextField fx:id="regName" maxWidth="320" promptText="Nguyễn Văn A" />
-
-            <Label styleClass="section-label" text="Email" />
-            <TextField fx:id="regEmail" maxWidth="320" promptText="example@email.com" />
-
-            <Label styleClass="section-label" text="Mật khẩu" />
-            <PasswordField fx:id="regPassword" maxWidth="320" promptText="Ít nhất 6 ký tự" />
-
-            <Label styleClass="section-label" text="Vai trò" />
-            <ComboBox fx:id="regRoleCombo" maxWidth="320" promptText="Chọn vai trò" />
-
-            <Label fx:id="regError" style="-fx-text-fill: #D32F2F;" styleClass="muted-label" text="" />
-
-            <Button maxWidth="Infinity" onAction="#handleRegister" prefHeight="44" styleClass="btn-primary" text="Tạo tài khoản" />
-         </VBox>
-
+         <HBox spacing="10" alignment="CENTER_LEFT" styleClass="illustration-badge">
+            <Label text="🛡" style="-fx-font-size: 18px;" />
+            <Label styleClass="illustration-badge-text" text="Giao dịch an toàn &amp; uy tín" />
+         </HBox>
       </VBox>
    </VBox>
-</StackPane>
+
+   <!-- RIGHT PANEL: Background Image + Login Card -->
+   <StackPane styleClass="login-right-panel" HBox.hgrow="ALWAYS">
+      <VBox alignment="CENTER" fillWidth="false">
+         <!-- Login Card -->
+         <VBox alignment="TOP_CENTER" spacing="24" styleClass="login-card">
+            
+            <!-- Logo & Greeting -->
+            <VBox alignment="CENTER" spacing="8">
+               <ImageView fitHeight="60" fitWidth="60" preserveRatio="true" smooth="true">
+                  <image><Image url="@../Images/ecom-logo-80.png" /></image>
+               </ImageView>
+               <Label styleClass="login-logo" style="-fx-font-family: 'Space Grotesk', 'Inter', 'Segoe UI', sans-serif;" text="eCom" />
+               <Label styleClass="login-subtitle" text="Chào mừng quay trở lại với eCom" />
+            </VBox>
+
+            <!-- Tab switcher: Login / Register -->
+            <HBox alignment="CENTER" spacing="0" styleClass="tab-selector-box">
+               <Button fx:id="btnTabLogin" onAction="#switchToLogin" prefWidth="140" styleClass="tab-selector-btn, tab-selector-btn-active" text="Đăng nhập" />
+               <Button fx:id="btnTabRegister" onAction="#switchToRegister" prefWidth="140" styleClass="tab-selector-btn" text="Đăng ký" />
+            </HBox>
+
+            <!-- Login Form -->
+            <VBox fx:id="loginForm" spacing="14" prefWidth="320">
+               <VBox spacing="6">
+                  <Label styleClass="section-label" text="Email" />
+                  <TextField fx:id="loginEmail" promptText="Nhập email của bạn" />
+               </VBox>
+
+               <VBox spacing="6">
+                  <Label styleClass="section-label" text="Mật khẩu" />
+                  <PasswordField fx:id="loginPassword" promptText="Nhập mật khẩu" />
+               </VBox>
+
+               <!-- Role selector -->
+               <VBox spacing="6">
+                  <Label styleClass="section-label" text="Vai trò" />
+                  <ComboBox fx:id="roleCombo" maxWidth="Infinity" promptText="Chọn vai trò" />
+               </VBox>
+
+               <Label fx:id="loginError" style="-fx-text-fill: #A73B21;" styleClass="muted-label" text="" wrapText="true" />
+
+               <Button maxWidth="Infinity" onAction="#handleLogin" prefHeight="44" styleClass="btn-primary" text="Đăng nhập" />
+            </VBox>
+
+            <!-- Register Form (hidden by default) -->
+            <ScrollPane fx:id="registerForm" managed="false" visible="false" prefWidth="320" maxHeight="300" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" style="-fx-background-color: transparent; -fx-background: transparent;">
+               <VBox spacing="14" prefWidth="300" style="-fx-background-color: transparent;">
+                  <VBox spacing="6">
+                     <Label styleClass="section-label" text="Họ và tên" />
+                     <TextField fx:id="regName" promptText="Nguyễn Văn A" />
+                  </VBox>
+
+                  <VBox spacing="6">
+                     <Label styleClass="section-label" text="Email" />
+                     <TextField fx:id="regEmail" promptText="example@email.com" />
+                  </VBox>
+
+                  <VBox spacing="6">
+                     <Label styleClass="section-label" text="Mật khẩu" />
+                     <PasswordField fx:id="regPassword" promptText="Ít nhất 8 ký tự" />
+                  </VBox>
+
+                  <VBox spacing="6">
+                     <Label styleClass="section-label" text="Vai trò" />
+                     <ComboBox fx:id="regRoleCombo" maxWidth="Infinity" promptText="Chọn vai trò" />
+                  </VBox>
+
+                  <Label fx:id="regError" style="-fx-text-fill: #A73B21;" styleClass="muted-label" text="" wrapText="true" />
+
+                  <Button maxWidth="Infinity" onAction="#handleRegister" prefHeight="44" styleClass="btn-primary" text="Tạo tài khoản" />
+               </VBox>
+            </ScrollPane>
+
+         </VBox>
+      </VBox>
+   </StackPane>
+</HBox>

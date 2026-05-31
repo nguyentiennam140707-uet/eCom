@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- ShopProductDetail — Premium soft-minimal E-commerce product detail -->
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.build.ecom.Controllers.Client.Components.ShopProductDetailController"
+      spacing="0"
+      style="-fx-background-color: transparent;">
+    
+    <ScrollPane fitToWidth="true" styleClass="scroll-pane" style="-fx-background-color: transparent; -fx-padding: 0;">
+        <VBox alignment="TOP_CENTER" spacing="24" style="-fx-padding: 24;">
+            <VBox spacing="16"
+                  style="-fx-background-color: #FFFFFF; -fx-padding: 24;
+                         -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.1), 24, 0, 0, 6);
+                         -fx-background-radius: 28; -fx-border-radius: 28; -fx-border-color: rgba(81,102,49,0.06); -fx-border-width: 1;"
+                  prefWidth="800" maxWidth="800">
+
+                <HBox spacing="32">
+                    <!-- ── Left: Image Gallery ── -->
+                    <VBox alignment="TOP_CENTER" spacing="16" prefWidth="320" minWidth="320" maxWidth="320">
+                        <!-- Main Image -->
+                        <VBox alignment="CENTER" prefHeight="320" prefWidth="320"
+                              style="-fx-background-color: #F8F9FA;
+                                     -fx-border-color: #E2E8F0;
+                                     -fx-border-width: 1;
+                                     -fx-border-radius: 16;
+                                     -fx-background-radius: 16;">
+                            <ImageView fx:id="mainImageView"
+                                       fitWidth="300"
+                                       fitHeight="300"
+                                       preserveRatio="true"
+                                       visible="false"
+                                       managed="false" />
+                            <Label fx:id="mainEmojiLabel"
+                                   text="📦"
+                                   style="-fx-font-size: 120px;" />
+                        </VBox>
+                        <!-- Thumbnails -->
+                        <HBox spacing="12" alignment="CENTER">
+                            <VBox alignment="CENTER" prefHeight="70" prefWidth="70"
+                                  style="-fx-background-color: #F8F9FA; -fx-border-color: #516631; -fx-border-width: 2; -fx-border-radius: 8; -fx-background-radius: 8; -fx-cursor: hand;">
+                                <Label text="📦" style="-fx-font-size: 32px;" />
+                            </VBox>
+                            <VBox alignment="CENTER" prefHeight="70" prefWidth="70"
+                                  style="-fx-background-color: #F8F9FA; -fx-border-color: #E2E8F0; -fx-border-width: 1; -fx-border-radius: 8; -fx-background-radius: 8; -fx-cursor: hand;">
+                                <Label text="📦" style="-fx-font-size: 32px;" />
+                            </VBox>
+                            <VBox alignment="CENTER" prefHeight="70" prefWidth="70"
+                                  style="-fx-background-color: #F8F9FA; -fx-border-color: #E2E8F0; -fx-border-width: 1; -fx-border-radius: 8; -fx-background-radius: 8; -fx-cursor: hand;">
+                                <Label text="📦" style="-fx-font-size: 32px;" />
+                            </VBox>
+                        </HBox>
+                    </VBox>
+
+                    <!-- ── Right: Product Information ── -->
+                    <VBox spacing="20" HBox.hgrow="ALWAYS">
+                        
+                        <!-- Header: Title & Badges -->
+                        <VBox spacing="8">
+                            <Label fx:id="productNameLabel"
+                                   text="Tên sản phẩm E-commerce cao cấp"
+                                   style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #2D2D2D;"
+                                   wrapText="true" />
+                            <HBox spacing="12" alignment="CENTER_LEFT">
+                                <Label text="● CÒN HÀNG"
+                                       styleClass="badge-active"
+                                       style="-fx-font-size: 11px; -fx-padding: 4 12 4 12;" />
+                                <Label text="⭐ 4.8 (120 đánh giá)"
+                                       style="-fx-font-size: 13px; -fx-text-fill: #8D6E1A;" />
+                                <Label text="| Đã bán: 1.5k"
+                                       style="-fx-font-size: 13px; -fx-text-fill: #888888;" />
+                            </HBox>
+                        </VBox>
+
+                        <!-- Price Section -->
+                        <VBox spacing="4" style="-fx-background-color: #FAFBF7; -fx-padding: 16; -fx-background-radius: 12;">
+                            <Label text="Giá gốc: 1.000.000 ₫" style="-fx-font-size: 14px; -fx-text-fill: #AAAAAA; -fx-strikethrough: true;" />
+                            <HBox alignment="CENTER_LEFT" spacing="12">
+                                <Label text="850.000 ₫"
+                                       style="-fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: #516631;" />
+                                <Label text="-15%"
+                                       styleClass="badge-danger"
+                                       style="-fx-font-size: 12px; -fx-padding: 4 8 4 8;" />
+                            </HBox>
+                        </VBox>
+
+                        <!-- Variant Selector -->
+                        <VBox spacing="8">
+                            <Label text="Lựa chọn Phiên bản:" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #303429;" />
+                            <HBox spacing="12">
+                                <Button text="Mặc định" styleClass="btn-outline" style="-fx-background-color: rgba(81,102,49,0.08); -fx-border-color: #516631; -fx-text-fill: #3E4F24;" />
+                                <Button text="Cao cấp" styleClass="btn-outline" />
+                            </HBox>
+                        </VBox>
+
+                        <!-- Quantity Selector -->
+                        <VBox spacing="8">
+                            <Label text="Số lượng:" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #303429;" />
+                            <HBox spacing="0" alignment="CENTER_LEFT">
+                                <Button text="-" style="-fx-background-color: #E1E4D4; -fx-background-radius: 8 0 0 8; -fx-font-weight: bold; -fx-pref-width: 40; -fx-pref-height: 36; -fx-cursor: hand;" onAction="#handleDecreaseQty" />
+                                <TextField fx:id="quantityField" text="1" alignment="CENTER" style="-fx-background-color: #FFFFFF; -fx-border-color: #E1E4D4; -fx-border-width: 1 0 1 0; -fx-pref-width: 60; -fx-pref-height: 36; -fx-background-radius: 0;" />
+                                <Button text="+" style="-fx-background-color: #E1E4D4; -fx-background-radius: 0 8 8 0; -fx-font-weight: bold; -fx-pref-width: 40; -fx-pref-height: 36; -fx-cursor: hand;" onAction="#handleIncreaseQty" />
+                            </HBox>
+                        </VBox>
+
+                        <Region VBox.vgrow="ALWAYS" />
+
+                        <!-- Action Buttons -->
+                        <HBox spacing="16">
+                            <Button text="🛒 Thêm vào giỏ"
+                                    onAction="#handleAddToCart"
+                                    styleClass="btn-outline"
+                                    style="-fx-font-size: 16px; -fx-padding: 12 24 12 24;"
+                                    HBox.hgrow="ALWAYS"
+                                    maxWidth="Infinity" />
+                            <Button text="⚡ Mua ngay"
+                                    onAction="#handleBuyNow"
+                                    styleClass="btn-primary"
+                                    style="-fx-font-size: 16px; -fx-padding: 12 24 12 24;"
+                                    HBox.hgrow="ALWAYS"
+                                    maxWidth="Infinity" />
+                        </HBox>
+                    </VBox>
+                </HBox>
+                
+                <Region style="-fx-background-color: #EEEEEE; -fx-pref-height: 1;" />
+                
+                <!-- ── Tabs: Description & Specs ── -->
+                <VBox spacing="16">
+                    <HBox spacing="24">
+                        <Label text="Mô tả sản phẩm" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #3E4F24; -fx-border-color: #3E4F24; -fx-border-width: 0 0 2 0; -fx-padding: 0 0 8 0; -fx-cursor: hand;" />
+                        <Label text="Thông số kỹ thuật" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #888888; -fx-padding: 0 0 8 0; -fx-cursor: hand;" />
+                        <Label text="Đánh giá (120)" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #888888; -fx-padding: 0 0 8 0; -fx-cursor: hand;" />
+                    </HBox>
+                    
+                    <Label text="Đây là mô tả chi tiết của sản phẩm. Sản phẩm được thiết kế với chất liệu cao cấp..."
+                           wrapText="true"
+                           style="-fx-font-size: 14px; -fx-text-fill: #5D6154; -fx-line-spacing: 1.5;" />
+                </VBox>
+
+            </VBox>
+        </VBox>
+    </ScrollPane>
+</VBox>

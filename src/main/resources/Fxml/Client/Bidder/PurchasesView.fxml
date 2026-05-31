@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+
+<!-- Purchases view for Bidder -->
+<VBox spacing="20" style="-fx-padding:0 0 10 0;" xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.build.ecom.Controllers.Client.Bidder.PurchasesController">
+
+    <Label text="🛒 Vật phẩm đã mua" style="-fx-font-size:20px; -fx-font-weight:bold; -fx-text-fill:#3E4F24;"/>
+
+    <VBox style="-fx-background-color:#fff; -fx-padding:20; -fx-background-radius:10; -fx-border-color:rgba(81,102,49,0.1); -fx-border-radius:10;" spacing="12" VBox.vgrow="ALWAYS">
+        <TableView fx:id="purchasesTable" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colProduct" text="Sản phẩm" prefWidth="240"/>
+                <TableColumn fx:id="colPrice" text="Giá mua" prefWidth="140"/>
+                <TableColumn fx:id="colSeller" text="Người bán" prefWidth="160"/>
+                <TableColumn fx:id="colStatus" text="Trạng thái" prefWidth="140"/>
+                <TableColumn fx:id="colTime" text="Thời gian" prefWidth="180"/>
+            </columns>
+            <placeholder>
+                <Label text="🛒 Bạn chưa mua gì cả.\nHãy tham gia đấu giá để sở hữu sản phẩm yêu thích!"
+                       style="-fx-text-fill:#8A958C; -fx-font-size:14px; -fx-padding:20;" wrapText="true"/>
+            </placeholder>
+        </TableView>
+    </VBox>
+
+</VBox>
