@@ -53,6 +53,14 @@
                          -fx-border-radius: 8; -fx-border-color: #CCCCCC;
                          -fx-border-width: 1.5;" />
 
+        <!-- Status filter -->
+        <ComboBox fx:id="statusFilter"
+                  promptText="Trạng thái"
+                  onAction="#handleFilterChange"
+                  style="-fx-pref-width: 150; -fx-background-radius: 8;
+                         -fx-border-radius: 8; -fx-border-color: #CCCCCC;
+                         -fx-border-width: 1.5;" />
+
         <!-- Sort -->
         <ComboBox fx:id="sortFilter"
                   promptText="Sắp xếp"

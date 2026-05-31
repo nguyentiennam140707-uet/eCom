@@ -708,8 +708,61 @@
 }
 
 .detail-chart {
+    -fx-background-color: #FBFCF8;
+    -fx-background-radius: 20;
+    -fx-border-radius: 20;
+    -fx-border-color: rgba(81,102,49,0.05);
+    -fx-border-width: 1;
+    -fx-padding: 16;
+    -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.06), 20, 0, 0, 5);
+    -fx-create-symbols: true;
+}
+ 
+/* Customizing the line (Series 0) with a beautiful Matcha Green color */
+.detail-chart .default-color0.chart-series-line {
+    -fx-stroke: #5A9216;
+    -fx-stroke-width: 3px;
+}
+ 
+/* Customizing the symbols (dots) on the line */
+.detail-chart .default-color0.chart-line-symbol {
+    -fx-background-color: #5A9216, #FFFFFF;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 5px;
+    -fx-padding: 5px;
+}
+ 
+/* Style grid lines gently so they are very clean and subtle */
+.detail-chart .chart-horizontal-grid-lines {
+    -fx-stroke: rgba(81,102,49,0.05);
+    -fx-stroke-dash-array: 2px, 4px;
+}
+.detail-chart .chart-vertical-grid-lines {
+    -fx-stroke: transparent;
+}
+ 
+/* Style the axes, tick marks and labels */
+.detail-chart .axis {
+    -fx-tick-label-fill: #5C6B5E;
+    -fx-tick-label-font-size: 11px;
+    -fx-tick-label-font-family: "Inter", "Segoe UI", sans-serif;
+    -fx-tick-length: 6px;
+    -fx-tick-mark-stroke: rgba(81,102,49,0.15);
+    -fx-border-color: rgba(81,102,49,0.1) transparent transparent transparent;
+}
+ 
+.detail-chart .axis:vertical {
+    -fx-border-color: transparent rgba(81,102,49,0.1) transparent transparent;
+}
+ 
+.detail-chart .axis-label {
+    -fx-text-fill: #3F4E44;
+    -fx-font-size: 11px;
+    -fx-font-weight: 600;
+}
+ 
+.detail-chart .chart-plot-background {
     -fx-background-color: transparent;
-    -fx-create-symbols: false;
 }
 
 /* Table refinements */

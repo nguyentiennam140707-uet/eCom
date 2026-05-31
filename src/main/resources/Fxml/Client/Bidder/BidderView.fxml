@@ -30,10 +30,8 @@
 
     <!-- Content -->
     <center>
-        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" style="-fx-background-color:transparent; -fx-background:transparent;">
-            <StackPane fx:id="bidderContent" style="-fx-padding:28; -fx-background-color:#FDFDF9;">
-            </StackPane>
-        </ScrollPane>
+        <StackPane fx:id="bidderContent" style="-fx-padding:28; -fx-background-color:#FDFDF9;">
+        </StackPane>
     </center>
 
 </BorderPane>

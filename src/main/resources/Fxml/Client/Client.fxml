@@ -47,11 +47,9 @@
 
     <!-- CONTENT AREA (dynamically loaded) -->
     <center>
-        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" style="-fx-background-color:transparent; -fx-background:transparent;">
-            <StackPane fx:id="mainContent" style="-fx-background-color:#FDFDF9;">
-                <!-- Content is loaded here programmatically -->
-            </StackPane>
-        </ScrollPane>
+        <StackPane fx:id="mainContent" style="-fx-background-color:#FDFDF9;">
+            <!-- Content is loaded here programmatically -->
+        </StackPane>
     </center>
 
     <!-- STATUS BAR -->

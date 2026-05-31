@@ -27,6 +27,7 @@ public class BrowseProduct implements Initializable {
     // ── FXML nodes ───────────────────────────────────────────────────────────
     @FXML private TextField  searchField;
     @FXML private ComboBox<String> categoryFilter;
+    @FXML private ComboBox<String> statusFilter;
     @FXML private ComboBox<String> sortFilter;
     @FXML private FlowPane   productGrid;
     @FXML private Label      statusLabel;
@@ -49,6 +50,12 @@ public class BrowseProduct implements Initializable {
                 "Tất cả", "Điện tử", "Thời trang", "Đồ gia dụng", "Xe cộ", "Game & Hobby"
         ));
         categoryFilter.setValue("Tất cả");
+
+        // Khởi tạo bộ lọc trạng thái
+        statusFilter.setItems(FXCollections.observableArrayList(
+                "Đang diễn ra", "Đã kết thúc", "Tất cả"
+        ));
+        statusFilter.setValue("Đang diễn ra");
 
         // Khởi tạo bộ lọc sắp xếp
         sortFilter.setItems(FXCollections.observableArrayList(
@@ -80,7 +87,7 @@ public class BrowseProduct implements Initializable {
 
         Thread worker = new Thread(() -> {
             try {
-                List<Auction> data = ServiceProvider.getProductService().getActiveAuctions();
+                List<Auction> data = ServiceProvider.getProductService().getAllAuctions();
                 Platform.runLater(() -> {
                     allAuctions = data;
                     applyFilter();
@@ -106,6 +113,7 @@ public class BrowseProduct implements Initializable {
     private void handleClearFilter() {
         searchField.clear();
         categoryFilter.setValue("Tất cả");
+        statusFilter.setValue("Đang diễn ra");
         sortFilter.setValue("Mới nhất");
         applyFilter();
     }
@@ -119,6 +127,7 @@ public class BrowseProduct implements Initializable {
     private void applyFilter() {
         String query    = searchField.getText().trim().toLowerCase();
         String category = categoryFilter.getValue();
+        String statusVal = statusFilter.getValue();
         String sort     = sortFilter.getValue();
 
         // 1. Lọc
@@ -129,7 +138,13 @@ public class BrowseProduct implements Initializable {
                     boolean matchCat = "Tất cả".equals(category)
                             || category == null
                             || category.equals(a.getCategory());
-                    return matchName && matchCat;
+                    boolean matchStatus = true;
+                    if ("Đang diễn ra".equals(statusVal)) {
+                        matchStatus = "ACTIVE".equals(a.getStatus()) && a.getEndTime() != null && java.time.LocalDateTime.now().isBefore(a.getEndTime());
+                    } else if ("Đã kết thúc".equals(statusVal)) {
+                        matchStatus = !"ACTIVE".equals(a.getStatus()) || a.getEndTime() == null || java.time.LocalDateTime.now().isAfter(a.getEndTime());
+                    }
+                    return matchName && matchCat && matchStatus;
                 })
                 .collect(Collectors.toList());
 

@@ -159,7 +159,7 @@ public class LocalBidService implements IBidService {
     public List<Bid> getBidsByBidder(int bidderId) throws SQLException {
         List<Bid> list = new ArrayList<>();
         String sql = """
-            SELECT b.*, p.name as product_name
+            SELECT b.*, p.name as product_name, a.status as auction_status, a.end_time as auction_end_time, a.current_price as auction_current_price
             FROM bids b
             JOIN auctions a ON b.auction_id = a.id
             JOIN products p ON a.product_id = p.id
@@ -181,6 +181,13 @@ public class LocalBidService implements IBidService {
                 if (bidTimeStr != null) {
                     bid.setBidTime(LocalDateTime.parse(bidTimeStr.replace(" ", "T")));
                 }
+                bid.setWinning(rs.getInt("is_winning") == 1);
+                bid.setAuctionStatus(rs.getString("auction_status"));
+                String endTimeStr = rs.getString("auction_end_time");
+                if (endTimeStr != null) {
+                    bid.setAuctionEndTime(LocalDateTime.parse(endTimeStr.replace(" ", "T")));
+                }
+                bid.setAuctionCurrentPrice(rs.getDouble("auction_current_price"));
                 list.add(bid);
             }
         }

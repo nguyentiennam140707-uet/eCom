@@ -56,7 +56,7 @@
     <Region styleClass="divider" />
 
     <!-- ── Content Section (Image, Chart & Bid History) ── -->
-    <HBox spacing="24" styleClass="detail-content">
+    <HBox spacing="24" styleClass="detail-content" VBox.vgrow="ALWAYS">
         <!-- Left: Image display card -->
         <VBox alignment="TOP_CENTER" spacing="12" prefWidth="200" minWidth="200" maxWidth="200">
             <VBox alignment="CENTER" prefHeight="200" prefWidth="200" styleClass="detail-image-box">
@@ -73,11 +73,11 @@
         </VBox>
 
         <!-- Right: Chart + Bid History -->
-        <VBox fx:id="chartContainer" HBox.hgrow="ALWAYS" alignment="CENTER" spacing="12">
+        <VBox fx:id="chartContainer" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS" alignment="CENTER" spacing="12">
             <Label fx:id="loadingLabel" text="⏳ Đang tải biểu đồ lịch sử giá..."
                    styleClass="muted-label" visible="false" managed="false"/>
 
-            <LineChart fx:id="bidHistoryChart" prefHeight="220" animated="true"
+            <LineChart fx:id="bidHistoryChart" minHeight="220" animated="true" VBox.vgrow="ALWAYS"
                        styleClass="detail-chart">
                 <xAxis>
                     <CategoryAxis fx:id="xAxis" label="Thời gian đặt giá" animated="false" />
@@ -89,7 +89,7 @@
 
             <!-- ── Bid History Table ── -->
             <Label text="📋 Lịch sử đặt giá" styleClass="section-title" />
-            <TableView fx:id="bidHistoryTable" prefHeight="180" VBox.vgrow="ALWAYS"
+            <TableView fx:id="bidHistoryTable" minHeight="180" VBox.vgrow="ALWAYS"
                        styleClass="detail-table">
                 <columns>
                     <TableColumn fx:id="colIndex" text="#" prefWidth="40" sortable="false" />

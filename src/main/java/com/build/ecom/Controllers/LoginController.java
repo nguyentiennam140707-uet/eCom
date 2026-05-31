@@ -23,7 +23,7 @@ public class LoginController implements Initializable {
     @FXML private Label loginError;
 
     // --- Register Form ---
-    @FXML private ScrollPane registerForm;
+    @FXML private VBox registerForm;
     @FXML private TextField regName;
     @FXML private TextField regEmail;
     @FXML private PasswordField regPassword;

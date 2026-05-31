@@ -518,7 +518,9 @@ public class AdminController implements Initializable {
                                     || (p.getSellerName() != null && p.getSellerName().toLowerCase().contains(low)))
                             .toList();
                 }
-                     } catch (Exception e) {
+                final List<Product> finalList = list;
+                javafx.application.Platform.runLater(() -> productsTable.setItems(FXCollections.observableArrayList(finalList)));
+            } catch (Exception e) {
                 e.printStackTrace();
             }
         }).start();

@@ -22,47 +22,47 @@ public class BidHistoryController implements Initializable {
 
     @FXML private TableView<Bid> bidHistoryTable;
     @FXML private TableColumn<Bid, String> colBidDate, colBidProduct,
-            colBidAmount, colBidHighest, colBidStatus, colBidAction;
+            colBidAmount, colBidHighest, colBidStatus;
     @FXML private ComboBox<String> filterCombo;
-
+ 
     private final NumberFormat   fmt  = NumberFormat.getInstance(new Locale("vi", "VN"));
     private final DateTimeFormatter dtf = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-
+ 
     private final ObservableList<Bid> masterBidList = FXCollections.observableArrayList();
     private FilteredList<Bid> filteredBidList;
-
+ 
     @Override
     public void initialize(URL url, ResourceBundle rb) {
-        filterCombo.getItems().addAll("Tất cả", "Đang dẫn đầu", "Bị vượt qua", "Đã thắng");
+        filterCombo.getItems().addAll("Tất cả", "Đang dẫn đầu", "Bị vượt qua");
         filterCombo.getSelectionModel().selectFirst();
-
+ 
         filteredBidList = new FilteredList<>(masterBidList, b -> true);
         bidHistoryTable.setItems(filteredBidList);
-
+ 
         filterCombo.valueProperty().addListener((obs, oldVal, newVal) -> {
             applyFilter(newVal);
         });
-
+ 
         setupColumns();
         loadBids();
     }
-
+ 
     private void applyFilter(String filter) {
         if (filter == null) return;
         filteredBidList.setPredicate(b -> {
+            boolean isLeading = b.getAmount() >= b.getAuctionCurrentPrice();
             switch (filter) {
                 case "Đang dẫn đầu":
-                case "Đã thắng":
-                    return b.isWinning();
+                    return isLeading;
                 case "Bị vượt qua":
-                    return !b.isWinning();
+                    return !isLeading;
                 case "Tất cả":
                 default:
                     return true;
             }
         });
     }
-
+ 
     private void setupColumns() {
         colBidDate.setCellValueFactory(d -> {
             Bid b = d.getValue();
@@ -74,30 +74,14 @@ public class BidHistoryController implements Initializable {
         colBidAmount.setCellValueFactory(d ->
                 new SimpleStringProperty(fmt.format((long) d.getValue().getAmount()) + "đ"));
         colBidHighest.setCellValueFactory(d ->
-                new SimpleStringProperty(d.getValue().isWinning() ? "🏆 " + fmt.format((long) d.getValue().getAmount()) + "đ" : "—"));
-        colBidStatus.setCellValueFactory(d ->
-                new SimpleStringProperty(d.getValue().isWinning() ? "🟢 Dẫn đầu" : "🔴 Bị vượt"));
-        colBidAction.setCellFactory(col -> new TableCell<>() {
-            private final Button btn = new Button("Đặt lại");
-            {
-                btn.getStyleClass().add("admin-action-btn");
-                btn.setOnAction(e -> {
-                    Bid b = getTableView().getItems().get(getIndex());
-                    Alert alert = new Alert(Alert.AlertType.INFORMATION);
-                    alert.setTitle("Thông báo");
-                    alert.setHeaderText(null);
-                    alert.setContentText("Bạn muốn đặt lại giá cho sản phẩm:\n" + b.getProductName() + "\n\n(Tính năng chuyển hướng đang được cập nhật)");
-                    alert.showAndWait();
-                });
-            }
-            @Override
-            protected void updateItem(String item, boolean empty) {
-                super.updateItem(item, empty);
-                setGraphic(empty ? null : btn);
-            }
+                new SimpleStringProperty(fmt.format((long) d.getValue().getAuctionCurrentPrice()) + "đ"));
+        colBidStatus.setCellValueFactory(d -> {
+            Bid b = d.getValue();
+            boolean isLeading = b.getAmount() >= b.getAuctionCurrentPrice();
+            return new SimpleStringProperty(isLeading ? "🏆 Dẫn đầu" : "🔴 Bị vượt");
         });
     }
-
+ 
     private void loadBids() {
         if (SessionService.getCurrentUser() == null) return;
         new Thread(() -> {

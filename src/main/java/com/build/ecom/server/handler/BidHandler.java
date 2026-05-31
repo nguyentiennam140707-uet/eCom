@@ -275,7 +275,7 @@ public class BidHandler {
     public Response getBidsByBidder(Request request) {
         int bidderId = ((Number) request.getData().get("bidderId")).intValue();
         String sql = """
-            SELECT b.*, p.name as product_name
+            SELECT b.*, p.name as product_name, a.status as auction_status, a.end_time as auction_end_time, a.current_price as auction_current_price
             FROM bids b
             JOIN auctions a ON b.auction_id = a.id
             JOIN products p ON a.product_id = p.id
@@ -392,6 +392,10 @@ public class BidHandler {
         String productName = "";
         try { productName = rs.getString("product_name"); } catch (Exception ignored) {}
         map.put("productName", productName);
+
+        try { map.put("auctionStatus", rs.getString("auction_status")); } catch (Exception ignored) {}
+        try { map.put("auctionEndTime", rs.getString("auction_end_time")); } catch (Exception ignored) {}
+        try { map.put("auctionCurrentPrice", rs.getDouble("auction_current_price")); } catch (Exception ignored) {}
 
         return map;
     }

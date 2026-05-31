@@ -12,6 +12,9 @@ public class Bid extends Entity {
     private double amount;
     private LocalDateTime bidTime;
     private boolean isWinning;
+    private String auctionStatus;
+    private LocalDateTime auctionEndTime;
+    private double auctionCurrentPrice;
 
     public Bid() {}
 
@@ -44,4 +47,13 @@ public class Bid extends Entity {
 
     public boolean isWinning() { return isWinning; }
     public void setWinning(boolean winning) { isWinning = winning; }
+
+    public String getAuctionStatus() { return auctionStatus; }
+    public void setAuctionStatus(String auctionStatus) { this.auctionStatus = auctionStatus; }
+
+    public LocalDateTime getAuctionEndTime() { return auctionEndTime; }
+    public void setAuctionEndTime(LocalDateTime auctionEndTime) { this.auctionEndTime = auctionEndTime; }
+
+    public double getAuctionCurrentPrice() { return auctionCurrentPrice; }
+    public void setAuctionCurrentPrice(double auctionCurrentPrice) { this.auctionCurrentPrice = auctionCurrentPrice; }
 }

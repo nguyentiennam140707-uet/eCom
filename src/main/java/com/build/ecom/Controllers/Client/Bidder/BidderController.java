@@ -29,13 +29,13 @@ public class BidderController implements Initializable {
 
     @FXML
     public void showActiveBids() {
-        loadContent("/Fxml/Client/Bidder/BidHistoryController.fxml");
+        loadContent("/Fxml/Client/Bidder/ActiveBidsView.fxml");
         setActive(btnShowActiveBids);
     }
 
     @FXML
     public void showBidHistory() {
-        loadContent("/Fxml/Client/Bidder/BidHistoryController.fxml");
+        loadContent("/Fxml/Client/Bidder/BidHistoryView.fxml");
         setActive(btnShowBidHistory);
     }
 
