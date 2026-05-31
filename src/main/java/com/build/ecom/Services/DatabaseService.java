@@ -67,6 +67,7 @@ public class DatabaseService {
                     end_time        TEXT NOT NULL,
                     status          TEXT DEFAULT 'ACTIVE',
                     winner_id       INTEGER REFERENCES users(id),
+                    bid_count       INTEGER DEFAULT 0,
                     created_at      TEXT DEFAULT (datetime('now','localtime'))
                 )
             """);
@@ -139,6 +140,11 @@ public class DatabaseService {
                 INSERT OR IGNORE INTO users (name, email, password, role, status)
                 VALUES ('Administrator', 'admin@ecom.vn', 'admin123', 'ADMIN', 'ACTIVE')
             """);
+
+            // Migration: thêm cột thiếu cho database cũ
+            try {
+                st.execute("ALTER TABLE auctions ADD COLUMN bid_count INTEGER DEFAULT 0");
+            } catch (SQLException ignored) { /* column already exists */ }
 
             // ══════════════════════════════════════════════════════════════
             // SEED DATA - Dữ liệu mẫu (chỉ insert nếu chưa có)
@@ -232,10 +238,7 @@ public class DatabaseService {
                 FROM users s JOIN users b ON s.email = 'seller@ecom.vn' AND b.email = 'bidder@ecom.vn'
             """);
 
-            // Migration: thêm cột thiếu cho database cũ
-            try {
-                st.execute("ALTER TABLE auctions ADD COLUMN bid_count INTEGER DEFAULT 0");
-            } catch (SQLException ignored) { /* column already exists */ }
+
 
             System.out.println("✅ Seed data inserted successfully.");
             System.out.println("✅ Database initialized successfully.");
