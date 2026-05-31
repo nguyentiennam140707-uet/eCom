@@ -7,6 +7,6 @@ package com.build.ecom;
  */
 public class Launcher {
     public static void main(String[] args) {
-        App.main(args);
+        com.build.ecom.client.ClientApp.main(args);
     }
 }
