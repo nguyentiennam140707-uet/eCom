@@ -199,8 +199,23 @@ public class ProductDetailController implements Initializable {
     public void setAuction(Auction a) {
         this.auction = a;
         renderHeader();
+        disableBiddingForSeller();
         loadBidHistoryAsync();
         subscribeRealtimeUpdates();
+    }
+
+    /**
+     * Vô hiệu hóa khả năng đặt giá cho người bán (seller không được bid sản phẩm của mình).
+     */
+    private void disableBiddingForSeller() {
+        if (SessionService.isLoggedIn() && auction.getSellerId() == SessionService.getCurrentUser().getId()) {
+            // Disable auto-bid controls
+            txtAutoMaxBid.setDisable(true);
+            txtAutoIncrement.setDisable(true);
+            btnAutoBid.setDisable(true);
+            lblAutoBidMessage.setText("⚠️ Người bán không thể đặt giá cho sản phẩm của mình");
+            lblAutoBidMessage.setStyle("-fx-text-fill:#e67e22; -fx-font-weight:bold;");
+        }
     }
 
     private void renderHeader() {

@@ -4,10 +4,12 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TextField?>
-<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.StackPane?>
 
 <!-- Client wrapper: Topbar + injected content area -->
@@ -17,7 +19,12 @@
     <top>
         <HBox alignment="CENTER_LEFT" prefHeight="64" spacing="20" styleClass="topbar">
             <!-- Logo -->
-            <Label style="-fx-font-size:22px; -fx-text-fill: #3E4F24; -fx-font-weight: bold;" text="🏷 eCom" />
+            <HBox alignment="CENTER_LEFT" spacing="8">
+                <ImageView fitHeight="32" fitWidth="32" preserveRatio="true" smooth="true">
+                    <image><Image url="@../../Images/ecom-logo-80.png" /></image>
+                </ImageView>
+                <Label style="-fx-font-family: 'Space Grotesk', 'Inter', 'Segoe UI', sans-serif; -fx-font-size:22px; -fx-text-fill: #27302A; -fx-font-weight: 700;" text="eCom" />
+            </HBox>
 
             <!-- Search -->
             <TextField fx:id="searchField" onAction="#handleSearch" promptText="🔍 Tìm kiếm sản phẩm..." styleClass="search-box" HBox.hgrow="ALWAYS" />
@@ -25,23 +32,23 @@
             <Region HBox.hgrow="ALWAYS" />
 
             <!-- Nav buttons -->
-            <Button fx:id="btnHome" onAction="#goHome" styleClass="btn-link, btn-link-active" text="Trang chủ" />
-            <Button fx:id="btnBidder" onAction="#showBidder" styleClass="btn-link" text="Đấu giá" />
-            <Button fx:id="btnSeller" onAction="#showSeller" styleClass="btn-link" text="Bán hàng" />
+            <Button onAction="#goHome" styleClass="btn-link" text="Trang chủ" style="-fx-font-weight: 700; -fx-text-fill: #27302A;" />
+            <Button onAction="#showBidder" styleClass="btn-link" text="Đấu giá" style="-fx-text-fill: #5C6B5E;" />
+            <Button onAction="#showSeller" styleClass="btn-link" text="Bán hàng" style="-fx-text-fill: #5C6B5E;" />
 
             <Separator orientation="VERTICAL" prefHeight="30" />
 
             <!-- User info -->
-            <Label fx:id="walletLabel" style="-fx-font-size:13px; -fx-font-weight:bold; -fx-text-fill:#3E4F24;" text="💵 0đ" />
-            <Label fx:id="userNameLabel" styleClass="muted-label" text="Tài khoản" style="-fx-text-fill: #5D6154; -fx-font-weight: 500;" />
+            <Label fx:id="walletLabel" style="-fx-font-size:13px; -fx-font-weight:600; -fx-text-fill:#27302A;" text="💵 0đ" />
+            <Label fx:id="userNameLabel" styleClass="muted-label" text="Tài khoản" style="-fx-text-fill: #5C6B5E; -fx-font-weight: 500;" />
             <Button onAction="#handleLogout" style="-fx-font-size:12px; -fx-padding:6 14;" styleClass="btn-outline" text="Đăng xuất" />
         </HBox>
     </top>
 
     <!-- CONTENT AREA (dynamically loaded) -->
     <center>
-        <ScrollPane fitToHeight="true" fitToWidth="true" hbarPolicy="AS_NEEDED" vbarPolicy="AS_NEEDED" styleClass="scroll-pane" style="-fx-background-color: #FAFBF7;">
-            <StackPane fx:id="mainContent" style="-fx-background-color:#FAFBF7;">
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" style="-fx-background-color:transparent; -fx-background:transparent;">
+            <StackPane fx:id="mainContent" style="-fx-background-color:#FDFDF9;">
                 <!-- Content is loaded here programmatically -->
             </StackPane>
         </ScrollPane>
@@ -49,7 +56,7 @@
 
     <!-- STATUS BAR -->
     <bottom>
-        <HBox alignment="CENTER_LEFT" spacing="16" style="-fx-background-color:#FFFFFF; -fx-padding: 8 24; -fx-border-color: rgba(81,102,49,0.06); -fx-border-width: 1 0 0 0;">
+        <HBox alignment="CENTER_LEFT" spacing="16" style="-fx-background-color:#FBFCF8; -fx-padding: 10 28; -fx-border-color: rgba(81,102,49,0.05); -fx-border-width: 1 0 0 0;">
             <Region HBox.hgrow="ALWAYS" />
             <Label fx:id="statusLabel" styleClass="muted-label" text="Sẵn sàng" />
         </HBox>

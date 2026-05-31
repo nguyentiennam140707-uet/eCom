@@ -2,6 +2,7 @@
 
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.image.*?>
 <?import javafx.geometry.Insets?>
 
 <HBox styleClass="login-split-container" stylesheets="@../Styles/style.css, @../Styles/login.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.build.ecom.Controllers.LoginController" prefHeight="760.0" prefWidth="1100.0">
@@ -32,7 +33,7 @@
       </VBox>
    </VBox>
 
-   <!-- RIGHT PANEL: Glassmorphism Login Card -->
+   <!-- RIGHT PANEL: Background Image + Login Card -->
    <StackPane styleClass="login-right-panel" HBox.hgrow="ALWAYS">
       <VBox alignment="CENTER" fillWidth="false">
          <!-- Login Card -->
@@ -40,7 +41,10 @@
             
             <!-- Logo & Greeting -->
             <VBox alignment="CENTER" spacing="8">
-               <Label styleClass="login-logo" text="🏷 eCom" />
+               <ImageView fitHeight="60" fitWidth="60" preserveRatio="true" smooth="true">
+                  <image><Image url="@../Images/ecom-logo-80.png" /></image>
+               </ImageView>
+               <Label styleClass="login-logo" style="-fx-font-family: 'Space Grotesk', 'Inter', 'Segoe UI', sans-serif;" text="eCom" />
                <Label styleClass="login-subtitle" text="Chào mừng quay trở lại với eCom" />
             </VBox>
 

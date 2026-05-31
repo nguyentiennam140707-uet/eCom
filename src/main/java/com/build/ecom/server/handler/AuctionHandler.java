@@ -147,8 +147,8 @@ public class AuctionHandler {
 
         String sql = """
             INSERT INTO auctions (product_id, seller_id, starting_price, current_price,
-                min_increment, buy_now_price, start_time, end_time)
-            VALUES (?,?,?,?,?,?,?,?)
+                min_increment, buy_now_price, start_time, end_time, status)
+            VALUES (?,?,?,?,?,?,?,?, 'ACTIVE')
         """;
         try (Connection conn = DatabaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {

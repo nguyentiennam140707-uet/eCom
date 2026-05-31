@@ -1,104 +1,110 @@
 /* ===========================================================================
-   ECOM Auction — Login Styles (Split Screen theme)
+   ECOM Auction — Login Styles (Soft Yellow-Green Premium Theme)
+   Organic, calming, elegant — soft matcha/celadon palette
    =========================================================================== */
 
 .root {
     -fx-font-family: "Inter", "Segoe UI", sans-serif;
-    -fx-background-color: #FAFBF7;
+    -fx-background-color: #FDFDF9;
 }
 
 /* Split-screen panels */
 .login-split-container {
-    -fx-background-color: #FAFBF7;
+    -fx-background-color: #FDFDF9;
 }
 
 .login-left-panel {
-    -fx-background-color: linear-gradient(to bottom right, #E1F0C4, #FAFBF7);
-    -fx-padding: 60;
-    -fx-spacing: 24;
+    -fx-background-color: linear-gradient(to bottom right, #EDF5E3, #FDFDF9);
+    -fx-padding: 72;
+    -fx-spacing: 28;
 }
 
 .login-right-panel {
-    -fx-background-color: #FAFBF7;
-    -fx-padding: 40;
+    -fx-background-color: #F0F5E8;
+    -fx-background-image: url("../Images/login-background.png");
+    -fx-background-repeat: no-repeat;
+    -fx-background-position: center;
+    -fx-background-size: cover;
+    -fx-padding: 48;
 }
 
 /* Left panel text and details */
 .login-title-large {
-    -fx-font-size: 38px;
+    -fx-font-family: "Space Grotesk", "Inter", "Segoe UI", sans-serif;
+    -fx-font-size: 40px;
     -fx-font-weight: 900;
-    -fx-text-fill: #3E4F24;
-    -fx-line-spacing: 5;
+    -fx-text-fill: #27302A;
+    -fx-line-spacing: 6;
 }
 
 .login-desc-large {
     -fx-font-size: 16px;
-    -fx-text-fill: #5D6154;
-    -fx-line-spacing: 4;
+    -fx-text-fill: #5C6B5E;
+    -fx-line-spacing: 5;
 }
 
 .illustration-badge {
-    -fx-background-color: rgba(255, 255, 255, 0.6);
-    -fx-background-radius: 20;
-    -fx-padding: 8 16;
-    -fx-border-color: rgba(81, 102, 49, 0.1);
+    -fx-background-color: rgba(251, 252, 248, 0.7);
+    -fx-background-radius: 16;
+    -fx-padding: 10 20;
+    -fx-border-color: rgba(138, 168, 118, 0.12);
     -fx-border-width: 1;
-    -fx-border-radius: 20;
+    -fx-border-radius: 16;
 }
 
 .illustration-badge-text {
     -fx-font-size: 13px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #3E4F24;
+    -fx-font-weight: 600;
+    -fx-text-fill: #3F4E44;
 }
 
 /* Glassmorphism Login Card */
 .glass-login-card {
-    -fx-background-color: rgba(255, 255, 255, 0.75);
-    -fx-background-radius: 28;
-    -fx-border-radius: 28;
-    -fx-border-color: rgba(255, 255, 255, 0.65);
+    -fx-background-color: rgba(251, 252, 248, 0.88);
+    -fx-background-radius: 24;
+    -fx-border-radius: 24;
+    -fx-border-color: rgba(255, 255, 255, 0.55);
     -fx-border-width: 1.5;
-    -fx-padding: 44 40 44 40;
-    -fx-effect: dropshadow(gaussian, rgba(81, 102, 49, 0.07), 24, 0, 0, 8);
+    -fx-padding: 48 44 48 44;
+    -fx-effect: dropshadow(gaussian, rgba(81, 102, 49, 0.06), 28, 0, 0, 10);
     -fx-pref-width: 420;
     -fx-max-width: 420;
 }
 
 .login-form-title {
     -fx-font-size: 24px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #3E4F24;
+    -fx-font-weight: 700;
+    -fx-text-fill: #27302A;
 }
 
 .login-form-subtitle {
     -fx-font-size: 13px;
-    -fx-text-fill: #797C6F;
+    -fx-text-fill: #8A958C;
 }
 
 /* Tab selector */
 .tab-box {
-    -fx-background-color: rgba(81, 102, 49, 0.05);
-    -fx-background-radius: 20;
+    -fx-background-color: #F4F8F1;
+    -fx-background-radius: 16;
     -fx-padding: 4;
-    -fx-border-color: rgba(81, 102, 49, 0.05);
+    -fx-border-color: #E0E8DE;
     -fx-border-width: 1;
-    -fx-border-radius: 20;
+    -fx-border-radius: 16;
 }
 
 .tab-btn {
     -fx-background-color: transparent;
-    -fx-text-fill: #5D6154;
+    -fx-text-fill: #5C6B5E;
     -fx-font-size: 13px;
     -fx-font-weight: 500;
-    -fx-padding: 8 20 8 20;
-    -fx-background-radius: 16;
+    -fx-padding: 9 22 9 22;
+    -fx-background-radius: 12;
     -fx-cursor: hand;
 }
 
 .tab-btn-active {
-    -fx-background-color: #FFFFFF;
-    -fx-text-fill: #3E4F24;
-    -fx-font-weight: bold;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.03), 4, 0, 0, 1);
+    -fx-background-color: #FBFCF8;
+    -fx-text-fill: #27302A;
+    -fx-font-weight: 600;
+    -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.06), 6, 0, 0, 1);
 }

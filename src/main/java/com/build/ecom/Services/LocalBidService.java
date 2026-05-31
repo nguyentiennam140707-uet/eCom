@@ -28,11 +28,24 @@ public class LocalBidService implements IBidService {
 
         LocalDateTime now = LocalDateTime.now();
         if (!"ACTIVE".equals(status) || now.isAfter(endTime)) return false;
+
+        // Kiểm tra người bán không được bid sản phẩm của chính mình
+        try (PreparedStatement checkSeller = conn.prepareStatement(
+                "SELECT seller_id FROM auctions WHERE id=?")) {
+            checkSeller.setInt(1, auctionId);
+            ResultSet sellerRs = checkSeller.executeQuery();
+            if (sellerRs.next() && sellerRs.getInt("seller_id") == bidderId) {
+                throw new SQLException("Người bán không được đặt giá cho sản phẩm của chính mình");
+            }
+        }
+
         if (amount < currentPrice + Math.max(minIncrement, 1)) return false;
 
         // Kiểm tra ví tiền
         double walletBalance = getWalletBalance(conn, bidderId);
-        if (walletBalance < amount) return false;
+        if (walletBalance < amount) {
+            throw new SQLException("Không đủ số dư. Cần " + String.format("%,.0f", amount) + "đ nhưng ví chỉ có " + String.format("%,.0f", walletBalance) + "đ");
+        }
 
         // Hoàn tiền cho bidder đang winning (nếu có)
         try (PreparedStatement getWinner = conn.prepareStatement(
@@ -219,6 +232,17 @@ public class LocalBidService implements IBidService {
             double minIncrement = rs.getDouble("min_increment");
 
             if (!"ACTIVE".equals(status)) throw new SQLException("Auction is not active");
+
+            // Kiểm tra người bán không được đặt auto-bid cho sản phẩm của chính mình
+            try (PreparedStatement checkSeller = conn.prepareStatement(
+                    "SELECT seller_id FROM auctions WHERE id=?")) {
+                checkSeller.setInt(1, auctionId);
+                ResultSet sellerRs = checkSeller.executeQuery();
+                if (sellerRs.next() && sellerRs.getInt("seller_id") == bidderId) {
+                    throw new SQLException("Người bán không được đặt giá cho sản phẩm của chính mình");
+                }
+            }
+
             if (maxBid <= currentPrice) throw new SQLException("Max bid must be higher than current price");
             if (increment < minIncrement) throw new SQLException("Increment must be >= min_increment");
         }
