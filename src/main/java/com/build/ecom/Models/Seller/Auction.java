@@ -1,7 +1,10 @@
 package com.build.ecom.Models.Seller;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.LocalDateTime;
 
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class Auction {
     private int id;
     private int productId;
@@ -11,6 +14,7 @@ public class Auction {
     private String sellerName;
     private double startingPrice;
     private double currentPrice;
+    @JsonProperty("minIncrement")
     private double minBidIncrement;
     private double buyNowPrice;
     private LocalDateTime startTime;

@@ -77,15 +77,62 @@ public class RevenueController implements Initializable {
     }
 
     private void loadData() {
-        if (SessionService.getCurrentUser() == null) return;
+        if (SessionService.getCurrentUser() == null) {
+            System.out.println("[RevenueController] SessionService.getCurrentUser() is null!");
+            Platform.runLater(() -> showAlert("Lỗi", "Vui lòng đăng nhập lại"));
+            return;
+        }
         int userId = SessionService.getCurrentUser().getId();
+        System.out.println("[RevenueController] Loading data for userId: " + userId);
 
         new Thread(() -> {
             try {
+                // Kiểm tra ServiceProvider đã được init chưa
+                System.out.println("[RevenueController] ServiceProvider.isSocketMode(): " + 
+                    com.build.ecom.Services.ServiceProvider.isSocketMode());
+                
                 double balance = WalletService.getBalance(userId);
+                System.out.println("[RevenueController] Balance: " + balance);
+                
                 Map<String, Object> revenue = WalletService.getSellerRevenue(userId);
-                List<Map<String, Object>> soldItems = (List<Map<String, Object>>) revenue.getOrDefault("soldItems", List.of());
+                System.out.println("[RevenueController] Revenue data: " + revenue);
+                
+                if (revenue == null) {
+                    System.out.println("[RevenueController] Revenue is null, using empty data");
+                    revenue = new HashMap<>();
+                    revenue.put("soldItems", new ArrayList<>());
+                    revenue.put("totalRevenue", 0);
+                    revenue.put("soldCount", 0);
+                }
+                
+                List<Map<String, Object>> soldItems = new ArrayList<>();
+                try {
+                    Object soldItemsObj = revenue.get("soldItems");
+                    System.out.println("[RevenueController] soldItemsObj type: " + 
+                        (soldItemsObj != null ? soldItemsObj.getClass().getName() : "null"));
+                    
+                    if (soldItemsObj instanceof List<?>) {
+                        List<?> rawList = (List<?>) soldItemsObj;
+                        System.out.println("[RevenueController] Raw list size: " + rawList.size());
+                        
+                        for (Object item : rawList) {
+                            if (item instanceof Map<?, ?>) {
+                                @SuppressWarnings("unchecked")
+                                Map<String, Object> mapItem = new HashMap<>((Map<String, Object>) item);
+                                soldItems.add(mapItem);
+                            } else {
+                                System.out.println("[RevenueController] Item is not Map: " + 
+                                    (item != null ? item.getClass().getName() : "null"));
+                            }
+                        }
+                    }
+                } catch (Exception e) {
+                    System.err.println("[RevenueController] Error parsing soldItems: " + e.getMessage());
+                    e.printStackTrace();
+                }
+                
                 allSoldItems = soldItems;
+                System.out.println("[RevenueController] Parsed soldItems size: " + soldItems.size());
                 
                 Object totalRev = revenue.getOrDefault("totalRevenue", 0);
                 double totalRevVal = totalRev instanceof Number ? ((Number) totalRev).doubleValue() : 0;
@@ -106,18 +153,33 @@ public class RevenueController implements Initializable {
                 final double finalMaxPrice = maxPriceVal;
                 
                 List<Map<String, Object>> history = WalletService.getHistory(userId);
+                System.out.println("[RevenueController] History size: " + history.size());
 
                 Platform.runLater(() -> {
-                    walletBalance.setText(fmt.format((long) balance) + "đ");
-                    soldCount.setText(String.valueOf(soldCntVal));
-                    totalRevenue.setText(fmt.format((long) totalRevVal) + "đ");
-                    averagePrice.setText(fmt.format((long) finalAvgPrice) + "đ");
-                    maxPrice.setText(fmt.format((long) finalMaxPrice) + "đ");
-                    soldTable.setItems(FXCollections.observableArrayList(soldItems));
-                    historyTable.setItems(FXCollections.observableArrayList(history));
+                    try {
+                        walletBalance.setText(fmt.format((long) balance) + "đ");
+                        soldCount.setText(String.valueOf(soldCntVal));
+                        totalRevenue.setText(fmt.format((long) totalRevVal) + "đ");
+                        averagePrice.setText(fmt.format((long) finalAvgPrice) + "đ");
+                        maxPrice.setText(fmt.format((long) finalMaxPrice) + "đ");
+                        soldTable.setItems(FXCollections.observableArrayList(soldItems));
+                        historyTable.setItems(FXCollections.observableArrayList(history));
+                        System.out.println("[RevenueController] UI updated successfully");
+                    } catch (Exception e) {
+                        System.err.println("[RevenueController] Error updating UI: " + e.getMessage());
+                        e.printStackTrace();
+                    }
                 });
             } catch (Exception e) {
+                System.err.println("[RevenueController] Error loading data: " + e.getMessage());
                 e.printStackTrace();
+                Platform.runLater(() -> {
+                    Alert alert = new Alert(Alert.AlertType.ERROR);
+                    alert.setTitle("Lỗi tải dữ liệu");
+                    alert.setHeaderText(null);
+                    alert.setContentText("Không thể tải dữ liệu doanh thu: " + e.getMessage());
+                    alert.showAndWait();
+                });
             }
         }).start();
     }

@@ -34,14 +34,18 @@ public class SocketUserService implements IUserService {
         
         Response response = socketClient.sendRequest(new Request(ServerConstants.ACTION_LOGIN, data));
         if (response.isSuccess()) {
-            // Jackson might map this to a general User or a specific subtype depending on how it's handled on server.
-            // Let's inspect the role and map accordingly
+            // Tạo User object thủ công từ Map để tránh lỗi Jackson polymorphic deserialization
             Map<String, Object> userMap = mapper.convertValue(response.getData(), new TypeReference<Map<String, Object>>() {});
             Role r = Role.fromString((String) userMap.get("role"));
+            int id = ((Number) userMap.get("id")).intValue();
+            String name = (String) userMap.get("name");
+            String emailVal = (String) userMap.get("email");
+            Status status = Status.fromString((String) userMap.get("status"));
+            
             User u = switch (r) {
-                case ADMIN  -> mapper.convertValue(response.getData(), Admin.class);
-                case SELLER -> mapper.convertValue(response.getData(), Seller.class);
-                default     -> mapper.convertValue(response.getData(), Bidder.class);
+                case ADMIN  -> new Admin(id, name, emailVal, status);
+                case SELLER -> new Seller(id, name, emailVal, status);
+                default     -> new Bidder(id, name, emailVal, status);
             };
             return u;
         }

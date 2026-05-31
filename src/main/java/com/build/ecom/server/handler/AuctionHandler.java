@@ -147,8 +147,8 @@ public class AuctionHandler {
 
         String sql = """
             INSERT INTO auctions (product_id, seller_id, starting_price, current_price,
-                min_increment, buy_now_price, start_time, end_time)
-            VALUES (?,?,?,?,?,?,?,?)
+                min_increment, buy_now_price, start_time, end_time, status)
+            VALUES (?,?,?,?,?,?,?,?, 'ACTIVE')
         """;
         try (Connection conn = DatabaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -165,6 +165,16 @@ public class AuctionHandler {
 
             ResultSet keys = ps.getGeneratedKeys();
             int auctionId = keys.next() ? keys.getInt(1) : -1;
+
+            // Phát sóng (Broadcast) sự kiện có phiên đấu giá mới tới TOÀN BỘ clients đang online
+            try {
+                Response broadcastResp = Response.ok("Một phiên đấu giá mới vừa được đăng bán!", Map.of("auctionId", auctionId));
+                broadcastResp.setAction(com.build.ecom.common.constant.ServerConstants.BROADCAST_NEW_AUCTION);
+                com.build.ecom.server.network.ClientConnectionManager.getInstance().broadcastToAll(broadcastResp);
+                System.out.println("[SERVER-BROADCAST] Đã phát sóng phiên đấu giá mới thành công (ID: " + auctionId + ")");
+            } catch (Exception ex) {
+                System.err.println("[SERVER-BROADCAST] Lỗi phát sóng đấu giá mới: " + ex.getMessage());
+            }
 
             return Response.ok("Auction created", Map.of("auctionId", auctionId));
 

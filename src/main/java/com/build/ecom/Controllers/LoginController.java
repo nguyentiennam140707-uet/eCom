@@ -35,10 +35,10 @@ public class LoginController implements Initializable {
 
     @Override
     public void initialize(URL url, ResourceBundle rb) {
-        roleCombo.getItems().addAll("BIDDER", "SELLER", "ADMIN");
+        roleCombo.getItems().addAll("User", "Admin");
         roleCombo.getSelectionModel().selectFirst();
 
-        regRoleCombo.getItems().addAll("BIDDER", "SELLER");
+        regRoleCombo.getItems().addAll("User");
         regRoleCombo.getSelectionModel().selectFirst();
     }
 
@@ -68,7 +68,7 @@ public class LoginController implements Initializable {
     private void handleLogin() {
         String email = loginEmail.getText().trim();
         String password = loginPassword.getText();
-        String role = roleCombo.getValue();
+        String role = mapRole(roleCombo.getValue());
 
         if (email.isEmpty() || password.isEmpty() || role == null) {
             loginError.setText("⚠ Vui lòng điền đầy đủ thông tin.");
@@ -123,7 +123,7 @@ public class LoginController implements Initializable {
         String name     = regName.getText().trim();
         String email    = regEmail.getText().trim();
         String password = regPassword.getText();
-        String role     = regRoleCombo.getValue();
+        String role     = mapRole(regRoleCombo.getValue());
 
         if (name.isEmpty() || email.isEmpty() || password.isEmpty() || role == null) {
             regError.setText("⚠ Vui lòng điền đầy đủ thông tin.");
@@ -168,6 +168,14 @@ public class LoginController implements Initializable {
             }
         }).start();
     }
+    private String mapRole(String displayRole) {
+        if (displayRole == null) return "BIDDER";
+        return switch (displayRole) {
+            case "Admin" -> "ADMIN";
+            default -> "BIDDER";
+        };
+    }
+
     private boolean isValidEmail(String email) {
         String emailRegex = "^[a-zA-Z0-9_+&*-]+(?:\\.[a-zA-Z0-9_+&*-]+)*@(?:[a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,7}$";
         return email.matches(emailRegex);

@@ -68,7 +68,21 @@ public class BidHandler {
                 String status = rs.getString("status");
                 String endTimeStr = rs.getString("end_time");
 
-                // 2. Kiểm tra auction còn active
+                // 2. Kiểm tra người bán không được bid sản phẩm của chính mình
+                PreparedStatement psSeller = conn.prepareStatement(
+                        "SELECT seller_id FROM auctions WHERE id=?"
+                );
+                psSeller.setInt(1, auctionId);
+                ResultSet rsSeller = psSeller.executeQuery();
+                if (rsSeller.next()) {
+                    int sellerId = rsSeller.getInt("seller_id");
+                    if (sellerId == bidderId) {
+                        conn.rollback();
+                        return Response.error("Người bán không được đặt giá cho sản phẩm của chính mình");
+                    }
+                }
+
+                // 3. Kiểm tra auction còn active
                 if (!"ACTIVE".equals(status)) {
                     conn.rollback();
                     throw new AuctionClosedException("Auction #" + auctionId + " is not active (status: " + status + ")");

@@ -2,6 +2,8 @@
 
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.control.*?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.geometry.*?>
 
 <!-- Seller main view with sidebar -->
@@ -14,9 +16,11 @@
     <!-- Sidebar -->
     <left>
         <VBox styleClass="sidebar" prefWidth="220">
-            <VBox styleClass="sidebar-logo-box" alignment="CENTER">
-                <Label text="🛒 Seller" styleClass="sidebar-logo"
-                       style="-fx-font-size:18px; -fx-font-weight: bold; -fx-text-fill: #3E4F24;"/>
+            <VBox styleClass="sidebar-logo-box" alignment="CENTER" spacing="6">
+                <ImageView fitHeight="36" fitWidth="36" preserveRatio="true" smooth="true">
+                    <image><Image url="@../../Images/ecom-logo-80.png" /></image>
+                </ImageView>
+                <Label text="eCom" style="-fx-font-family: 'Space Grotesk', 'Inter', 'Segoe UI', sans-serif; -fx-font-size:16px; -fx-font-weight: 700; -fx-text-fill: #FFFFFF;"/>
             </VBox>
             <VBox spacing="6" style="-fx-padding:16 10 0 10;">
                 <Button fx:id="btnDashboard" text="📊  Dashboard"
@@ -40,46 +44,48 @@
 
     <!-- Content -->
     <center>
-        <StackPane fx:id="sellerContent" style="-fx-padding:24; -fx-background-color:#FAFBF7;">
-            <!-- Seller Dashboard inline -->
-            <VBox fx:id="dashboardContent" spacing="24">
-                <Label text="📊 Tổng quan bán hàng" styleClass="section-title"/>
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" style="-fx-background-color:transparent; -fx-background:transparent;">
+            <StackPane fx:id="sellerContent" style="-fx-padding:28; -fx-background-color:#FDFDF9;">
+                <!-- Seller Dashboard inline -->
+                <VBox fx:id="dashboardContent" spacing="24">
+                    <Label text="📊 Tổng quan bán hàng" styleClass="section-title"/>
 
-                <!-- Stats Row -->
-                <HBox spacing="16">
-                    <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
-                        <Label text="📦 Đang bán" styleClass="stat-title"/>
-                        <Label fx:id="statListing" text="0" styleClass="stat-number"/>
-                    </VBox>
-                    <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
-                        <Label text="🔨 Đang đấu giá" styleClass="stat-title"/>
-                        <Label fx:id="statActive" text="0" styleClass="stat-number"/>
-                    </VBox>
-                    <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
-                        <Label text="✅ Đã bán" styleClass="stat-title"/>
-                        <Label fx:id="statSold" text="0" styleClass="stat-number"/>
-                    </VBox>
-                    <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
-                        <Label text="💰 Doanh thu" styleClass="stat-title"/>
-                        <Label fx:id="statRevenue" text="0đ" styleClass="stat-number"/>
-                    </VBox>
-                </HBox>
+                    <!-- Stats Row -->
+                    <HBox spacing="16">
+                        <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
+                            <Label text="📦 Đang bán" styleClass="stat-title"/>
+                            <Label fx:id="statListing" text="0" styleClass="stat-number"/>
+                        </VBox>
+                        <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
+                            <Label text="🔨 Đang đấu giá" styleClass="stat-title"/>
+                            <Label fx:id="statActive" text="0" styleClass="stat-number"/>
+                        </VBox>
+                        <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
+                            <Label text="✅ Đã bán" styleClass="stat-title"/>
+                            <Label fx:id="statSold" text="0" styleClass="stat-number"/>
+                        </VBox>
+                        <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
+                            <Label text="💰 Doanh thu" styleClass="stat-title"/>
+                            <Label fx:id="statRevenue" text="0đ" styleClass="stat-number"/>
+                        </VBox>
+                    </HBox>
 
-                <!-- Recent Orders -->
-                <VBox styleClass="card" VBox.vgrow="ALWAYS" spacing="12">
-                    <Label text="Đơn hàng gần đây" styleClass="section-label"/>
-                    <TableView fx:id="recentOrdersTable" VBox.vgrow="ALWAYS">
-                        <columns>
-                            <TableColumn fx:id="colOrdId" text="ID" prefWidth="60"/>
-                            <TableColumn fx:id="colOrdProduct" text="Sản phẩm" prefWidth="240"/>
-                            <TableColumn fx:id="colOrdBuyer" text="Người mua" prefWidth="180"/>
-                            <TableColumn fx:id="colOrdPrice" text="Giá" prefWidth="140"/>
-                            <TableColumn fx:id="colOrdStatus" text="Trạng thái" prefWidth="140"/>
-                        </columns>
-                    </TableView>
+                    <!-- Recent Orders -->
+                    <VBox styleClass="card" VBox.vgrow="ALWAYS" spacing="12">
+                        <Label text="Đơn hàng gần đây" styleClass="section-label"/>
+                        <TableView fx:id="recentOrdersTable" VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="colOrdId" text="ID" prefWidth="60"/>
+                                <TableColumn fx:id="colOrdProduct" text="Sản phẩm" prefWidth="240"/>
+                                <TableColumn fx:id="colOrdBuyer" text="Người mua" prefWidth="180"/>
+                                <TableColumn fx:id="colOrdPrice" text="Giá" prefWidth="140"/>
+                                <TableColumn fx:id="colOrdStatus" text="Trạng thái" prefWidth="140"/>
+                            </columns>
+                        </TableView>
+                    </VBox>
                 </VBox>
-            </VBox>
-        </StackPane>
+            </StackPane>
+        </ScrollPane>
     </center>
 
 </BorderPane>

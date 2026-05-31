@@ -42,6 +42,18 @@ public class AutoBidHandler {
             if (!"ACTIVE".equals(status) && !"RUNNING".equals(status)) {
                 return Response.error("Auction is not active");
             }
+
+            // Kiểm tra người bán không được đặt auto-bid cho sản phẩm của chính mình
+            PreparedStatement checkSeller = conn.prepareStatement(
+                    "SELECT seller_id FROM auctions WHERE id=?");
+            checkSeller.setInt(1, auctionId);
+            ResultSet sellerRs = checkSeller.executeQuery();
+            if (sellerRs.next()) {
+                int sellerId = sellerRs.getInt("seller_id");
+                if (sellerId == bidderId) {
+                    return Response.error("Người bán không được đặt giá cho sản phẩm của chính mình");
+                }
+            }
             if (maxBid <= currentPrice) {
                 return Response.error("Max bid must be higher than current price (" + currentPrice + ")");
             }

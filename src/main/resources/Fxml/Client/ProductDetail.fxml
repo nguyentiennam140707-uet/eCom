@@ -19,59 +19,50 @@
 <VBox xmlns="http://javafx.com/javafx"
       xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.build.ecom.Controllers.Client.Components.ProductDetailController"
-      spacing="16"
-      style="-fx-background-color: #FFFFFF; -fx-padding: 24;
-             -fx-effect: dropshadow(gaussian, rgba(81,102,49,0.1), 24, 0, 0, 6);
-             -fx-background-radius: 28; -fx-border-radius: 28; -fx-border-color: rgba(81,102,49,0.06); -fx-border-width: 1;"
-      prefWidth="700" prefHeight="680">
+      styleClass="detail-root"
+      spacing="0"
+      prefWidth="720" prefHeight="700">
 
     <!-- ── Back Button ── -->
-    <HBox alignment="CENTER_LEFT" spacing="8">
-        <Button text="← Quay lại" onAction="#handleBack"
-                style="-fx-background-color: transparent; -fx-text-fill: #516631; -fx-font-size: 13px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 4 8 4 8;" />
+    <HBox alignment="CENTER_LEFT" spacing="8" styleClass="detail-back-bar">
+        <Button text="← Quay lại" onAction="#handleBack" styleClass="btn-link" />
     </HBox>
 
     <!-- ── Header ── -->
-    <HBox alignment="CENTER_LEFT" spacing="12">
-        <VBox spacing="4">
+    <HBox alignment="CENTER_LEFT" spacing="20" styleClass="detail-header">
+        <VBox spacing="6" HBox.hgrow="ALWAYS">
             <Label fx:id="productNameLabel"
                    text="Tên sản phẩm"
-                   style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #2D2D2D;"
-                   wrapText="true" maxWidth="450"/>
-            <HBox spacing="8" alignment="CENTER_LEFT">
+                   styleClass="detail-product-name"
+                   wrapText="true" maxWidth="460"/>
+            <HBox spacing="10" alignment="CENTER_LEFT">
                 <Label fx:id="statusBadge"
                        text="● ACTIVE"
-                       style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF;
-                              -fx-background-radius: 10; -fx-padding: 2 8 2 8;" />
+                       styleClass="detail-status-badge" />
                 <Label fx:id="bidCountLabel"
                        text="0 lượt đặt"
-                       style="-fx-font-size: 13px; -fx-text-fill: #888888;" />
+                       styleClass="detail-bid-count" />
             </HBox>
         </VBox>
-        <Region HBox.hgrow="ALWAYS" />
-        <VBox alignment="CENTER_RIGHT" spacing="2">
-            <Label text="Giá hiện tại" style="-fx-font-size: 12px; -fx-text-fill: #AAAAAA;" />
+        <VBox alignment="CENTER_RIGHT" spacing="4">
+            <Label text="Giá hiện tại" styleClass="detail-price-label" />
             <Label fx:id="priceLabel"
                    text="0 ₫"
-                   style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #516631;" />
+                   styleClass="detail-price-value" />
         </VBox>
     </HBox>
 
-    <Region style="-fx-background-color: #EEEEEE; -fx-pref-height: 1;" />
+    <!-- ── Divider ── -->
+    <Region styleClass="divider" />
 
     <!-- ── Content Section (Image, Chart & Bid History) ── -->
-    <HBox spacing="20" VBox.vgrow="ALWAYS">
+    <HBox spacing="24" styleClass="detail-content">
         <!-- Left: Image display card -->
-        <VBox alignment="TOP_CENTER" spacing="12" prefWidth="180" minWidth="180" maxWidth="180">
-            <VBox alignment="CENTER" prefHeight="180" prefWidth="180"
-                  style="-fx-background-color: #F8F9FA;
-                         -fx-border-color: #E2E8F0;
-                         -fx-border-width: 1;
-                         -fx-border-radius: 8;
-                         -fx-background-radius: 8;">
+        <VBox alignment="TOP_CENTER" spacing="12" prefWidth="200" minWidth="200" maxWidth="200">
+            <VBox alignment="CENTER" prefHeight="200" prefWidth="200" styleClass="detail-image-box">
                 <ImageView fx:id="productImageView"
-                           fitWidth="176"
-                           fitHeight="176"
+                           fitWidth="192"
+                           fitHeight="192"
                            preserveRatio="true"
                            visible="false"
                            managed="false" />
@@ -82,12 +73,12 @@
         </VBox>
 
         <!-- Right: Chart + Bid History -->
-        <VBox fx:id="chartContainer" HBox.hgrow="ALWAYS" alignment="CENTER" spacing="8">
-            <Label fx:id="loadingLabel" text="⏳ Đang tải biểu đồ lịch sử giá..." 
-                   style="-fx-font-size: 14px; -fx-text-fill: #888888;" visible="false" managed="false"/>
-                   
-            <LineChart fx:id="bidHistoryChart" prefHeight="200" animated="true" 
-                       style="-fx-background-color: transparent;">
+        <VBox fx:id="chartContainer" HBox.hgrow="ALWAYS" alignment="CENTER" spacing="12">
+            <Label fx:id="loadingLabel" text="⏳ Đang tải biểu đồ lịch sử giá..."
+                   styleClass="muted-label" visible="false" managed="false"/>
+
+            <LineChart fx:id="bidHistoryChart" prefHeight="220" animated="true"
+                       styleClass="detail-chart">
                 <xAxis>
                     <CategoryAxis fx:id="xAxis" label="Thời gian đặt giá" animated="false" />
                 </xAxis>
@@ -97,31 +88,32 @@
             </LineChart>
 
             <!-- ── Bid History Table ── -->
-            <Label text="📋 Lịch sử đặt giá" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #334155;" />
+            <Label text="📋 Lịch sử đặt giá" styleClass="section-title" />
             <TableView fx:id="bidHistoryTable" prefHeight="180" VBox.vgrow="ALWAYS"
-                       style="-fx-background-color: #FAFAFA; -fx-border-color: #E2E8F0; -fx-border-radius: 6; -fx-background-radius: 6;">
+                       styleClass="detail-table">
                 <columns>
-                    <TableColumn fx:id="colIndex" text="#" prefWidth="35" sortable="false" />
-                    <TableColumn fx:id="colBidder" text="Người đặt" prefWidth="130" />
-                    <TableColumn fx:id="colAmount" text="Số tiền" prefWidth="110" />
-                    <TableColumn fx:id="colTime" text="Thời gian" prefWidth="120" />
-                    <TableColumn fx:id="colStatus" text="Trạng thái" prefWidth="90" />
+                    <TableColumn fx:id="colIndex" text="#" prefWidth="40" sortable="false" />
+                    <TableColumn fx:id="colBidder" text="Người đặt" prefWidth="140" />
+                    <TableColumn fx:id="colAmount" text="Số tiền" prefWidth="120" />
+                    <TableColumn fx:id="colTime" text="Thời gian" prefWidth="130" />
+                    <TableColumn fx:id="colStatus" text="Trạng thái" prefWidth="100" />
                 </columns>
                 <placeholder>
-                    <Label text="Chưa có lượt đặt giá nào" style="-fx-text-fill: #999; -fx-font-size: 13px;" />
+                    <Label text="Chưa có lượt đặt giá nào" styleClass="muted-label" />
                 </placeholder>
             </TableView>
         </VBox>
     </HBox>
 
     <!-- ── Auto-Bid Section ── -->
-    <HBox spacing="12" alignment="CENTER_LEFT" style="-fx-background-color: #F4F6F0; -fx-padding: 14; -fx-background-radius: 16; -fx-border-color: rgba(81,102,49,0.08); -fx-border-width: 1; -fx-border-radius: 16;">
-        <Label text="🤖 Auto-Bid (Đặt giá tự động):" style="-fx-font-weight: bold; -fx-text-fill: #334155; -fx-font-size: 13px;" />
-        <TextField fx:id="txtAutoMaxBid" promptText="Giá tối đa (₫)" style="-fx-pref-width: 120; -fx-font-size: 12px;" />
-        <TextField fx:id="txtAutoIncrement" promptText="Bước nhảy (₫)" style="-fx-pref-width: 100; -fx-font-size: 12px;" />
-        <Button fx:id="btnAutoBid" text="Kích hoạt" onAction="#onRegisterAutoBid"
-                style="-fx-background-color: #0EA5E9; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 6 12 6 12; -fx-cursor: hand;" />
-        <Label fx:id="lblAutoBidMessage" text="" style="-fx-font-size: 11px; -fx-text-fill: #64748B;" wrapText="true" maxWidth="200" />
-    </HBox>
+    <VBox styleClass="detail-autobid-section" spacing="10">
+        <Label text="🤖 Đặt giá tự động" styleClass="detail-autobid-title" />
+        <HBox spacing="12" alignment="CENTER_LEFT">
+            <TextField fx:id="txtAutoMaxBid" promptText="Giá tối đa (₫)" styleClass="detail-autobid-input" prefWidth="140" />
+            <TextField fx:id="txtAutoIncrement" promptText="Bước nhảy (₫)" styleClass="detail-autobid-input" prefWidth="120" />
+            <Button fx:id="btnAutoBid" text="Kích hoạt" onAction="#onRegisterAutoBid" styleClass="btn-ebay" />
+            <Label fx:id="lblAutoBidMessage" text="" styleClass="detail-autobid-msg" wrapText="true" maxWidth="220" />
+        </HBox>
+    </VBox>
 
 </VBox>

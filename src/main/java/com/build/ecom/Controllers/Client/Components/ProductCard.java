@@ -334,24 +334,19 @@ public class ProductCard implements Initializable {
                                 amount
                         );
                         Platform.runLater(() -> {
-                            if (ok) {
-                                showAlert(Alert.AlertType.INFORMATION, "Đặt giá thành công!",
-                                        "Bạn đã đặt " + formatVnd(amount)
-                                                + " cho \u201c" + auction.getProductName() + "\u201d.");
-                                // For Local mode, immediately update card UI
-                                if (!ServiceProvider.isSocketMode()) {
-                                    auction.setCurrentPrice(amount);
-                                    auction.setBidCount(auction.getBidCount() + 1);
-                                    priceLabel.setText(formatVnd(amount));
-                                    bidCountLabel.setText(auction.getBidCount() + " bid");
-                                }
-                            } else {
-                                showAlert(Alert.AlertType.WARNING, "Đặt giá thất bại",
-                                        "Phiên đấu giá đã kết thúc hoặc giá của bạn quá thấp.");
+                            showAlert(Alert.AlertType.INFORMATION, "Đặt giá thành công!",
+                                    "Bạn đã đặt " + formatVnd(amount)
+                                            + " cho \u201c" + auction.getProductName() + "\u201d.");
+                            // For Local mode, immediately update card UI
+                            if (!ServiceProvider.isSocketMode()) {
+                                auction.setCurrentPrice(amount);
+                                auction.setBidCount(auction.getBidCount() + 1);
+                                priceLabel.setText(formatVnd(amount));
+                                bidCountLabel.setText(auction.getBidCount() + " bid");
                             }
                         });
                     } catch (Exception ex) {
-                        Platform.runLater(() -> showAlert(Alert.AlertType.ERROR, "Lỗi đặt giá", ex.getMessage()));
+                        Platform.runLater(() -> showAlert(Alert.AlertType.ERROR, "Đặt giá thất bại", ex.getMessage()));
                     }
                 }, "Bid-Worker");
                 bidThread.setDaemon(true);
@@ -380,14 +375,9 @@ public class ProductCard implements Initializable {
         if (opt.isPresent() && opt.get() == javafx.scene.control.ButtonType.OK) {
             Thread buyNowThread = new Thread(() -> {
                 try {
-                    boolean ok = ServiceProvider.getBidService().placeBid(auction.getId(),
+                    ServiceProvider.getBidService().placeBid(auction.getId(),
                             SessionService.getCurrentUser().getId(), price);
                     Platform.runLater(() -> {
-                        if (!ok) {
-                            showAlert(Alert.AlertType.WARNING, "Mua thất bại",
-                                    "Phiên đấu giá đã kết thúc hoặc không thể thực hiện giao dịch.");
-                            return;
-                        }
                         showAlert(Alert.AlertType.INFORMATION, "Mua thành công!",
                                 "Chúc mừng! Bạn đã mua \u201c" + auction.getProductName() + "\u201d với giá " + formatVnd(price) + ".");
                         // Ẩn card khỏi danh sách đấu giá
@@ -395,7 +385,7 @@ public class ProductCard implements Initializable {
                         if (onAuctionSold != null) onAuctionSold.run();
                     });
                 } catch (Exception ex) {
-                    Platform.runLater(() -> showAlert(Alert.AlertType.ERROR, "Lỗi mua ngay", ex.getMessage()));
+                    Platform.runLater(() -> showAlert(Alert.AlertType.ERROR, "Mua thất bại", ex.getMessage()));
                 }
             }, "BuyNow-Worker");
             buyNowThread.setDaemon(true);
